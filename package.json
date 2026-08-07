@@ -1,0 +1,22 @@
+{
+  "name": "privacy-browser-prototype",
+  "version": "1.0.0",
+  "description": "A secure, privacy-centric desktop browser prototype built with Electron and Chromium.",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+"lint:syntax": "node --check src/main.js && node --check src/features/phishing/phishingService.js && node --check src/preload.js && node --check src/browserPreload.js && node --check src/renderer/app.js && node --check src/features/phishing/ui/phishingWarning.js && node --check src/features/tracker-blocking/filterEngine.js && node --check src/features/tracker-blocking/filterListDownloader.js && node --check src/features/tracker-blocking/trackerBlocker.js && node --check src/features/ip-anonymity/torService.js && node --check src/renderer/components/tabManager.js && node --check src/features/tracker-blocking/filterParser.js && node --check src/features/tracker-blocking/ruleMatcher.js && node --check src/features/tracker-blocking/allowlistChecker.js && node --check src/core/settings/settingsStore.js && node --check src/features/fingerprinting/fingerprintProtection.js && node --check src/utils/domainUtils.js && node --check src/utils/urlUtils.js && node --check config/settings.js",    "test:blocker": "node scripts/blockerSelfTest.js",
+    "test:phishing": "node scripts/phishingServiceSelfTest.js",
+    "test:tor": "node scripts/torServiceSelfTest.js"
+  },
+  "keywords": [
+    "electron",
+    "browser",
+    "chromium"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^37.0.0"
+  }
+}

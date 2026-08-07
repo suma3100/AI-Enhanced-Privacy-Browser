@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'unsafe-inline'; script-src 'none'; img-src 'self' data:;"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Welcome to SecureSphere</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #070a10;
+        --muted: #7f8797;
+        --text: #f4f7fb;
+        --accent: #7b6dff;
+        --pink: #e643bc;
+        --cyan: #00ffaa;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 22% 50%, rgba(0, 255, 170, 0.08), transparent 28%),
+          radial-gradient(circle at 72% 88%, rgba(133, 86, 255, 0.17), transparent 36%),
+          linear-gradient(135deg, #070a10 0%, #0b1118 46%, #11101f 100%);
+        color: var(--text);
+        font-family: Inter, Segoe UI, system-ui, sans-serif;
+      }
+
+      .hero {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        text-align: center;
+        padding: 48px;
+      }
+
+      .content {
+        width: min(980px, 100%);
+        transform: translateY(-18px);
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(58px, 8vw, 88px);
+        line-height: 0.95;
+        font-weight: 900;
+        letter-spacing: -1px;
+      }
+
+      h1 span {
+        background: linear-gradient(90deg, var(--pink), #806dff);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .subtitle {
+        margin: 22px auto 0;
+        min-height: 28px;
+        color: var(--muted);
+        font-size: 21px;
+        font-weight: 600;
+      }
+
+      .status-line {
+        display: flex;
+        justify-content: center;
+        gap: 14px;
+        margin-top: 56px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .status-line span {
+        padding: 10px 14px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.04);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="hero">
+      <section class="content">
+        <h1>Welcome to <span>SecureSphere</span></h1>
+        <p class="subtitle">Tracker blocking · Tor routing · fingerprint resistance</p>
+
+      </section>
+    </main>
+  </body>
+</html>

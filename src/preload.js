@@ -1,0 +1,57 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('secureBrowser', {
+  normalizeUrl(input) {
+    return ipcRenderer.invoke('browser:normalize-url', input);
+  },
+  getPrivacyState() {
+    return ipcRenderer.invoke('privacy:get-state');
+  },
+  updateSetting(key, value) {
+    return ipcRenderer.invoke('privacy:update-setting', key, value);
+  },
+  addAllowlistHost(host) {
+    return ipcRenderer.invoke('privacy:add-allowlist-host', host);
+  },
+  removeAllowlistHost(host) {
+    return ipcRenderer.invoke('privacy:remove-allowlist-host', host);
+  },
+  pauseSite(url) {
+    return ipcRenderer.invoke('privacy:pause-site', url);
+  },
+  resumeSite(url) {
+    return ipcRenderer.invoke('privacy:resume-site', url);
+  },
+  refreshFilters() {
+    return ipcRenderer.invoke('privacy:refresh-filters');
+  },
+  testTrackerBlocking() {
+    return ipcRenderer.invoke('privacy:test-tracker-blocking');
+  },
+  testTorConnection() {
+    return ipcRenderer.invoke('privacy:test-tor');
+  },
+  retryTorDetection() {
+    return ipcRenderer.invoke('privacy:retry-tor');
+  },
+  verifyTorRouting() {
+    return ipcRenderer.invoke('privacy:verify-tor-routing');
+  },
+  clearBrowsingData() {
+    return ipcRenderer.invoke('privacy:clear-data');
+  },
+  checkPhishingUrl(url) {
+    return ipcRenderer.invoke('phishing:check-url', url);
+  },
+  openExternal(url) {
+    return ipcRenderer.invoke('browser:open-external', url);
+  },
+  onPrivacyStateChanged(listener) {
+    const wrapped = (event, payload) => listener(payload);
+    ipcRenderer.on('privacy:state-changed', wrapped);
+
+    return () => {
+      ipcRenderer.removeListener('privacy:state-changed', wrapped);
+    };
+  }
+});

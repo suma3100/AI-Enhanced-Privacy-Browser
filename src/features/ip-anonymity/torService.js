@@ -1,0 +1,302 @@
+const net = require('net');
+
+const TOR_HOST = '127.0.0.1';
+const TOR_PORTS = [9150, 9050];
+const TEST_URL = 'https://check.torproject.org/';
+
+function createProxyUrl(port) {
+  return `socks5://${TOR_HOST}:${port}`;
+}
+
+function createUnavailableMessage() {
+  return 'Local Tor proxy not found. Start Tor Browser or Tor service and try again.';
+}
+
+function checkTorPort(port, timeoutMs = 900) {
+  return new Promise((resolve) => {
+    const socket = new net.Socket();
+    let settled = false;
+
+    function finish(result) {
+      if (!settled) {
+        settled = true;
+        socket.destroy();
+        resolve(result);
+      }
+    }
+
+    socket.setTimeout(timeoutMs);
+    socket.once('connect', () => {
+      console.log(`[tor] Port check ${TOR_HOST}:${port}: open`);
+      finish({ port, available: true });
+    });
+    socket.once('timeout', () => {
+      console.log(`[tor] Port check ${TOR_HOST}:${port}: timeout`);
+      finish({ port, available: false, error: 'timeout' });
+    });
+    socket.once('error', (error) => {
+      console.log(`[tor] Port check ${TOR_HOST}:${port}: ${error.code || error.message}`);
+      finish({ port, available: false, error: error.code || error.message });
+    });
+    socket.connect(port, TOR_HOST);
+  });
+}
+
+async function detectTorProxy() {
+  const checks = [];
+
+  for (const port of TOR_PORTS) {
+    const result = await checkTorPort(port);
+    checks.push(result);
+
+    if (result.available) {
+      const proxyUrl = createProxyUrl(port);
+      console.log(`[tor] Selected proxy ${proxyUrl}`);
+      return {
+        available: true,
+        host: TOR_HOST,
+        port,
+        proxyUrl,
+        checks
+      };
+    }
+  }
+
+  console.log('[tor] No local Tor SOCKS proxy detected.');
+  return {
+    available: false,
+    host: TOR_HOST,
+    port: null,
+    proxyUrl: '',
+    checks
+  };
+}
+
+function proxyResolutionMatches(resolveProxyResult, port) {
+  const value = String(resolveProxyResult || '').toLowerCase();
+  return value.includes('socks') && value.includes(TOR_HOST) && value.includes(String(port));
+}
+
+async function closeConnectionsIfPossible(sessionToUpdate) {
+  if (typeof sessionToUpdate.closeAllConnections === 'function') {
+    await sessionToUpdate.closeAllConnections();
+  }
+}
+
+async function verifySessionProxy(sessionToCheck, port) {
+  const resolveProxyResult = await sessionToCheck.resolveProxy(TEST_URL);
+  const active = proxyResolutionMatches(resolveProxyResult, port);
+
+  console.log(`[tor] resolveProxy(${TEST_URL}) => ${resolveProxyResult}`);
+  console.log(`[tor] Proxy active: ${active}`);
+
+  return {
+    active,
+    resolveProxyResult
+  };
+}
+
+function createTorService(targetSession, settingsStore) {
+  let status = {
+    enabled: Boolean(settingsStore.get('torMode')),
+    available: false,
+    connected: false,
+    host: TOR_HOST,
+    port: null,
+    proxyUrl: '',
+    proxy: '',
+    checkedPorts: TOR_PORTS,
+    resolveProxyResult: '',
+    message: 'Tor Disabled'
+  };
+
+  async function setDirect(sessionToUpdate) {
+    console.log('[tor] Disabling Tor proxy and returning to direct mode.');
+    await sessionToUpdate.setProxy({ mode: 'direct' });
+    await sessionToUpdate.forceReloadProxyConfig();
+    await closeConnectionsIfPossible(sessionToUpdate);
+  }
+
+  async function setTorProxy(sessionToUpdate, proxyUrl) {
+    console.log(`[tor] Applying Electron proxy: ${proxyUrl}`);
+    await sessionToUpdate.setProxy({
+      proxyRules: proxyUrl,
+      proxyBypassRules: '<local>'
+    });
+    await sessionToUpdate.forceReloadProxyConfig();
+    await closeConnectionsIfPossible(sessionToUpdate);
+  }
+
+  function updateUnavailable(detection) {
+    status.available = false;
+    status.connected = false;
+    status.port = null;
+    status.proxyUrl = '';
+    status.proxy = '';
+    status.resolveProxyResult = '';
+    status.message = createUnavailableMessage();
+    status.checks = detection.checks;
+  }
+
+  function updateConnected(detection, verification) {
+    status.available = true;
+    status.connected = true;
+    status.host = detection.host;
+    status.port = detection.port;
+    status.proxyUrl = detection.proxyUrl;
+    status.proxy = detection.proxyUrl;
+    status.resolveProxyResult = verification.resolveProxyResult;
+    status.message = `Tor Connected (${detection.host}:${detection.port})`;
+    status.checks = detection.checks;
+    settingsStore.set('lastWorkingTorPort', detection.port);
+  }
+
+  async function apply(enable) {
+    status.enabled = Boolean(enable);
+    console.log(`[tor] Tor mode ${status.enabled ? 'enabled' : 'disabled'}.`);
+
+    if (!status.enabled) {
+      await setDirect(targetSession);
+      status.available = false;
+      status.connected = false;
+      status.port = null;
+      status.proxyUrl = '';
+      status.proxy = '';
+      status.resolveProxyResult = '';
+      status.message = 'Tor Disabled';
+      return { ...status };
+    }
+
+    const detection = await detectTorProxy();
+
+    if (!detection.available) {
+      await setDirect(targetSession);
+      updateUnavailable(detection);
+      return { ...status };
+    }
+
+    try {
+      await setTorProxy(targetSession, detection.proxyUrl);
+      const verification = await verifySessionProxy(targetSession, detection.port);
+
+      if (!verification.active) {
+        await setDirect(targetSession);
+        status.available = true;
+        status.connected = false;
+        status.host = detection.host;
+        status.port = detection.port;
+        status.proxyUrl = detection.proxyUrl;
+        status.proxy = detection.proxyUrl;
+        status.resolveProxyResult = verification.resolveProxyResult;
+        status.message = `Tor proxy found at ${detection.host}:${detection.port}, but Electron is not routing through it.`;
+        status.checks = detection.checks;
+        return { ...status };
+      }
+
+      updateConnected(detection, verification);
+      return { ...status };
+    } catch (error) {
+      console.warn('[tor] Error applying proxy:', error);
+      await setDirect(targetSession);
+      status.available = true;
+      status.connected = false;
+      status.host = detection.host;
+      status.port = detection.port;
+      status.proxyUrl = detection.proxyUrl;
+      status.proxy = detection.proxyUrl;
+      status.message = `Tor proxy error: ${error.message}`;
+      status.checks = detection.checks;
+      return { ...status };
+    }
+  }
+
+  return {
+    apply,
+    async applyToSession(sessionToUpdate) {
+      if (!status.enabled || !status.connected) {
+        await setDirect(sessionToUpdate);
+        return { ...status };
+      }
+
+      await setTorProxy(sessionToUpdate, status.proxyUrl);
+      const verification = await verifySessionProxy(sessionToUpdate, status.port);
+
+      if (!verification.active) {
+        status.connected = false;
+        status.resolveProxyResult = verification.resolveProxyResult;
+        status.message = `Tor proxy configured, but Electron resolved ${TEST_URL} as ${verification.resolveProxyResult}`;
+      }
+
+      return { ...status };
+    },
+    async checkAvailability() {
+      const detection = await detectTorProxy();
+
+      if (!detection.available) {
+        return {
+          available: false,
+          connected: status.connected,
+          proxyActive: false,
+          message: createUnavailableMessage(),
+          checkedPorts: TOR_PORTS,
+          checks: detection.checks
+        };
+      }
+
+      const verification = status.enabled
+        ? await verifySessionProxy(targetSession, detection.port)
+        : { active: false, resolveProxyResult: 'Tor Mode is disabled' };
+
+      return {
+        available: true,
+        connected: status.connected,
+        proxyActive: verification.active,
+        host: detection.host,
+        port: detection.port,
+        proxyUrl: detection.proxyUrl,
+        checkedPorts: TOR_PORTS,
+        checks: detection.checks,
+        resolveProxyResult: verification.resolveProxyResult,
+        message: status.enabled
+          ? verification.active
+            ? `Tor Connected (${detection.host}:${detection.port})`
+            : `Tor proxy detected at ${detection.host}:${detection.port}, but routing is not active.`
+          : `Tor proxy detected at ${detection.host}:${detection.port}. Turn on Tor Mode to use it.`
+      };
+    },
+    async verifyRouting() {
+      if (!status.enabled || !status.connected || !status.port) {
+        return {
+          active: false,
+          message: status.message,
+          status: { ...status }
+        };
+      }
+
+      const verification = await verifySessionProxy(targetSession, status.port);
+      status.resolveProxyResult = verification.resolveProxyResult;
+      status.connected = verification.active;
+
+      if (!verification.active) {
+        status.message = `Tor proxy configured, but Electron resolved ${TEST_URL} as ${verification.resolveProxyResult}`;
+      }
+
+      return {
+        active: verification.active,
+        message: status.message,
+        status: { ...status }
+      };
+    },
+    getStatus() {
+      return { ...status };
+    }
+  };
+}
+
+module.exports = {
+  createTorService,
+  detectTorProxy,
+  checkTorPort,
+  TOR_PORTS,
+  TOR_HOST
+};

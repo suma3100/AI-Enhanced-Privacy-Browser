@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; frame-src http: https: privabrowse:;"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SecureSphere</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="browser-chrome">
+        <div class="title-row">
+          <div class="brand-lock">
+            <span class="brand-glyph">S</span>
+            <span>SecureSphere</span>
+          </div>
+          <section class="tabs" id="tabs"></section>
+          <button id="newTabButton" class="chrome-button new-tab" title="New tab">+</button>
+        </div>
+
+        <section class="toolbar">
+          <div class="nav-cluster">
+            <button id="backButton" class="round-button" title="Back">&lt;</button>
+            <button id="forwardButton" class="round-button" title="Forward">&gt;</button>
+            <button id="reloadButton" class="round-button" title="Reload">R</button>
+            <button id="homeButton" class="round-button" title="Home">H</button>
+          </div>
+
+          <form id="addressForm" class="address-form">
+            <span class="address-icon">lock</span>
+            <input
+              id="addressInput"
+              class="address-input"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Search with SecureSphere or enter a URL"
+            />
+          </form>
+
+          <div class="shield-cluster">
+            <button id="privacyPanelButton" class="shield-button" title="Privacy controls">Shield</button>
+          </div>
+        </section>
+
+        <div id="loadingBar" class="loading-bar"></div>
+      </header>
+
+      <main class="browser-stage">
+        <section id="webviewStack" class="webview-stack"></section>
+
+        <aside id="privacyPanel" class="privacy-panel open">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">Privacy Center</span>
+              <h1>Protection Controls</h1>
+            </div>
+            <button id="closePrivacyPanelButton" class="round-button">x</button>
+          </div>
+
+          <label class="toggle-card">
+            <span>
+              <strong>Tracker Blocking</strong>
+              <small id="trackerStatus">Loading...</small>
+            </span>
+            <input id="trackerToggle" type="checkbox" />
+          </label>
+
+          <label class="toggle-card">
+            <span>
+              <strong>Tor Mode</strong>
+              <small id="torStatus">Loading...</small>
+            </span>
+            <input id="torToggle" type="checkbox" />
+          </label>
+
+          <label class="toggle-card">
+            <span>
+              <strong>Fingerprinting Protection</strong>
+              <small id="fingerprintStatus">Loading...</small>
+            </span>
+            <input id="fingerprintToggle" type="checkbox" />
+          </label>
+
+          <label class="toggle-card">
+            <span>
+              <strong>Phishing Protection</strong>
+              <small id="phishingStatus">Loading...</small>
+            </span>
+            <input id="phishingToggle" type="checkbox" />
+          </label>
+
+          <div class="stat-grid">
+            <div>
+              <span class="metric" id="blockedCount">0</span>
+              <small>blocked requests</small>
+            </div>
+          </div>
+
+          <section class="panel-section">
+            <h2>Demo Tests</h2>
+            <button id="torTestButton" class="wide-button">Tor IP Check</button>
+            <button id="retryTorButton" class="wide-button">Retry Tor Detection</button>
+            <button class="wide-button" data-test-url="https://browserleaks.com/javascript">Fingerprint Check</button>
+            <button id="trackerTestButton" class="wide-button">Run Tracker Blocking Test</button>
+            <button id="refreshFiltersButton" class="wide-button">Refresh Filter Lists</button>
+            <button id="clearDataButton" class="wide-button danger">Clear Browser Data</button>
+            <p id="demoTestStatus" class="panel-note">Demo checks run locally unless they open a fingerprint page.</p>
+          </section>
+
+          <p id="lastBlocked" class="panel-note">No tracker blocked yet.</p>
+        </aside>
+      </main>
+    </div>
+
+<script src="./components/tabManager.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
