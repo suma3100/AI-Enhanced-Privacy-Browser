@@ -1,0 +1,477 @@
+{
+  "gradient_boosting": {
+    "accuracy": 0.812604,
+    "balanced_accuracy": 0.81526,
+    "brier_score": 0.086583,
+    "confusion_matrix": {
+      "fn": 222,
+      "fp": 4,
+      "tn": 590,
+      "tp": 390
+    },
+    "f1": 0.775348,
+    "false_negative_rate": 0.362745,
+    "false_positive_rate": 0.006734,
+    "false_positives_per_1000_legitimate_urls": 6.734007,
+    "outcome_counts": {
+      "allow": 591,
+      "block": 394,
+      "warn": 221
+    },
+    "pr_auc": 0.956184,
+    "precision": 0.989848,
+    "recall": 0.637255,
+    "roc_auc": 0.946095,
+    "specificity": 0.993266,
+    "subgroups": {
+      "http_urls": {
+        "accuracy": 0.99187,
+        "count": 123,
+        "false_positive_rate": 0.0,
+        "positive_rate": 0.99187,
+        "precision": 1.0,
+        "recall": 0.99187
+      },
+      "https_urls": {
+        "accuracy": 0.792244,
+        "count": 1083,
+        "false_positive_rate": 0.006734,
+        "positive_rate": 0.251154,
+        "precision": 0.985294,
+        "recall": 0.548057
+      },
+      "legitimate_homepages": {
+        "accuracy": 1.0,
+        "count": 466,
+        "false_positive_rate": 0.0,
+        "positive_rate": 0.0,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      "legitimate_path_query_urls": {
+        "accuracy": 0.96875,
+        "count": 128,
+        "false_positive_rate": 0.03125,
+        "positive_rate": 0.03125,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      "login_account_secure_payment_terms": {
+        "accuracy": 0.720588,
+        "count": 68,
+        "false_positive_rate": 0.133333,
+        "positive_rate": 0.558824,
+        "precision": 0.947368,
+        "recall": 0.679245
+      },
+      "unseen_registered_domains": {
+        "accuracy": 0.812604,
+        "count": 1206,
+        "false_positive_rate": 0.006734,
+        "positive_rate": 0.3267,
+        "precision": 0.989848,
+        "recall": 0.637255
+      }
+    },
+    "train_seconds": 0.892399,
+    "validation_thresholds": {
+      "block_threshold": 0.941932,
+      "selection_logic": "Block threshold chosen on validation to keep FPR <= 1.00% while maximizing recall, then precision. Warn threshold chosen below block to keep FPR <= 10.00% while maximizing recall/F1.",
+      "validation_block_stats": {
+        "f1": 0.7522935779816514,
+        "fpr": 0.008347245409015025,
+        "precision": 0.9866310160427807,
+        "recall": 0.6079077429983526,
+        "threshold": 0.941932
+      },
+      "validation_warn_stats": {
+        "f1": 0.9053497942386831,
+        "fpr": 0.09682804674457429,
+        "precision": 0.9046052631578947,
+        "recall": 0.9060955518945635,
+        "threshold": 0.408801
+      },
+      "warn_threshold": 0.408801
+    }
+  },
+  "hist_gradient_boosting": {
+    "accuracy": 0.849917,
+    "balanced_accuracy": 0.851679,
+    "brier_score": 0.07705,
+    "confusion_matrix": {
+      "fn": 163,
+      "fp": 18,
+      "tn": 576,
+      "tp": 449
+    },
+    "f1": 0.832252,
+    "false_negative_rate": 0.26634,
+    "false_positive_rate": 0.030303,
+    "false_positives_per_1000_legitimate_urls": 30.30303,
+    "outcome_counts": {
+      "allow": 576,
+      "block": 467,
+      "warn": 163
+    },
+    "pr_auc": 0.962132,
+    "precision": 0.961456,
+    "recall": 0.73366,
+    "roc_auc": 0.953977,
+    "specificity": 0.969697,
+    "subgroups": {
+      "http_urls": {
+        "accuracy": 1.0,
+        "count": 123,
+        "false_positive_rate": 0.0,
+        "positive_rate": 1.0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "https_urls": {
+        "accuracy": 0.832872,
+        "count": 1083,
+        "false_positive_rate": 0.030303,
+        "positive_rate": 0.317636,
+        "precision": 0.947674,
+        "recall": 0.666667
+      },
+      "legitimate_homepages": {
+        "accuracy": 0.995708,
+        "count": 466,
+        "false_positive_rate": 0.004292,
+        "positive_rate": 0.004292,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      "legitimate_path_query_urls": {
+        "accuracy": 0.875,
+        "count": 128,
+        "false_positive_rate": 0.125,
+        "positive_rate": 0.125,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      "login_account_secure_payment_terms": {
+        "accuracy": 0.735294,
+        "count": 68,
+        "false_positive_rate": 0.4,
+        "positive_rate": 0.691176,
+        "precision": 0.87234,
+        "recall": 0.773585
+      },
+      "unseen_registered_domains": {
+        "accuracy": 0.849917,
+        "count": 1206,
+        "false_positive_rate": 0.030303,
+        "positive_rate": 0.387231,
+        "precision": 0.961456,
+        "recall": 0.73366
+      }
+    },
+    "train_seconds": 2.851964,
+    "validation_thresholds": {
+      "block_threshold": 0.881953,
+      "selection_logic": "Block threshold chosen on validation to keep FPR <= 1.00% while maximizing recall, then precision. Warn threshold chosen below block to keep FPR <= 10.00% while maximizing recall/F1.",
+      "validation_block_stats": {
+        "f1": 0.8431001890359168,
+        "fpr": 0.008347245409015025,
+        "precision": 0.9889135254988913,
+        "recall": 0.7347611202635914,
+        "threshold": 0.881953
+      },
+      "validation_warn_stats": {
+        "f1": 0.9174161896974653,
+        "fpr": 0.09181969949916527,
+        "precision": 0.9107142857142857,
+        "recall": 0.9242174629324547,
+        "threshold": 0.327163
+      },
+      "warn_threshold": 0.327163
+    }
+  },
+  "logistic_regression": {
+    "accuracy": 0.741294,
+    "balanced_accuracy": 0.7449,
+    "brier_score": 0.102313,
+    "confusion_matrix": {
+      "fn": 304,
+      "fp": 8,
+      "tn": 586,
+      "tp": 308
+    },
+    "f1": 0.663793,
+    "false_negative_rate": 0.496732,
+    "false_positive_rate": 0.013468,
+    "false_positives_per_1000_legitimate_urls": 13.468013,
+    "outcome_counts": {
+      "allow": 607,
+      "block": 316,
+      "warn": 283
+    },
+    "pr_auc": 0.936668,
+    "precision": 0.974684,
+    "recall": 0.503268,
+    "roc_auc": 0.926499,
+    "specificity": 0.986532,
+    "subgroups": {
+      "http_urls": {
+        "accuracy": 0.99187,
+        "count": 123,
+        "false_positive_rate": 0.0,
+        "positive_rate": 0.99187,
+        "precision": 1.0,
+        "recall": 0.99187
+      },
+      "https_urls": {
+        "accuracy": 0.712835,
+        "count": 1083,
+        "false_positive_rate": 0.013468,
+        "positive_rate": 0.179132,
+        "precision": 0.958763,
+        "recall": 0.380368
+      },
+      "legitimate_homepages": {
+        "accuracy": 1.0,
+        "count": 466,
+        "false_positive_rate": 0.0,
+        "positive_rate": 0.0,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      "legitimate_path_query_urls": {
+        "accuracy": 0.9375,
+        "count": 128,
+        "false_positive_rate": 0.0625,
+        "positive_rate": 0.0625,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      "login_account_secure_payment_terms": {
+        "accuracy": 0.735294,
+        "count": 68,
+        "false_positive_rate": 0.2,
+        "positive_rate": 0.602941,
+        "precision": 0.926829,
+        "recall": 0.716981
+      },
+      "unseen_registered_domains": {
+        "accuracy": 0.741294,
+        "count": 1206,
+        "false_positive_rate": 0.013468,
+        "positive_rate": 0.262023,
+        "precision": 0.974684,
+        "recall": 0.503268
+      }
+    },
+    "train_seconds": 0.080731,
+    "validation_thresholds": {
+      "block_threshold": 0.950399,
+      "selection_logic": "Block threshold chosen on validation to keep FPR <= 1.00% while maximizing recall, then precision. Warn threshold chosen below block to keep FPR <= 10.00% while maximizing recall/F1.",
+      "validation_block_stats": {
+        "f1": 0.6702937976060935,
+        "fpr": 0.00667779632721202,
+        "precision": 0.9871794871794872,
+        "recall": 0.5074135090609555,
+        "threshold": 0.950399
+      },
+      "validation_warn_stats": {
+        "f1": 0.8774302620456467,
+        "fpr": 0.09515859766277128,
+        "precision": 0.9010416666666666,
+        "recall": 0.8550247116968699,
+        "threshold": 0.421981
+      },
+      "warn_threshold": 0.421981
+    }
+  },
+  "random_forest": {
+    "accuracy": 0.835821,
+    "balanced_accuracy": 0.838062,
+    "brier_score": 0.078055,
+    "confusion_matrix": {
+      "fn": 191,
+      "fp": 7,
+      "tn": 587,
+      "tp": 421
+    },
+    "f1": 0.809615,
+    "false_negative_rate": 0.312092,
+    "false_positive_rate": 0.011785,
+    "false_positives_per_1000_legitimate_urls": 11.784512,
+    "outcome_counts": {
+      "allow": 577,
+      "block": 428,
+      "warn": 201
+    },
+    "pr_auc": 0.964166,
+    "precision": 0.983645,
+    "recall": 0.687908,
+    "roc_auc": 0.954756,
+    "specificity": 0.988215,
+    "subgroups": {
+      "http_urls": {
+        "accuracy": 0.837398,
+        "count": 123,
+        "false_positive_rate": 0.0,
+        "positive_rate": 0.837398,
+        "precision": 1.0,
+        "recall": 0.837398
+      },
+      "https_urls": {
+        "accuracy": 0.835642,
+        "count": 1083,
+        "false_positive_rate": 0.011785,
+        "positive_rate": 0.300092,
+        "precision": 0.978462,
+        "recall": 0.650307
+      },
+      "legitimate_homepages": {
+        "accuracy": 0.995708,
+        "count": 466,
+        "false_positive_rate": 0.004292,
+        "positive_rate": 0.004292,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      "legitimate_path_query_urls": {
+        "accuracy": 0.960938,
+        "count": 128,
+        "false_positive_rate": 0.039062,
+        "positive_rate": 0.039062,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      "login_account_secure_payment_terms": {
+        "accuracy": 0.75,
+        "count": 68,
+        "false_positive_rate": 0.133333,
+        "positive_rate": 0.588235,
+        "precision": 0.95,
+        "recall": 0.716981
+      },
+      "unseen_registered_domains": {
+        "accuracy": 0.835821,
+        "count": 1206,
+        "false_positive_rate": 0.011785,
+        "positive_rate": 0.354892,
+        "precision": 0.983645,
+        "recall": 0.687908
+      }
+    },
+    "train_seconds": 0.790393,
+    "validation_thresholds": {
+      "block_threshold": 0.931444,
+      "selection_logic": "Block threshold chosen on validation to keep FPR <= 1.00% while maximizing recall, then precision. Warn threshold chosen below block to keep FPR <= 10.00% while maximizing recall/F1.",
+      "validation_block_stats": {
+        "f1": 0.8128031037827352,
+        "fpr": 0.008347245409015025,
+        "precision": 0.9882075471698113,
+        "recall": 0.6902800658978583,
+        "threshold": 0.931444
+      },
+      "validation_warn_stats": {
+        "f1": 0.9099836333878887,
+        "fpr": 0.09849749582637729,
+        "precision": 0.9040650406504065,
+        "recall": 0.9159802306425041,
+        "threshold": 0.367298
+      },
+      "warn_threshold": 0.367298
+    }
+  },
+  "support_vector_machine": {
+    "accuracy": 0.732172,
+    "balanced_accuracy": 0.735864,
+    "brier_score": 0.089708,
+    "confusion_matrix": {
+      "fn": 313,
+      "fp": 10,
+      "tn": 584,
+      "tp": 299
+    },
+    "f1": 0.649294,
+    "false_negative_rate": 0.511438,
+    "false_positive_rate": 0.016835,
+    "false_positives_per_1000_legitimate_urls": 16.835017,
+    "outcome_counts": {
+      "allow": 594,
+      "block": 309,
+      "warn": 303
+    },
+    "pr_auc": 0.949739,
+    "precision": 0.967638,
+    "recall": 0.488562,
+    "roc_auc": 0.941216,
+    "specificity": 0.983165,
+    "subgroups": {
+      "http_urls": {
+        "accuracy": 0.886179,
+        "count": 123,
+        "false_positive_rate": 0.0,
+        "positive_rate": 0.886179,
+        "precision": 1.0,
+        "recall": 0.886179
+      },
+      "https_urls": {
+        "accuracy": 0.714681,
+        "count": 1083,
+        "false_positive_rate": 0.016835,
+        "positive_rate": 0.184672,
+        "precision": 0.95,
+        "recall": 0.388548
+      },
+      "legitimate_homepages": {
+        "accuracy": 1.0,
+        "count": 466,
+        "false_positive_rate": 0.0,
+        "positive_rate": 0.0,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      "legitimate_path_query_urls": {
+        "accuracy": 0.921875,
+        "count": 128,
+        "false_positive_rate": 0.078125,
+        "positive_rate": 0.078125,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      "login_account_secure_payment_terms": {
+        "accuracy": 0.411765,
+        "count": 68,
+        "false_positive_rate": 0.0,
+        "positive_rate": 0.191176,
+        "precision": 1.0,
+        "recall": 0.245283
+      },
+      "unseen_registered_domains": {
+        "accuracy": 0.732172,
+        "count": 1206,
+        "false_positive_rate": 0.016835,
+        "positive_rate": 0.256219,
+        "precision": 0.967638,
+        "recall": 0.488562
+      }
+    },
+    "train_seconds": 3.362693,
+    "validation_thresholds": {
+      "block_threshold": 0.93195,
+      "selection_logic": "Block threshold chosen on validation to keep FPR <= 1.00% while maximizing recall, then precision. Warn threshold chosen below block to keep FPR <= 10.00% while maximizing recall/F1.",
+      "validation_block_stats": {
+        "f1": 0.6475138121546962,
+        "fpr": 0.008347245409015025,
+        "precision": 0.9832214765100671,
+        "recall": 0.4827018121911038,
+        "threshold": 0.93195
+      },
+      "validation_warn_stats": {
+        "f1": 0.8890742285237698,
+        "fpr": 0.09849749582637729,
+        "precision": 0.9003378378378378,
+        "recall": 0.8780889621087314,
+        "threshold": 0.303538
+      },
+      "warn_threshold": 0.303538
+    }
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "category_distribution": {
+    "account": 17,
+    "authentication": 26,
+    "banking": 38,
+    "education": 8,
+    "general_path": 674,
+    "government": 31,
+    "login": 14,
+    "password_reset": 3,
+    "payment": 11,
+    "query_url": 255,
+    "shopping": 36,
+    "support": 16
+  },
+  "duplicate_removals": 0,
+  "final_candidate_count": 1129,
+  "http_https_distribution": {
+    "http": 980,
+    "https": 149
+  },
+  "input_count": 35378,
+  "invalid_count": 0,
+  "low_quality_or_abuse_term_removals": 749,
+  "low_value_pattern_removals": 0,
+  "malware_or_phishing_term_removals": 29,
+  "non_tranco_domain_removals": 6586,
+  "path_query_distribution": {
+    "non_root_path_count": 1122,
+    "non_root_path_percent": 99.38,
+    "query_count": 342,
+    "query_percent": 30.2923
+  },
+  "phishing_hostname_overlap_removals": 204,
+  "phishing_registered_domains_loaded": 12203,
+  "phishing_url_overlap_removals": 0,
+  "top_registered_domains": {
+    "189.cn": 5,
+    "2gis.ru": 5,
+    "auto.ru": 5,
+    "bankmellat.ir": 5,
+    "dantri.com.vn": 5,
+    "deadspin.com": 5,
+    "depositphotos.com": 5,
+    "digg.com": 5,
+    "diply.com": 5,
+    "distractify.com": 5,
+    "duckduckgo.com": 5,
+    "eenadu.net": 5,
+    "elitedaily.com": 5,
+    "europa.eu": 5,
+    "mirtesen.ru": 5,
+    "pantip.com": 5,
+    "pinterest.com": 5,
+    "syosetu.com": 5,
+    "uol.com.br": 5,
+    "vz.ru": 5
+  },
+  "tranco_domain_count": 1000000,
+  "url_length_statistics": {
+    "average": 91.7963,
+    "max": 2081,
+    "median": 84.0,
+    "min": 83,
+    "p25": 83.0,
+    "p75": 88.0,
+    "p90": 99.0,
+    "p95": 110.6,
+    "p99": 226.04
+  },
+  "valid_count": 35378
+}

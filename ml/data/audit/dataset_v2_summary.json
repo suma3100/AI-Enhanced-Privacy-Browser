@@ -1,0 +1,183 @@
+{
+  "balancing": {
+    "max_per_class": 20000,
+    "pre_balance_class_distribution": {
+      "0": 1000201,
+      "1": 16481
+    },
+    "target_per_class": 16481,
+    "tranco_homepages_selected_after_hard_negatives": 16055,
+    "validated_hard_negatives_selected_before_tranco_fill": 426
+  },
+  "conflict_counts": {
+    "conflicting_hostnames_removed": 195,
+    "conflicting_hostnames_retained": 34,
+    "conflicting_normalized_urls": 11,
+    "conflicting_registered_domains": 785,
+    "hostname_label_removed_records": 859,
+    "hostname_label_retained_records": 12336,
+    "normalized_url_label_records": 23,
+    "registered_domain_label_retained_records": 55230,
+    "total_removed_records": 882,
+    "total_retained_conflict_records": 67566
+  },
+  "domain_overlap_verification": {
+    "train_vs_test": 0,
+    "train_vs_validation": 0,
+    "validation_vs_test": 0
+  },
+  "duplicate_counts": {
+    "exact": 3,
+    "normalized_url": 460,
+    "total_removed": 463
+  },
+  "final_class_distribution": {
+    "legitimate": 16481,
+    "phishing": 16481
+  },
+  "hard_negative_distribution_by_split": {
+    "test": 60,
+    "train": 313,
+    "validation": 53
+  },
+  "hard_negative_split_verification": {
+    "hard_negative_counts_by_split": {
+      "test": 60,
+      "train": 313,
+      "validation": 53
+    },
+    "hard_negative_distinct_registered_domains": 142,
+    "passed": true,
+    "require_each_split": true
+  },
+  "http_https_distribution_by_class": {
+    "legitimate": {
+      "https": 16481
+    },
+    "phishing": {
+      "http": 3292,
+      "https": 13189
+    }
+  },
+  "input_counts": {
+    "openphish": 300,
+    "phishtank": 70810,
+    "tranco": 1000000,
+    "validated_old_benign": 432
+  },
+  "invalid_counts": {
+    "openphish": 0,
+    "phishtank": 129,
+    "tranco": 0,
+    "validated_old_benign": 0
+  },
+  "invalid_tranco_domains": 19,
+  "legitimate_homepage_count": 16063,
+  "legitimate_non_root_path_count": 412,
+  "legitimate_query_string_count": 106,
+  "normalized_url_overlap_verification": {
+    "train_vs_test": 0,
+    "train_vs_validation": 0,
+    "validation_vs_test": 0
+  },
+  "opposite_label_normalized_url_verification": {
+    "passed": true,
+    "remaining_conflicting_normalized_urls": 0
+  },
+  "phishing_domain_limit": {
+    "max_urls_per_registered_domain": 5,
+    "records_removed": 53367
+  },
+  "random_state": 42,
+  "retained_input_counts": {
+    "openphish": 300,
+    "phishtank": 70810,
+    "tranco": 999981,
+    "validated_old_benign": 432
+  },
+  "source_distribution": {
+    "openphish": 92,
+    "phishtank": 16389,
+    "tranco": 16055,
+    "validated_old_benign": 426
+  },
+  "split_contains_both_labels_verification": {
+    "test": true,
+    "train": true,
+    "validation": true
+  },
+  "split_label_distribution": {
+    "test": {
+      "legitimate": 2441,
+      "phishing": 2504
+    },
+    "train": {
+      "legitimate": 11603,
+      "phishing": 11469
+    },
+    "validation": {
+      "legitimate": 2437,
+      "phishing": 2508
+    }
+  },
+  "split_sizes": {
+    "test": 4945,
+    "train": 23072,
+    "validation": 4945
+  },
+  "split_source_distribution": {
+    "test": {
+      "openphish": 20,
+      "phishtank": 2484,
+      "tranco": 2381,
+      "validated_old_benign": 60
+    },
+    "train": {
+      "openphish": 49,
+      "phishtank": 11420,
+      "tranco": 11290,
+      "validated_old_benign": 313
+    },
+    "validation": {
+      "openphish": 23,
+      "phishtank": 2485,
+      "tranco": 2384,
+      "validated_old_benign": 53
+    }
+  },
+  "unique_hostname_count": 30197,
+  "unique_registered_domain_count": 28189,
+  "url_shape_by_class": {
+    "legitimate": {
+      "homepage_only_count": 16063,
+      "homepage_only_percent": 97.4637,
+      "non_root_path_count": 412,
+      "non_root_path_percent": 2.4998,
+      "query_string_count": 106,
+      "query_string_percent": 0.6432
+    },
+    "phishing": {
+      "homepage_only_count": 7087,
+      "homepage_only_percent": 43.001,
+      "non_root_path_count": 8743,
+      "non_root_path_percent": 53.049,
+      "query_string_count": 2252,
+      "query_string_percent": 13.6642
+    }
+  },
+  "valid_counts": {
+    "openphish": 300,
+    "phishtank": 70681,
+    "tranco": 999981,
+    "validated_old_benign": 432
+  },
+  "validated_hard_negative_count_excluded": 6,
+  "validated_hard_negative_count_included": 426,
+  "validated_hard_negative_excluded_reasons": {
+    "conflict_removed": 0,
+    "duplicate_removed": 6,
+    "invalid_url_after_normalization": 0,
+    "not_selected_during_balancing": 0,
+    "verification_status_not_programmatically_validated": 0
+  }
+}

@@ -1,0 +1,5 @@
+pandas
+tldextract
+beautifulsoup4
+joblib
+scikit-learn

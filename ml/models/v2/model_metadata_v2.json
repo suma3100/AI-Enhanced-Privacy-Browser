@@ -1,0 +1,19 @@
+{
+  "dataset_path": "C:\\Users\\MEGHANA\\OneDrive\\Desktop\\AI-Enhanced-Privacy-Browser-Codex\\ml\\data\\processed\\phishing_dataset_v2_final.csv",
+  "dataset_sha256": "bdd27e77fd972ebe04408d0d7e7074d3042d5fc92ea2c6b22b459cf544b2fd3e",
+  "feature_count": 79,
+  "numpy_version": "2.3.5",
+  "pandas_version": "3.0.1",
+  "python_version": "3.12.13",
+  "random_state": 42,
+  "selected_model": "gradient_boosting",
+  "selection_priority": [
+    "lowest false-positive rate on legitimate test URLs",
+    "strong phishing precision",
+    "acceptable phishing recall",
+    "strong F1 and PR-AUC",
+    "stable probability calibration",
+    "reasonable runtime speed"
+  ],
+  "sklearn_version": "1.9.0"
+}

@@ -1,0 +1,13 @@
+url,source,category,registered_domain,verification_status,notes
+https://accounts.google.com/,conservative_starter_list:official_google_accounts_domain,login,google.com,needs_manual_check,Official Google Accounts login domain; manually verify before use.
+https://accounts.google.com/signin/recovery,conservative_starter_list:official_google_accounts_domain,password_reset,google.com,needs_manual_check,Official Google account recovery path; manually verify before use.
+https://login.microsoftonline.com/,conservative_starter_list:official_microsoft_login_domain,authentication,microsoftonline.com,needs_manual_check,Official Microsoft identity platform domain; manually verify before use.
+https://account.microsoft.com/,conservative_starter_list:official_microsoft_account_domain,account,microsoft.com,needs_manual_check,Official Microsoft account domain; manually verify before use.
+https://appleid.apple.com/,conservative_starter_list:official_apple_id_domain,account,apple.com,needs_manual_check,Official Apple ID domain; manually verify before use.
+https://www.amazon.com/ap/signin,conservative_starter_list:official_amazon_signin_path,shopping,amazon.com,needs_manual_check,Official Amazon sign-in path; manually verify regional behavior before use.
+https://www.paypal.com/signin,conservative_starter_list:official_paypal_signin_path,payment,paypal.com,needs_manual_check,Official PayPal sign-in path; manually verify locale redirects before use.
+https://secure.bankofamerica.com/login/sign-in/signOnV2Screen.go,conservative_starter_list:official_bankofamerica_login_path,banking,bankofamerica.com,needs_manual_check,Official Bank of America login path; manually verify before use.
+https://www.irs.gov/payments,conservative_starter_list:official_irs_payments_path,government,irs.gov,needs_manual_check,Official IRS payments path; manually verify before use.
+https://login.gov/,conservative_starter_list:official_login_gov_domain,government,login.gov,needs_manual_check,Official US government sign-in service domain; manually verify before use.
+https://www.harvard.edu/,conservative_starter_list:official_harvard_domain,education,harvard.edu,needs_manual_check,Official Harvard University domain; manually verify before use.
+https://support.google.com/,conservative_starter_list:official_google_support_domain,support,google.com,needs_manual_check,Official Google Help domain; manually verify before use.

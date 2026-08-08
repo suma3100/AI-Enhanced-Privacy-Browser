@@ -1,0 +1,93 @@
+{
+  "category_distribution": {
+    "account": 5,
+    "authentication": 8,
+    "banking": 5,
+    "education": 4,
+    "general_path": 282,
+    "government": 13,
+    "login": 5,
+    "payment": 2,
+    "query_url": 94,
+    "shopping": 11,
+    "support": 3
+  },
+  "deduplicate_final_url_removals": 67,
+  "final_domain_cap_removals": 0,
+  "final_validated_url_count": 432,
+  "http_to_https_upgrades": 432,
+  "https_attempts": 1118,
+  "input_candidate_count": 1129,
+  "path_query_distribution": {
+    "non_root_path_count": 412,
+    "non_root_path_percent": 95.3704,
+    "query_count": 106,
+    "query_percent": 24.537
+  },
+  "redirect_count_distribution": {
+    "0": 536,
+    "1": 314,
+    "2": 127,
+    "3": 24,
+    "4": 7
+  },
+  "rejected_content_types": {
+    "application/javascript": 2,
+    "image/jpeg": 1,
+    "text/javascript": 1
+  },
+  "rejected_non_tranco_redirects": 5,
+  "rejected_phishing_overlaps": 4,
+  "rejected_status_codes": {
+    "202": 10,
+    "401": 5,
+    "403": 150,
+    "404": 267,
+    "406": 5,
+    "410": 3,
+    "412": 5,
+    "429": 12,
+    "500": 1,
+    "502": 2,
+    "503": 10,
+    "504": 3,
+    "521": 6,
+    "525": 3,
+    "526": 5
+  },
+  "successful_status_200_pages": 521,
+  "timeout_network_failures": 99,
+  "top_20_registered_domains": {
+    "atwiki.jp": 5,
+    "comicbook.com": 5,
+    "fishki.net": 5,
+    "fortune.com": 5,
+    "gizmodo.com": 5,
+    "grantland.com": 5,
+    "haberler.com": 5,
+    "khabaronline.ir": 5,
+    "kotaku.com": 5,
+    "lastpass.com": 5,
+    "lifehacker.com": 5,
+    "mashable.com": 5,
+    "megogo.net": 5,
+    "nypost.com": 5,
+    "patch.com": 5,
+    "qz.com": 5,
+    "seesaawiki.jp": 5,
+    "soundcloud.com": 5,
+    "www.gov.uk": 5,
+    "x.com": 5
+  },
+  "url_length_statistics": {
+    "average": 87.4468,
+    "max": 365,
+    "median": 84.0,
+    "min": 14,
+    "p25": 82.0,
+    "p75": 90.0,
+    "p90": 102.9,
+    "p95": 158.0,
+    "p99": 250.07
+  }
+}

@@ -1,0 +1,1779 @@
+{
+  "class_metrics": {
+    "legitimate": {
+      "any_suspicious_keyword": {
+        "count": 112,
+        "percent": 0.6796
+      },
+      "averages_and_medians": {
+        "full_url_length": {
+          "average": 24.5367,
+          "median": 22.0
+        },
+        "hostname_length": {
+          "average": 13.8152,
+          "median": 13.0
+        },
+        "path_length": {
+          "average": 2.3172,
+          "median": 1.0
+        },
+        "path_segments": {
+          "average": 0.0604,
+          "median": 0.0
+        },
+        "query_length": {
+          "average": 0.3979,
+          "median": 0.0
+        },
+        "query_parameters": {
+          "average": 0.016,
+          "median": 0.0
+        },
+        "subdomains": {
+          "average": 0.0065,
+          "median": 0.0
+        }
+      },
+      "explicit_non_default_ports": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "http": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "https": {
+        "count": 16481,
+        "percent": 100.0
+      },
+      "ip_address_hostnames": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "keyword_counts": {
+        "account": 7,
+        "authentication": 0,
+        "bank": 52,
+        "confirm": 0,
+        "login": 19,
+        "password": 0,
+        "payment": 3,
+        "secure": 10,
+        "signin": 2,
+        "support": 9,
+        "update": 5,
+        "verify": 1,
+        "wallet": 7
+      },
+      "keyword_percentages": {
+        "account": 0.0425,
+        "authentication": 0.0,
+        "bank": 0.3155,
+        "confirm": 0.0,
+        "login": 0.1153,
+        "password": 0.0,
+        "payment": 0.0182,
+        "secure": 0.0607,
+        "signin": 0.0121,
+        "support": 0.0546,
+        "update": 0.0303,
+        "verify": 0.0061,
+        "wallet": 0.0425
+      },
+      "punycode_hostnames": {
+        "count": 29,
+        "percent": 0.176
+      },
+      "url_count": 16481,
+      "url_length_percentiles": {
+        "p25": 20.0,
+        "p50": 22.0,
+        "p75": 26.0,
+        "p90": 29.0,
+        "p95": 33.0,
+        "p99": 86.0
+      },
+      "url_shortener_domains": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "urls_containing_fragments_in_original_url": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "urls_with_non_root_paths": {
+        "count": 412,
+        "percent": 2.4998
+      },
+      "urls_with_query_strings": {
+        "count": 106,
+        "percent": 0.6432
+      }
+    },
+    "phishing": {
+      "any_suspicious_keyword": {
+        "count": 1614,
+        "percent": 9.7931
+      },
+      "averages_and_medians": {
+        "full_url_length": {
+          "average": 56.7504,
+          "median": 39.0
+        },
+        "hostname_length": {
+          "average": 22.3803,
+          "median": 20.0
+        },
+        "path_length": {
+          "average": 11.8628,
+          "median": 4.0
+        },
+        "path_segments": {
+          "average": 0.9922,
+          "median": 1.0
+        },
+        "query_length": {
+          "average": 14.3319,
+          "median": 0.0
+        },
+        "query_parameters": {
+          "average": 0.2607,
+          "median": 0.0
+        },
+        "subdomains": {
+          "average": 0.6483,
+          "median": 1.0
+        }
+      },
+      "explicit_non_default_ports": {
+        "count": 5,
+        "percent": 0.0303
+      },
+      "http": {
+        "count": 3292,
+        "percent": 19.9745
+      },
+      "https": {
+        "count": 13189,
+        "percent": 80.0255
+      },
+      "ip_address_hostnames": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "keyword_counts": {
+        "account": 119,
+        "authentication": 18,
+        "bank": 150,
+        "confirm": 16,
+        "login": 665,
+        "password": 4,
+        "payment": 137,
+        "secure": 238,
+        "signin": 43,
+        "support": 138,
+        "update": 80,
+        "verify": 106,
+        "wallet": 38
+      },
+      "keyword_percentages": {
+        "account": 0.722,
+        "authentication": 0.1092,
+        "bank": 0.9101,
+        "confirm": 0.0971,
+        "login": 4.0349,
+        "password": 0.0243,
+        "payment": 0.8313,
+        "secure": 1.4441,
+        "signin": 0.2609,
+        "support": 0.8373,
+        "update": 0.4854,
+        "verify": 0.6432,
+        "wallet": 0.2306
+      },
+      "punycode_hostnames": {
+        "count": 30,
+        "percent": 0.182
+      },
+      "url_count": 16481,
+      "url_length_percentiles": {
+        "p25": 30.0,
+        "p50": 39.0,
+        "p75": 51.0,
+        "p90": 91.0,
+        "p95": 146.0,
+        "p99": 395.2
+      },
+      "url_shortener_domains": {
+        "count": 27,
+        "percent": 0.1638
+      },
+      "urls_containing_fragments_in_original_url": {
+        "count": 253,
+        "percent": 1.5351
+      },
+      "urls_with_non_root_paths": {
+        "count": 8743,
+        "percent": 53.049
+      },
+      "urls_with_query_strings": {
+        "count": 2252,
+        "percent": 13.6642
+      }
+    }
+  },
+  "dataset_rows": 32962,
+  "homepage_only": {
+    "legitimate": {
+      "count": 16063,
+      "percent": 97.4637
+    },
+    "phishing": {
+      "count": 7087,
+      "percent": 43.001
+    }
+  },
+  "removed_conflicts": {
+    "counts_by_conflict_type": {
+      "hostname_label": 859,
+      "normalized_url_label": 23
+    },
+    "counts_by_source_and_label": [
+      {
+        "class_name": "phishing",
+        "count": 672,
+        "label": "1",
+        "source": "phishtank"
+      },
+      {
+        "class_name": "legitimate",
+        "count": 206,
+        "label": "0",
+        "source": "tranco"
+      },
+      {
+        "class_name": "phishing",
+        "count": 4,
+        "label": "1",
+        "source": "openphish"
+      }
+    ],
+    "top_50_conflicting_registered_domains": [
+      {
+        "count": 23,
+        "registered_domain": "rb.gy"
+      },
+      {
+        "count": 22,
+        "registered_domain": "link.space"
+      },
+      {
+        "count": 22,
+        "registered_domain": "neartail.com"
+      },
+      {
+        "count": 21,
+        "registered_domain": "apptuts.bio"
+      },
+      {
+        "count": 17,
+        "registered_domain": "dub.sh"
+      },
+      {
+        "count": 17,
+        "registered_domain": "hipolink.net"
+      },
+      {
+        "count": 17,
+        "registered_domain": "resume.io"
+      },
+      {
+        "count": 16,
+        "registered_domain": "t.me"
+      },
+      {
+        "count": 16,
+        "registered_domain": "ppt.cc"
+      },
+      {
+        "count": 15,
+        "registered_domain": "bityl.co"
+      },
+      {
+        "count": 14,
+        "registered_domain": "rebrand.ly"
+      },
+      {
+        "count": 14,
+        "registered_domain": "vkontakte.ru"
+      },
+      {
+        "count": 14,
+        "registered_domain": "tribelio.page"
+      },
+      {
+        "count": 13,
+        "registered_domain": "linksta.cc"
+      },
+      {
+        "count": 13,
+        "registered_domain": "tiny.cc"
+      },
+      {
+        "count": 13,
+        "registered_domain": "onne.link"
+      },
+      {
+        "count": 12,
+        "registered_domain": "portaly.cc"
+      },
+      {
+        "count": 11,
+        "registered_domain": "bitly.cx"
+      },
+      {
+        "count": 10,
+        "registered_domain": "cli.re"
+      },
+      {
+        "count": 10,
+        "registered_domain": "disq.us"
+      },
+      {
+        "count": 9,
+        "registered_domain": "mez.ink"
+      },
+      {
+        "count": 9,
+        "registered_domain": "vk.cc"
+      },
+      {
+        "count": 9,
+        "registered_domain": "surveyheart.com"
+      },
+      {
+        "count": 9,
+        "registered_domain": "odesli.co"
+      },
+      {
+        "count": 8,
+        "registered_domain": "u.to"
+      },
+      {
+        "count": 8,
+        "registered_domain": "lhub.to"
+      },
+      {
+        "count": 8,
+        "registered_domain": "about.me"
+      },
+      {
+        "count": 7,
+        "registered_domain": "roblox.com.ug"
+      },
+      {
+        "count": 7,
+        "registered_domain": "beacons.ai"
+      },
+      {
+        "count": 7,
+        "registered_domain": "come.ac"
+      },
+      {
+        "count": 7,
+        "registered_domain": "snapto.link"
+      },
+      {
+        "count": 7,
+        "registered_domain": "myurls.bio"
+      },
+      {
+        "count": 6,
+        "registered_domain": "lnk.ink"
+      },
+      {
+        "count": 6,
+        "registered_domain": "shorturl.asia"
+      },
+      {
+        "count": 6,
+        "registered_domain": "t.ly"
+      },
+      {
+        "count": 6,
+        "registered_domain": "psee.io"
+      },
+      {
+        "count": 6,
+        "registered_domain": "interacty.me"
+      },
+      {
+        "count": 6,
+        "registered_domain": "spikenow.com"
+      },
+      {
+        "count": 6,
+        "registered_domain": "lihi1.com"
+      },
+      {
+        "count": 6,
+        "registered_domain": "wa.me"
+      },
+      {
+        "count": 6,
+        "registered_domain": "zrr.kr"
+      },
+      {
+        "count": 6,
+        "registered_domain": "lnkd.in"
+      },
+      {
+        "count": 5,
+        "registered_domain": "vo.la"
+      },
+      {
+        "count": 5,
+        "registered_domain": "goo.su"
+      },
+      {
+        "count": 5,
+        "registered_domain": "biolinky.co"
+      },
+      {
+        "count": 5,
+        "registered_domain": "qrto.org"
+      },
+      {
+        "count": 5,
+        "registered_domain": "keepo.io"
+      },
+      {
+        "count": 5,
+        "registered_domain": "mientaynet.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "qrfy.io"
+      },
+      {
+        "count": 5,
+        "registered_domain": "whimsical.com"
+      }
+    ],
+    "total_removed_conflict_records": 882
+  },
+  "shortcut_flags": [
+    {
+      "absolute_gap": 19.9745,
+      "description": "HTTP usage differs between classes.",
+      "legitimate_value": 0.0,
+      "phishing_value": 19.9745,
+      "severity": "high",
+      "threshold": 10.0,
+      "type": "scheme_imbalance",
+      "unit": "percentage_points"
+    },
+    {
+      "absolute_gap": 50.5492,
+      "description": "Homepage-only rate differs between classes.",
+      "legitimate_value": 97.5002,
+      "phishing_value": 46.951,
+      "severity": "high",
+      "threshold": 20.0,
+      "type": "homepage_vs_path_imbalance",
+      "unit": "percentage_points"
+    },
+    {
+      "absolute_gap": 13.021,
+      "description": "Query-string rate differs between classes.",
+      "legitimate_value": 0.6432,
+      "phishing_value": 13.6642,
+      "severity": "low",
+      "threshold": 15.0,
+      "type": "query_string_imbalance",
+      "unit": "percentage_points"
+    },
+    {
+      "absolute_gap": 32.2137,
+      "description": "Average URL length differs between classes.",
+      "legitimate_value": 24.5367,
+      "phishing_value": 56.7504,
+      "severity": "high",
+      "threshold": 20.0,
+      "type": "url_length_imbalance",
+      "unit": "characters"
+    },
+    {
+      "absolute_gap": 9.1135,
+      "description": "Suspicious keyword rate differs between classes.",
+      "legitimate_value": 0.6796,
+      "phishing_value": 9.7931,
+      "severity": "low",
+      "threshold": 10.0,
+      "type": "suspicious_keyword_imbalance",
+      "unit": "percentage_points"
+    },
+    {
+      "details": [
+        {
+          "average_url_length": 47.4239,
+          "homepage_only_percent": 57.6087,
+          "http_percent": 42.3913,
+          "query_percent": 6.5217,
+          "rows": 92,
+          "source": "openphish"
+        },
+        {
+          "average_url_length": 56.8028,
+          "homepage_only_percent": 46.8912,
+          "http_percent": 19.8487,
+          "query_percent": 13.7043,
+          "rows": 16389,
+          "source": "phishtank"
+        },
+        {
+          "average_url_length": 22.8425,
+          "homepage_only_percent": 100.0,
+          "http_percent": 0.0,
+          "query_percent": 0.0,
+          "rows": 16055,
+          "source": "tranco"
+        },
+        {
+          "average_url_length": 88.3873,
+          "homepage_only_percent": 3.2864000000000004,
+          "http_percent": 0.0,
+          "query_percent": 24.8826,
+          "rows": 426,
+          "source": "validated_old_benign"
+        }
+      ],
+      "severity": "review",
+      "type": "source_specific_patterns"
+    }
+  ],
+  "source_metrics": {
+    "openphish": {
+      "any_suspicious_keyword": {
+        "count": 6,
+        "percent": 6.5217
+      },
+      "averages_and_medians": {
+        "full_url_length": {
+          "average": 47.4239,
+          "median": 34.5
+        },
+        "hostname_length": {
+          "average": 20.2283,
+          "median": 20.0
+        },
+        "path_length": {
+          "average": 11.8913,
+          "median": 1.0
+        },
+        "path_segments": {
+          "average": 0.8804,
+          "median": 0.0
+        },
+        "query_length": {
+          "average": 7.663,
+          "median": 0.0
+        },
+        "query_parameters": {
+          "average": 0.1413,
+          "median": 0.0
+        },
+        "subdomains": {
+          "average": 0.6957,
+          "median": 1.0
+        }
+      },
+      "explicit_non_default_ports": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "http": {
+        "count": 39,
+        "percent": 42.3913
+      },
+      "https": {
+        "count": 53,
+        "percent": 57.6087
+      },
+      "ip_address_hostnames": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "keyword_counts": {
+        "account": 0,
+        "authentication": 0,
+        "bank": 0,
+        "confirm": 0,
+        "login": 1,
+        "password": 0,
+        "payment": 0,
+        "secure": 1,
+        "signin": 0,
+        "support": 2,
+        "update": 0,
+        "verify": 0,
+        "wallet": 2
+      },
+      "keyword_percentages": {
+        "account": 0.0,
+        "authentication": 0.0,
+        "bank": 0.0,
+        "confirm": 0.0,
+        "login": 1.087,
+        "password": 0.0,
+        "payment": 0.0,
+        "secure": 1.087,
+        "signin": 0.0,
+        "support": 2.1739,
+        "update": 0.0,
+        "verify": 0.0,
+        "wallet": 2.1739
+      },
+      "punycode_hostnames": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "url_count": 92,
+      "url_length_percentiles": {
+        "p25": 29.0,
+        "p50": 34.5,
+        "p75": 49.0,
+        "p90": 96.4,
+        "p95": 133.6,
+        "p99": 181.0
+      },
+      "url_shortener_domains": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "urls_containing_fragments_in_original_url": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "urls_with_non_root_paths": {
+        "count": 39,
+        "percent": 42.3913
+      },
+      "urls_with_query_strings": {
+        "count": 6,
+        "percent": 6.5217
+      }
+    },
+    "phishtank": {
+      "any_suspicious_keyword": {
+        "count": 1608,
+        "percent": 9.8115
+      },
+      "averages_and_medians": {
+        "full_url_length": {
+          "average": 56.8028,
+          "median": 39.0
+        },
+        "hostname_length": {
+          "average": 22.3923,
+          "median": 20.0
+        },
+        "path_length": {
+          "average": 11.8626,
+          "median": 4.0
+        },
+        "path_segments": {
+          "average": 0.9929,
+          "median": 1.0
+        },
+        "query_length": {
+          "average": 14.3693,
+          "median": 0.0
+        },
+        "query_parameters": {
+          "average": 0.2614,
+          "median": 0.0
+        },
+        "subdomains": {
+          "average": 0.6481,
+          "median": 1.0
+        }
+      },
+      "explicit_non_default_ports": {
+        "count": 5,
+        "percent": 0.0305
+      },
+      "http": {
+        "count": 3253,
+        "percent": 19.8487
+      },
+      "https": {
+        "count": 13136,
+        "percent": 80.1513
+      },
+      "ip_address_hostnames": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "keyword_counts": {
+        "account": 119,
+        "authentication": 18,
+        "bank": 150,
+        "confirm": 16,
+        "login": 664,
+        "password": 4,
+        "payment": 137,
+        "secure": 237,
+        "signin": 43,
+        "support": 136,
+        "update": 80,
+        "verify": 106,
+        "wallet": 36
+      },
+      "keyword_percentages": {
+        "account": 0.7261,
+        "authentication": 0.1098,
+        "bank": 0.9152,
+        "confirm": 0.0976,
+        "login": 4.0515,
+        "password": 0.0244,
+        "payment": 0.8359,
+        "secure": 1.4461,
+        "signin": 0.2624,
+        "support": 0.8298,
+        "update": 0.4881,
+        "verify": 0.6468,
+        "wallet": 0.2197
+      },
+      "punycode_hostnames": {
+        "count": 30,
+        "percent": 0.183
+      },
+      "url_count": 16389,
+      "url_length_percentiles": {
+        "p25": 30.0,
+        "p50": 39.0,
+        "p75": 51.0,
+        "p90": 90.2,
+        "p95": 146.0,
+        "p99": 396.0
+      },
+      "url_shortener_domains": {
+        "count": 27,
+        "percent": 0.1647
+      },
+      "urls_containing_fragments_in_original_url": {
+        "count": 253,
+        "percent": 1.5437
+      },
+      "urls_with_non_root_paths": {
+        "count": 8704,
+        "percent": 53.1088
+      },
+      "urls_with_query_strings": {
+        "count": 2246,
+        "percent": 13.7043
+      }
+    },
+    "tranco": {
+      "any_suspicious_keyword": {
+        "count": 86,
+        "percent": 0.5357
+      },
+      "averages_and_medians": {
+        "full_url_length": {
+          "average": 22.8425,
+          "median": 22.0
+        },
+        "hostname_length": {
+          "average": 13.8425,
+          "median": 13.0
+        },
+        "path_length": {
+          "average": 1.0,
+          "median": 1.0
+        },
+        "path_segments": {
+          "average": 0.0,
+          "median": 0.0
+        },
+        "query_length": {
+          "average": 0.0,
+          "median": 0.0
+        },
+        "query_parameters": {
+          "average": 0.0,
+          "median": 0.0
+        },
+        "subdomains": {
+          "average": 0.0,
+          "median": 0.0
+        }
+      },
+      "explicit_non_default_ports": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "http": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "https": {
+        "count": 16055,
+        "percent": 100.0
+      },
+      "ip_address_hostnames": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "keyword_counts": {
+        "account": 4,
+        "authentication": 0,
+        "bank": 43,
+        "confirm": 0,
+        "login": 5,
+        "password": 0,
+        "payment": 3,
+        "secure": 10,
+        "signin": 1,
+        "support": 7,
+        "update": 5,
+        "verify": 1,
+        "wallet": 7
+      },
+      "keyword_percentages": {
+        "account": 0.0249,
+        "authentication": 0.0,
+        "bank": 0.2678,
+        "confirm": 0.0,
+        "login": 0.0311,
+        "password": 0.0,
+        "payment": 0.0187,
+        "secure": 0.0623,
+        "signin": 0.0062,
+        "support": 0.0436,
+        "update": 0.0311,
+        "verify": 0.0062,
+        "wallet": 0.0436
+      },
+      "punycode_hostnames": {
+        "count": 29,
+        "percent": 0.1806
+      },
+      "url_count": 16055,
+      "url_length_percentiles": {
+        "p25": 20.0,
+        "p50": 22.0,
+        "p75": 25.0,
+        "p90": 29.0,
+        "p95": 31.0,
+        "p99": 35.0
+      },
+      "url_shortener_domains": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "urls_containing_fragments_in_original_url": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "urls_with_non_root_paths": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "urls_with_query_strings": {
+        "count": 0,
+        "percent": 0.0
+      }
+    },
+    "validated_old_benign": {
+      "any_suspicious_keyword": {
+        "count": 26,
+        "percent": 6.1033
+      },
+      "averages_and_medians": {
+        "full_url_length": {
+          "average": 88.3873,
+          "median": 84.5
+        },
+        "hostname_length": {
+          "average": 12.7864,
+          "median": 12.5
+        },
+        "path_length": {
+          "average": 51.9577,
+          "median": 61.0
+        },
+        "path_segments": {
+          "average": 2.3357,
+          "median": 2.0
+        },
+        "query_length": {
+          "average": 15.3944,
+          "median": 0.0
+        },
+        "query_parameters": {
+          "average": 0.6174,
+          "median": 0.0
+        },
+        "subdomains": {
+          "average": 0.2512,
+          "median": 0.0
+        }
+      },
+      "explicit_non_default_ports": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "http": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "https": {
+        "count": 426,
+        "percent": 100.0
+      },
+      "ip_address_hostnames": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "keyword_counts": {
+        "account": 3,
+        "authentication": 0,
+        "bank": 9,
+        "confirm": 0,
+        "login": 14,
+        "password": 0,
+        "payment": 0,
+        "secure": 0,
+        "signin": 1,
+        "support": 2,
+        "update": 0,
+        "verify": 0,
+        "wallet": 0
+      },
+      "keyword_percentages": {
+        "account": 0.7042,
+        "authentication": 0.0,
+        "bank": 2.1127,
+        "confirm": 0.0,
+        "login": 3.2864,
+        "password": 0.0,
+        "payment": 0.0,
+        "secure": 0.0,
+        "signin": 0.2347,
+        "support": 0.4695,
+        "update": 0.0,
+        "verify": 0.0,
+        "wallet": 0.0
+      },
+      "punycode_hostnames": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "url_count": 426,
+      "url_length_percentiles": {
+        "p25": 83.0,
+        "p50": 84.5,
+        "p75": 90.0,
+        "p90": 104.0,
+        "p95": 158.0,
+        "p99": 250.25
+      },
+      "url_shortener_domains": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "urls_containing_fragments_in_original_url": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "urls_with_non_root_paths": {
+        "count": 412,
+        "percent": 96.7136
+      },
+      "urls_with_query_strings": {
+        "count": 106,
+        "percent": 24.8826
+      }
+    }
+  },
+  "splits": {
+    "test": {
+      "class_distribution": {
+        "legitimate": 2441,
+        "phishing": 2504
+      },
+      "rows": 4945,
+      "source_distribution": {
+        "openphish": 20,
+        "phishtank": 2484,
+        "tranco": 2381,
+        "validated_old_benign": 60
+      }
+    },
+    "train": {
+      "class_distribution": {
+        "legitimate": 11603,
+        "phishing": 11469
+      },
+      "rows": 23072,
+      "source_distribution": {
+        "openphish": 49,
+        "phishtank": 11420,
+        "tranco": 11290,
+        "validated_old_benign": 313
+      }
+    },
+    "validation": {
+      "class_distribution": {
+        "legitimate": 2437,
+        "phishing": 2508
+      },
+      "rows": 4945,
+      "source_distribution": {
+        "openphish": 23,
+        "phishtank": 2485,
+        "tranco": 2384,
+        "validated_old_benign": 53
+      }
+    }
+  },
+  "top_30_registered_domains_per_source": {
+    "openphish": [
+      {
+        "count": 3,
+        "registered_domain": "social-statements.com"
+      },
+      {
+        "count": 3,
+        "registered_domain": "4663.org"
+      },
+      {
+        "count": 3,
+        "registered_domain": "tronscoin.com"
+      },
+      {
+        "count": 3,
+        "registered_domain": "therewardinglocker.com"
+      },
+      {
+        "count": 2,
+        "registered_domain": "herokuapp.com"
+      },
+      {
+        "count": 2,
+        "registered_domain": "ofismall.az"
+      },
+      {
+        "count": 2,
+        "registered_domain": "wvwv-roblox.co"
+      },
+      {
+        "count": 2,
+        "registered_domain": "rewardingmyself.com"
+      },
+      {
+        "count": 2,
+        "registered_domain": "allwalletdapp.com"
+      },
+      {
+        "count": 2,
+        "registered_domain": "roblox.com.mu"
+      },
+      {
+        "count": 2,
+        "registered_domain": "com-isupport.help"
+      },
+      {
+        "count": 2,
+        "registered_domain": "fly.dev"
+      },
+      {
+        "count": 1,
+        "registered_domain": "gamerstored.com"
+      },
+      {
+        "count": 1,
+        "registered_domain": "digitalplatforumu.com"
+      },
+      {
+        "count": 1,
+        "registered_domain": "vulidity.de"
+      },
+      {
+        "count": 1,
+        "registered_domain": "zeexpresss-48h.shop"
+      },
+      {
+        "count": 1,
+        "registered_domain": "paribcardsegr.bond"
+      },
+      {
+        "count": 1,
+        "registered_domain": "71698.xyz"
+      },
+      {
+        "count": 1,
+        "registered_domain": "24h-zedelivery.site"
+      },
+      {
+        "count": 1,
+        "registered_domain": "g97z.xyz"
+      },
+      {
+        "count": 1,
+        "registered_domain": "seu-delivery.food"
+      },
+      {
+        "count": 1,
+        "registered_domain": "tyc643.com"
+      },
+      {
+        "count": 1,
+        "registered_domain": "searchsst.info"
+      },
+      {
+        "count": 1,
+        "registered_domain": "y99s.xyz"
+      },
+      {
+        "count": 1,
+        "registered_domain": "qwayinternational.in"
+      },
+      {
+        "count": 1,
+        "registered_domain": "71381.xyz"
+      },
+      {
+        "count": 1,
+        "registered_domain": "71713.xyz"
+      },
+      {
+        "count": 1,
+        "registered_domain": "docusine.com"
+      },
+      {
+        "count": 1,
+        "registered_domain": "healthanswers.info"
+      },
+      {
+        "count": 1,
+        "registered_domain": "dqb.buzz"
+      }
+    ],
+    "phishtank": [
+      {
+        "count": 5,
+        "registered_domain": "avanteshipping.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "elasticemail.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "pl-ogloszenia-firmowe-id-332388.sbs"
+      },
+      {
+        "count": 5,
+        "registered_domain": "hsforms.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "bst82e.top"
+      },
+      {
+        "count": 5,
+        "registered_domain": "bdll55113248.pro"
+      },
+      {
+        "count": 5,
+        "registered_domain": "lovable.app"
+      },
+      {
+        "count": 5,
+        "registered_domain": "pedestrian.jp"
+      },
+      {
+        "count": 5,
+        "registered_domain": "cakeresume.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "get9547823.lol"
+      },
+      {
+        "count": 5,
+        "registered_domain": "pobolx.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "r2.dev"
+      },
+      {
+        "count": 5,
+        "registered_domain": "sendgrid.net"
+      },
+      {
+        "count": 5,
+        "registered_domain": "web.app"
+      },
+      {
+        "count": 5,
+        "registered_domain": "sviluppo.host"
+      },
+      {
+        "count": 5,
+        "registered_domain": "bellaslechon.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "aacredltvnlan-online.top"
+      },
+      {
+        "count": 5,
+        "registered_domain": "notification-543721b.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "wl.co"
+      },
+      {
+        "count": 5,
+        "registered_domain": "created.app"
+      },
+      {
+        "count": 5,
+        "registered_domain": "pl-7826385818735.biz"
+      },
+      {
+        "count": 5,
+        "registered_domain": "notion.site"
+      },
+      {
+        "count": 5,
+        "registered_domain": "komi.io"
+      },
+      {
+        "count": 5,
+        "registered_domain": "share.google"
+      },
+      {
+        "count": 5,
+        "registered_domain": "id-83543.info"
+      },
+      {
+        "count": 5,
+        "registered_domain": "azurewebsites.net"
+      },
+      {
+        "count": 5,
+        "registered_domain": "ext5723518.pro"
+      },
+      {
+        "count": 5,
+        "registered_domain": "onx.la"
+      },
+      {
+        "count": 5,
+        "registered_domain": "powr.io"
+      },
+      {
+        "count": 5,
+        "registered_domain": "framer.app"
+      }
+    ],
+    "tranco": [
+      {
+        "count": 1,
+        "registered_domain": "votivkino.at"
+      },
+      {
+        "count": 1,
+        "registered_domain": "bj88.name"
+      },
+      {
+        "count": 1,
+        "registered_domain": "atheists.org"
+      },
+      {
+        "count": 1,
+        "registered_domain": "simplyswim.com"
+      },
+      {
+        "count": 1,
+        "registered_domain": "dedra.pl"
+      },
+      {
+        "count": 1,
+        "registered_domain": "web-store.kr"
+      },
+      {
+        "count": 1,
+        "registered_domain": "cherokee.org"
+      },
+      {
+        "count": 1,
+        "registered_domain": "granola.ai"
+      },
+      {
+        "count": 1,
+        "registered_domain": "arsenaltula.ru"
+      },
+      {
+        "count": 1,
+        "registered_domain": "jiroo.de"
+      },
+      {
+        "count": 1,
+        "registered_domain": "edel-optics.gr"
+      },
+      {
+        "count": 1,
+        "registered_domain": "taxeszonedinajpur.gov.bd"
+      },
+      {
+        "count": 1,
+        "registered_domain": "forexcrunch.com"
+      },
+      {
+        "count": 1,
+        "registered_domain": "mk3.com.tr"
+      },
+      {
+        "count": 1,
+        "registered_domain": "tombstonetactical.com"
+      },
+      {
+        "count": 1,
+        "registered_domain": "usahealthmedic.com"
+      },
+      {
+        "count": 1,
+        "registered_domain": "nextpokergroup.com"
+      },
+      {
+        "count": 1,
+        "registered_domain": "hfhx.cn"
+      },
+      {
+        "count": 1,
+        "registered_domain": "kasumichan.com"
+      },
+      {
+        "count": 1,
+        "registered_domain": "porno666.city"
+      },
+      {
+        "count": 1,
+        "registered_domain": "rtk-nt.ru"
+      },
+      {
+        "count": 1,
+        "registered_domain": "lokerterbaruind.com"
+      },
+      {
+        "count": 1,
+        "registered_domain": "lncldglobal.com"
+      },
+      {
+        "count": 1,
+        "registered_domain": "netzfabrik.com"
+      },
+      {
+        "count": 1,
+        "registered_domain": "axa-advisors-complaints.mobi"
+      },
+      {
+        "count": 1,
+        "registered_domain": "shubaowb.com"
+      },
+      {
+        "count": 1,
+        "registered_domain": "reverserisk.com"
+      },
+      {
+        "count": 1,
+        "registered_domain": "rigaku.com"
+      },
+      {
+        "count": 1,
+        "registered_domain": "gongjiao9.com"
+      },
+      {
+        "count": 1,
+        "registered_domain": "domgrid.com"
+      }
+    ],
+    "validated_old_benign": [
+      {
+        "count": 5,
+        "registered_domain": "indianexpress.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "syosetu.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "haberler.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "500px.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "cheezburger.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "yourlust.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "seesaawiki.jp"
+      },
+      {
+        "count": 5,
+        "registered_domain": "megogo.net"
+      },
+      {
+        "count": 5,
+        "registered_domain": "lastpass.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "comicbook.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "soundcloud.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "archive.org"
+      },
+      {
+        "count": 5,
+        "registered_domain": "xvideo-jp.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "genius.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "instagram.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "mashable.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "kotaku.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "olx.ua"
+      },
+      {
+        "count": 5,
+        "registered_domain": "wmaraci.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "onedio.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "mic.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "lifehacker.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "pinterest.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "fortune.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "metro.co.uk"
+      },
+      {
+        "count": 5,
+        "registered_domain": "patch.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "depositphotos.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "khabaronline.ir"
+      },
+      {
+        "count": 5,
+        "registered_domain": "gtbank.com"
+      },
+      {
+        "count": 5,
+        "registered_domain": "vnexpress.net"
+      }
+    ]
+  },
+  "top_30_tlds_per_class": {
+    "legitimate": [
+      {
+        "count": 7179,
+        "tld": "com"
+      },
+      {
+        "count": 821,
+        "tld": "net"
+      },
+      {
+        "count": 641,
+        "tld": "org"
+      },
+      {
+        "count": 614,
+        "tld": "ru"
+      },
+      {
+        "count": 451,
+        "tld": "de"
+      },
+      {
+        "count": 396,
+        "tld": "uk"
+      },
+      {
+        "count": 334,
+        "tld": "nl"
+      },
+      {
+        "count": 288,
+        "tld": "jp"
+      },
+      {
+        "count": 231,
+        "tld": "br"
+      },
+      {
+        "count": 221,
+        "tld": "in"
+      },
+      {
+        "count": 167,
+        "tld": "cn"
+      },
+      {
+        "count": 164,
+        "tld": "fr"
+      },
+      {
+        "count": 164,
+        "tld": "io"
+      },
+      {
+        "count": 153,
+        "tld": "it"
+      },
+      {
+        "count": 145,
+        "tld": "au"
+      },
+      {
+        "count": 125,
+        "tld": "co"
+      },
+      {
+        "count": 118,
+        "tld": "pl"
+      },
+      {
+        "count": 109,
+        "tld": "xyz"
+      },
+      {
+        "count": 105,
+        "tld": "eu"
+      },
+      {
+        "count": 95,
+        "tld": "top"
+      },
+      {
+        "count": 92,
+        "tld": "es"
+      },
+      {
+        "count": 88,
+        "tld": "cc"
+      },
+      {
+        "count": 87,
+        "tld": "ca"
+      },
+      {
+        "count": 85,
+        "tld": "shop"
+      },
+      {
+        "count": 80,
+        "tld": "ua"
+      },
+      {
+        "count": 79,
+        "tld": "info"
+      },
+      {
+        "count": 76,
+        "tld": "cz"
+      },
+      {
+        "count": 73,
+        "tld": "id"
+      },
+      {
+        "count": 71,
+        "tld": "kr"
+      },
+      {
+        "count": 70,
+        "tld": "online"
+      }
+    ],
+    "phishing": [
+      {
+        "count": 5392,
+        "tld": "com"
+      },
+      {
+        "count": 858,
+        "tld": "top"
+      },
+      {
+        "count": 830,
+        "tld": "shop"
+      },
+      {
+        "count": 752,
+        "tld": "click"
+      },
+      {
+        "count": 649,
+        "tld": "sbs"
+      },
+      {
+        "count": 534,
+        "tld": "pro"
+      },
+      {
+        "count": 433,
+        "tld": "cfd"
+      },
+      {
+        "count": 350,
+        "tld": "cyou"
+      },
+      {
+        "count": 322,
+        "tld": "lat"
+      },
+      {
+        "count": 319,
+        "tld": "xyz"
+      },
+      {
+        "count": 318,
+        "tld": "net"
+      },
+      {
+        "count": 315,
+        "tld": "help"
+      },
+      {
+        "count": 281,
+        "tld": "info"
+      },
+      {
+        "count": 204,
+        "tld": "org"
+      },
+      {
+        "count": 191,
+        "tld": "br"
+      },
+      {
+        "count": 188,
+        "tld": "lol"
+      },
+      {
+        "count": 185,
+        "tld": "io"
+      },
+      {
+        "count": 178,
+        "tld": "cn"
+      },
+      {
+        "count": 161,
+        "tld": "app"
+      },
+      {
+        "count": 160,
+        "tld": "de"
+      },
+      {
+        "count": 147,
+        "tld": "cc"
+      },
+      {
+        "count": 133,
+        "tld": "digital"
+      },
+      {
+        "count": 128,
+        "tld": "me"
+      },
+      {
+        "count": 124,
+        "tld": "co"
+      },
+      {
+        "count": 119,
+        "tld": "icu"
+      },
+      {
+        "count": 105,
+        "tld": "online"
+      },
+      {
+        "count": 103,
+        "tld": "site"
+      },
+      {
+        "count": 95,
+        "tld": "fr"
+      },
+      {
+        "count": 94,
+        "tld": "cam"
+      },
+      {
+        "count": 93,
+        "tld": "hair"
+      }
+    ]
+  }
+}
