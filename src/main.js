@@ -29,6 +29,32 @@ const ALLOWED_SETTING_KEYS = new Set([
   'fingerprintProtection',
   'phishingProtection'
 ]);
+const DEBUG_URL_LIMIT = 220;
+
+function truncateForLog(value) {
+  const text = String(value || '');
+  return text.length > DEBUG_URL_LIMIT ? `${text.slice(0, DEBUG_URL_LIMIT)}...` : text;
+}
+
+function redactUrlForLog(value) {
+  const text = truncateForLog(value);
+
+  try {
+    const parsed = new URL(text);
+    if (parsed.search) {
+      parsed.search = '?[query]';
+    }
+    return parsed.toString();
+  } catch {
+    return text;
+  }
+}
+
+function debugPhishing(message, payload) {
+  if (process.env.PHISHING_DEBUG === '1') {
+    console.log(message, payload);
+  }
+}
 
 app.commandLine.appendSwitch('disable-background-networking');
 app.commandLine.appendSwitch('disable-sync');
@@ -136,6 +162,12 @@ async function applyTorToConfiguredSessions() {
 
 function hardenWebContents(contents) {
   contents.setWindowOpenHandler(({ url }) => {
+    debugPhishing('[phishing:main] window-open intercepted', {
+      url: redactUrlForLog(url),
+      action: isSafeHttpUrl(url) ? 'open-external' : 'deny',
+      reason: 'popup_or_new_window'
+    });
+
     if (isSafeHttpUrl(url)) {
       shell.openExternal(url);
     }
@@ -144,6 +176,13 @@ function hardenWebContents(contents) {
   });
 
   contents.on('will-navigate', (event, url) => {
+    const allowed = isSafeHttpUrl(url) || isInternalUrl(url) || url.startsWith('file://');
+    debugPhishing('[phishing:main] top-level will-navigate hardening', {
+      url: redactUrlForLog(url),
+      action: allowed ? 'allow' : 'prevent',
+      reason: allowed ? 'safe_or_internal_url' : 'unsafe_protocol'
+    });
+
     if (!isSafeHttpUrl(url) && !isInternalUrl(url) && !url.startsWith('file://')) {
       event.preventDefault();
     }
@@ -174,6 +213,10 @@ const phishingWarningDir = path.join(
 
       if (assetName) {
         return net.fetch(`file://${path.join(phishingWarningDir, assetName)}`);      }
+    }
+
+    if (parsed.hostname === 'demo-phishing-warning') {
+      return new Response('Demo phishing warning route is handled by the browser UI.', { status: 404 });
     }
 
     return new Response('Not found', { status: 404 });
@@ -368,7 +411,33 @@ function registerIpc() {
     }
 
     const normalized = normalizeAddressInput(url);
-    return phishingService.checkUrl(normalized);
+    debugPhishing('[phishing:ipc] request', {
+      originalUrl: redactUrlForLog(url),
+      normalizedUrl: redactUrlForLog(normalized)
+    });
+    const result = await phishingService.checkUrl(normalized);
+    debugPhishing('[phishing:ipc] result', {
+      originalUrl: redactUrlForLog(result.original_url || url),
+      checkedUrl: redactUrlForLog(result.url || normalized),
+      loadUrl: redactUrlForLog(result.load_url || result.url || normalized),
+      decision: result.finalDecision,
+      stage1Decision: result.stage1Decision,
+      stage2Verdict: result.stage2Verdict,
+      prediction: result.prediction,
+      probability: result.phishingProbability,
+      riskScore: result.risk_score,
+      modelVersion: result.modelVersion || result.model_used,
+      modelAlgorithm: result.modelAlgorithm,
+      modelDisplayName: result.modelDisplayName,
+      warningPageCreated: Boolean(result.warningPageUrl),
+      unavailable: Boolean(result.unavailable),
+      detectorError: Boolean(result.detectorError)
+    });
+    return result;
+  });
+
+  ipcMain.handle('phishing:demo-warning', () => {
+    return phishingService.createDemoWarningPageUrl();
   });
 
   ipcMain.handle('phishing:get-warning-page-state', (event, token) => {

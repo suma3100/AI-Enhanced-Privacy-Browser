@@ -1,0 +1,93 @@
+{
+  "block_threshold": 0.921687,
+  "legitimate": {
+    "allow_count": 596,
+    "allow_percent": 95.819936,
+    "block_count": 4,
+    "block_percent": 0.643087,
+    "total": 622,
+    "warn_count": 22,
+    "warn_or_block_count": 26,
+    "warn_or_block_percent": 4.180064,
+    "warn_percent": 3.536977
+  },
+  "phishing": {
+    "allow_count": 181,
+    "allow_percent": 27.259036,
+    "block_count": 359,
+    "block_percent": 54.066265,
+    "total": 664,
+    "warn_count": 124,
+    "warn_or_block_count": 483,
+    "warn_or_block_percent": 72.740964,
+    "warn_percent": 18.674699
+  },
+  "safety_measures": {
+    "legitimate_block_rate": 0.006431,
+    "legitimate_blocks_per_1000_urls": 6.430868,
+    "legitimate_warning_rate": 0.03537,
+    "legitimate_warnings_per_1000_urls": 35.369775,
+    "phishing_allow_rate": 0.27259,
+    "phishing_block_rate": 0.540663,
+    "phishing_warn_or_block_rate": 0.72741,
+    "phishing_warning_rate": 0.186747
+  },
+  "subgroups": {
+    "http_urls": {
+      "allow_count": 3,
+      "allow_percent": 2.459016,
+      "block_count": 101,
+      "block_percent": 82.786885,
+      "total": 122,
+      "warn_count": 18,
+      "warn_or_block_count": 119,
+      "warn_or_block_percent": 97.540984,
+      "warn_percent": 14.754098
+    },
+    "https_urls": {
+      "allow_count": 774,
+      "allow_percent": 66.494845,
+      "block_count": 262,
+      "block_percent": 22.508591,
+      "total": 1164,
+      "warn_count": 128,
+      "warn_or_block_count": 390,
+      "warn_or_block_percent": 33.505155,
+      "warn_percent": 10.996564
+    },
+    "keyword_urls": {
+      "allow_count": 25,
+      "allow_percent": 45.454545,
+      "block_count": 18,
+      "block_percent": 32.727273,
+      "total": 55,
+      "warn_count": 12,
+      "warn_or_block_count": 30,
+      "warn_or_block_percent": 54.545455,
+      "warn_percent": 21.818182
+    },
+    "legitimate_homepages": {
+      "allow_count": 330,
+      "allow_percent": 99.697885,
+      "block_count": 0,
+      "block_percent": 0.0,
+      "total": 331,
+      "warn_count": 1,
+      "warn_or_block_count": 1,
+      "warn_or_block_percent": 0.302115,
+      "warn_percent": 0.302115
+    },
+    "legitimate_path_query_urls": {
+      "allow_count": 266,
+      "allow_percent": 91.408935,
+      "block_count": 4,
+      "block_percent": 1.37457,
+      "total": 291,
+      "warn_count": 21,
+      "warn_or_block_count": 25,
+      "warn_or_block_percent": 8.591065,
+      "warn_percent": 7.216495
+    }
+  },
+  "warn_threshold": 0.806194
+}

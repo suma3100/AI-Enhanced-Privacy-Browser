@@ -1,31 +1,32 @@
 {
   "balancing": {
-    "legitimate_non_root_target_percent": 20.0,
-    "legitimate_query_target_percent": 5.0,
+    "legitimate_non_root_target_percent": 45.0,
+    "legitimate_query_target_percent": 15.0,
     "max_per_class": 20000,
     "pre_balance_class_distribution": {
-      "0": 1000755,
-      "1": 16481
+      "0": 1003964,
+      "1": 16379
     },
-    "target_per_class": 4020,
-    "tranco_homepages_selected_after_hard_negatives": 3040,
+    "target_per_class": 4286,
+    "tranco_homepages_selected_after_hard_negatives": 1875,
     "validated_available_shape": {
-      "non_root_path_count": 951,
-      "query_string_count": 201
+      "non_root_path_count": 3617,
+      "query_string_count": 643
     },
-    "validated_hard_negatives_selected_before_tranco_fill": 980
+    "validated_hard_negatives_selected_before_tranco_fill": 2411,
+    "validated_subdomain_homepages_selected_before_tranco_fill": 482
   },
   "conflict_counts": {
-    "conflicting_hostnames_removed": 195,
-    "conflicting_hostnames_retained": 34,
+    "conflicting_hostnames_removed": 193,
+    "conflicting_hostnames_retained": 36,
     "conflicting_normalized_urls": 11,
-    "conflicting_registered_domains": 785,
-    "hostname_label_removed_records": 859,
-    "hostname_label_retained_records": 12336,
+    "conflicting_registered_domains": 844,
+    "hostname_label_removed_records": 855,
+    "hostname_label_retained_records": 12340,
     "normalized_url_label_records": 23,
-    "registered_domain_label_retained_records": 55230,
-    "total_removed_records": 882,
-    "total_retained_conflict_records": 67566
+    "registered_domain_label_retained_records": 81212,
+    "total_removed_records": 878,
+    "total_retained_conflict_records": 93552
   },
   "domain_overlap_verification": {
     "train_vs_test": 0,
@@ -34,55 +35,57 @@
   },
   "duplicate_counts": {
     "exact": 3,
-    "normalized_url": 460,
-    "total_removed": 463
+    "normalized_url": 475,
+    "total_removed": 478
   },
   "final_class_distribution": {
-    "legitimate": 4020,
-    "phishing": 4020
+    "legitimate": 4286,
+    "phishing": 4286
   },
   "hard_negative_distribution_by_split": {
-    "test": 129,
-    "train": 709,
-    "validation": 142
+    "test": 353,
+    "train": 1681,
+    "validation": 377
   },
   "hard_negative_split_verification": {
     "hard_negative_counts_by_split": {
-      "test": 129,
-      "train": 709,
-      "validation": 142
+      "test": 353,
+      "train": 1681,
+      "validation": 377
     },
-    "hard_negative_distinct_registered_domains": 350,
+    "hard_negative_distinct_registered_domains": 1285,
     "passed": true,
     "require_each_split": true
   },
   "http_https_distribution_by_class": {
     "legitimate": {
-      "https": 4020
+      "https": 4286
     },
     "phishing": {
-      "http": 801,
-      "https": 3219
+      "http": 818,
+      "https": 3468
     }
   },
   "input_counts": {
     "openphish": 300,
     "phishtank": 70810,
     "tranco": 1000000,
-    "tranco_internal_link": 569,
-    "validated_old_benign": 432
+    "tranco_internal_link": 3285,
+    "validated_old_benign": 432,
+    "validated_subdomain_homepage": 585
   },
   "invalid_counts": {
     "openphish": 0,
     "phishtank": 129,
     "tranco": 0,
     "tranco_internal_link": 0,
-    "validated_old_benign": 0
+    "validated_old_benign": 0,
+    "validated_subdomain_homepage": 0
   },
-  "invalid_tranco_domains": 19,
-  "legitimate_homepage_count": 3048,
-  "legitimate_non_root_path_count": 951,
-  "legitimate_query_string_count": 201,
+  "invalid_tranco_domains": 8,
+  "legitimate_homepage_count": 2357,
+  "legitimate_non_root_path_count": 1860,
+  "legitimate_query_string_count": 643,
   "normalized_url_overlap_verification": {
     "train_vs_test": 0,
     "train_vs_validation": 0,
@@ -94,22 +97,24 @@
   },
   "phishing_domain_limit": {
     "max_urls_per_registered_domain": 5,
-    "records_removed": 53367
+    "records_removed": 53471
   },
   "random_state": 42,
   "retained_input_counts": {
     "openphish": 300,
     "phishtank": 70810,
-    "tranco": 999981,
-    "tranco_internal_link": 554,
-    "validated_old_benign": 432
+    "tranco": 999992,
+    "tranco_internal_link": 3185,
+    "validated_old_benign": 432,
+    "validated_subdomain_homepage": 580
   },
   "source_distribution": {
-    "openphish": 25,
-    "phishtank": 3995,
-    "tranco": 3040,
-    "tranco_internal_link": 554,
-    "validated_old_benign": 426
+    "openphish": 37,
+    "phishtank": 4249,
+    "tranco": 1875,
+    "tranco_internal_link": 1694,
+    "validated_old_benign": 228,
+    "validated_subdomain_homepage": 489
   },
   "split_contains_both_labels_verification": {
     "test": true,
@@ -118,81 +123,86 @@
   },
   "split_label_distribution": {
     "test": {
-      "legitimate": 594,
-      "phishing": 612
+      "legitimate": 622,
+      "phishing": 664
     },
     "train": {
-      "legitimate": 2827,
-      "phishing": 2801
+      "legitimate": 3016,
+      "phishing": 2984
     },
     "validation": {
-      "legitimate": 599,
-      "phishing": 607
+      "legitimate": 648,
+      "phishing": 638
     }
   },
   "split_sizes": {
-    "test": 1206,
-    "train": 5628,
-    "validation": 1206
+    "test": 1286,
+    "train": 6000,
+    "validation": 1286
   },
   "split_source_distribution": {
     "test": {
-      "openphish": 2,
-      "phishtank": 610,
-      "tranco": 465,
-      "tranco_internal_link": 72,
-      "validated_old_benign": 57
+      "openphish": 6,
+      "phishtank": 658,
+      "tranco": 269,
+      "tranco_internal_link": 253,
+      "validated_old_benign": 37,
+      "validated_subdomain_homepage": 63
     },
     "train": {
-      "openphish": 19,
-      "phishtank": 2782,
-      "tranco": 2118,
-      "tranco_internal_link": 410,
-      "validated_old_benign": 299
+      "openphish": 25,
+      "phishtank": 2959,
+      "tranco": 1335,
+      "tranco_internal_link": 1176,
+      "validated_old_benign": 153,
+      "validated_subdomain_homepage": 352
     },
     "validation": {
-      "openphish": 4,
-      "phishtank": 603,
-      "tranco": 457,
-      "tranco_internal_link": 72,
-      "validated_old_benign": 70
+      "openphish": 6,
+      "phishtank": 632,
+      "tranco": 271,
+      "tranco_internal_link": 265,
+      "validated_old_benign": 38,
+      "validated_subdomain_homepage": 74
     }
   },
-  "unique_hostname_count": 7234,
-  "unique_registered_domain_count": 7003,
+  "unique_hostname_count": 7266,
+  "unique_registered_domain_count": 6908,
   "url_shape_by_class": {
     "legitimate": {
-      "homepage_only_count": 3048,
-      "homepage_only_percent": 75.8209,
-      "non_root_path_count": 951,
-      "non_root_path_percent": 23.6567,
-      "query_string_count": 201,
-      "query_string_percent": 5.0
+      "homepage_only_count": 2357,
+      "homepage_only_percent": 54.993,
+      "non_root_path_count": 1860,
+      "non_root_path_percent": 43.3971,
+      "query_string_count": 643,
+      "query_string_percent": 15.0023
     },
     "phishing": {
-      "homepage_only_count": 1767,
-      "homepage_only_percent": 43.9552,
-      "non_root_path_count": 2083,
-      "non_root_path_percent": 51.8159,
-      "query_string_count": 546,
-      "query_string_percent": 13.5821
+      "homepage_only_count": 1754,
+      "homepage_only_percent": 40.9239,
+      "non_root_path_count": 2354,
+      "non_root_path_percent": 54.923,
+      "query_string_count": 606,
+      "query_string_percent": 14.1391
     }
   },
   "valid_counts": {
     "openphish": 300,
     "phishtank": 70681,
-    "tranco": 999981,
-    "tranco_internal_link": 554,
-    "validated_old_benign": 432
+    "tranco": 999992,
+    "tranco_internal_link": 3185,
+    "validated_old_benign": 432,
+    "validated_subdomain_homepage": 580
   },
-  "validated_hard_negative_count_excluded": 21,
-  "validated_hard_negative_count_included": 980,
+  "validated_hard_negative_count_excluded": 1891,
+  "validated_hard_negative_count_included": 2411,
   "validated_hard_negative_excluded_reasons": {
     "conflict_removed": 0,
-    "duplicate_removed": 6,
+    "duplicate_removed": 21,
     "invalid_url_after_normalization": 0,
-    "not_selected_during_balancing": 0,
-    "tranco_internal_link:placeholder_or_parked": 1,
-    "tranco_internal_link:unsafe_term": 14
+    "not_selected_during_balancing": 1765,
+    "tranco_internal_link:placeholder_or_parked": 3,
+    "tranco_internal_link:unsafe_term": 97,
+    "validated_subdomain_homepage:unsafe_term": 5
   }
 }

@@ -29,7 +29,112 @@ const clearDataButton = document.querySelector('#clearDataButton');
 const demoTestStatus = document.querySelector('#demoTestStatus');
 
 const HOME_URL = 'privabrowse://welcome/';
+const DEMO_PHISHING_WARNING_URL = 'privabrowse://demo-phishing-warning/';
 const tabManager = window.createTabManager();
+const phishingRouting = window.phishingNavigationRouting || {
+  decidePhishingNavigation(result) {
+    const decision = String(result?.finalDecision || result?.decision || '').toLowerCase().trim();
+    if (decision === 'warn' || decision === 'block') {
+      return {
+        action: decision,
+        decision,
+        warningPageUrl: result?.warningPageUrl || '',
+        reason: `python_runtime_decision_${decision}`
+      };
+    }
+
+    return {
+      action: 'allow',
+      decision: 'allow',
+      loadUrl: result?.load_url || result?.url || '',
+      reason: result?.unavailable ? 'detector_unavailable_fail_open' : 'python_runtime_decision_allow'
+    };
+  }
+};
+const DEBUG_URL_LIMIT = 220;
+
+function truncateUrl(value) {
+  const text = String(value || '');
+  return text.length > DEBUG_URL_LIMIT ? `${text.slice(0, DEBUG_URL_LIMIT)}...` : text;
+}
+
+function redactUrl(value) {
+  const text = truncateUrl(value);
+
+  try {
+    const parsed = new URL(text);
+    if (parsed.search) {
+      parsed.search = '?[query]';
+    }
+    return parsed.toString();
+  } catch {
+    return text;
+  }
+}
+
+function urlsEquivalent(left, right) {
+  if (left === right) {
+    return true;
+  }
+
+  try {
+    return new URL(left).href === new URL(right).href;
+  } catch {
+    return false;
+  }
+}
+
+function registeredDomainFor(url) {
+  try {
+    const hostname = new URL(url).hostname.toLowerCase().replace(/\.$/, '');
+    const parts = hostname.split('.').filter(Boolean);
+    if (parts.length <= 2) {
+      return hostname;
+    }
+    const suffix = parts.slice(-2).join('.');
+    const twoPartSuffixes = new Set([
+      'ac.uk',
+      'co.in',
+      'co.jp',
+      'co.uk',
+      'com.au',
+      'com.br',
+      'com.cn',
+      'com.mx',
+      'com.tr',
+      'gov.uk',
+      'net.au',
+      'org.au',
+      'org.uk'
+    ]);
+
+    if (twoPartSuffixes.has(suffix) && parts.length >= 3) {
+      return parts.slice(-3).join('.');
+    }
+
+    return suffix;
+  } catch {
+    return '';
+  }
+}
+
+function isAuthorizedRedirect(tab, url) {
+  const authorization = tab.redirectAuthorization;
+
+  if (!authorization || Date.now() > authorization.expiresAt) {
+    tab.redirectAuthorization = null;
+    return false;
+  }
+
+  const targetDomain = registeredDomainFor(url);
+  return Boolean(targetDomain && targetDomain === authorization.registeredDomain);
+}
+
+function logPhishingNavigation(message, payload = {}) {
+  if (window.localStorage?.getItem('phishingDebug') === '1') {
+    console.log(`[phishing:navigation] ${message}`, payload);
+  }
+}
 
 function activeTab() {
   return tabManager.active();
@@ -107,6 +212,8 @@ function closeTab(id) {
     return;
   }
 
+  tab.closed = true;
+  tab.pendingNavigationId = (tab.pendingNavigationId || 0) + 1;
   tab.webview.remove();
   tabManager.close(id);
   activateTab(tabManager.activeId);
@@ -114,12 +221,32 @@ function closeTab(id) {
 
 function wireWebview(tab) {
   tab.webview.addEventListener('will-navigate', (event) => {
-    if (event.url === tab.allowedUrl || event.url.startsWith('privabrowse://')) {
+    logPhishingNavigation('will-navigate', {
+      eventUrl: redactUrl(event.url),
+      allowedUrl: redactUrl(tab.allowedUrl)
+    });
+
+    if (urlsEquivalent(event.url, tab.allowedUrl) || event.url.startsWith('privabrowse://')) {
       tab.allowedUrl = '';
+      logPhishingNavigation('will-navigate allowed without second check', {
+        eventUrl: redactUrl(event.url)
+      });
+      return;
+    }
+
+    if (isAuthorizedRedirect(tab, event.url)) {
+      tab.allowedUrl = event.url;
+      logPhishingNavigation('same-site redirect allowed without second check', {
+        eventUrl: redactUrl(event.url),
+        registeredDomain: registeredDomainFor(event.url)
+      });
       return;
     }
 
     event.preventDefault();
+    logPhishingNavigation('will-navigate intercepted for phishing check', {
+      eventUrl: redactUrl(event.url)
+    });
     navigateTo(event.url, { tab });
   });
 
@@ -136,6 +263,7 @@ function wireWebview(tab) {
 
   tab.webview.addEventListener('did-navigate', (event) => {
     tab.url = event.url;
+    tab.redirectAuthorization = null;
     setAddress(event.url);
     updateNavButtons();
   });
@@ -174,7 +302,9 @@ function createTab(url = HOME_URL, isPrivate = false) {
     url,
     title: isPrivate ? 'Private tab' : titleFromUrl(url),
     webview,
-    allowedUrl: url
+    allowedUrl: url,
+    pendingNavigationId: 0,
+    closed: false
   };
 
   const managedTab = tabManager.create(tab);
@@ -186,7 +316,14 @@ function createTab(url = HOME_URL, isPrivate = false) {
 function loadAllowedUrl(tab, url) {
   tab.allowedUrl = url;
   tab.url = url;
+  tab.redirectAuthorization = {
+    registeredDomain: registeredDomainFor(url),
+    expiresAt: Date.now() + 15000
+  };
   setAddress(url);
+  logPhishingNavigation('loadURL', {
+    url: redactUrl(url)
+  });
   tab.webview.loadURL(url);
 }
 
@@ -203,20 +340,78 @@ async function navigateTo(input, options = {}) {
     return;
   }
 
+  const navigationId = (tab.pendingNavigationId || 0) + 1;
+  tab.pendingNavigationId = navigationId;
+
   const url = await window.secureBrowser.normalizeUrl(input);
+  logPhishingNavigation('address/navigation normalized', {
+    originalUrl: redactUrl(input),
+    finalUrlBeingChecked: redactUrl(url)
+  });
 
   if (!url.startsWith('privabrowse://')) {
+    tab.title = 'Verifying website safety...';
+    renderTabs();
     const result = await window.secureBrowser.checkPhishingUrl(url);
 
-    if (result.decision === 'warn' || result.decision === 'block') {
+    if (tab.closed || tab.pendingNavigationId !== navigationId) {
+      return;
+    }
+
+    const routing = phishingRouting.decidePhishingNavigation(result);
+
+    logPhishingNavigation('IPC phishing result', {
+      originalUrl: redactUrl(result.original_url || url),
+      checkedUrl: redactUrl(result.url || url),
+      loadUrl: redactUrl(result.load_url || result.url || url),
+      decision: result.finalDecision,
+      stage1Decision: result.stage1Decision,
+      stage2Verdict: result.stage2Verdict,
+      normalizedDecision: routing.decision,
+      action: routing.action,
+      probability: result.phishingProbability,
+      riskScore: result.risk_score,
+      modelVersion: result.model_used,
+      modelAlgorithm: result.modelAlgorithm,
+      modelDisplayName: result.modelDisplayName,
+      unavailable: Boolean(result.unavailable),
+      detectorError: Boolean(result.detectorError)
+    });
+
+    if (routing.action === 'warn' || routing.action === 'block') {
+      logPhishingNavigation('warning route selected', {
+        action: routing.action,
+        reason: routing.reason,
+        warningPageUrl: redactUrl(routing.warningPageUrl)
+      });
       showPhishingWarningPage(tab, result);
       return;
     }
 
-    if (result.load_url && result.load_url !== url) {
-      loadAllowedUrl(tab, result.load_url);
+    if (routing.loadUrl && !urlsEquivalent(routing.loadUrl, url)) {
+      logPhishingNavigation('allow route selected with alternate load URL', {
+        reason: routing.reason,
+        loadUrl: redactUrl(routing.loadUrl)
+      });
+      loadAllowedUrl(tab, routing.loadUrl);
       return;
     }
+
+    logPhishingNavigation('allow route selected', {
+      reason: routing.reason,
+      url: redactUrl(url)
+    });
+  }
+
+  if (url === DEMO_PHISHING_WARNING_URL) {
+    const warningPageUrl = await window.secureBrowser.openDemoPhishingWarning();
+
+    if (tab.closed || tab.pendingNavigationId !== navigationId) {
+      return;
+    }
+
+    showPhishingWarningPage(tab, { warningPageUrl });
+    return;
   }
 
   loadAllowedUrl(tab, url);

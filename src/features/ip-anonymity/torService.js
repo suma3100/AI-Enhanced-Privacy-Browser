@@ -128,6 +128,7 @@ function createTorService(targetSession, settingsStore) {
   }
 
   function updateUnavailable(detection) {
+    status.enabled = false;
     status.available = false;
     status.connected = false;
     status.port = null;
@@ -136,6 +137,7 @@ function createTorService(targetSession, settingsStore) {
     status.resolveProxyResult = '';
     status.message = createUnavailableMessage();
     status.checks = detection.checks;
+    settingsStore.set('torMode', false);
   }
 
   function updateConnected(detection, verification) {
@@ -181,6 +183,7 @@ function createTorService(targetSession, settingsStore) {
 
       if (!verification.active) {
         await setDirect(targetSession);
+        status.enabled = false;
         status.available = true;
         status.connected = false;
         status.host = detection.host;
@@ -190,6 +193,7 @@ function createTorService(targetSession, settingsStore) {
         status.resolveProxyResult = verification.resolveProxyResult;
         status.message = `Tor proxy found at ${detection.host}:${detection.port}, but Electron is not routing through it.`;
         status.checks = detection.checks;
+        settingsStore.set('torMode', false);
         return { ...status };
       }
 
@@ -198,6 +202,7 @@ function createTorService(targetSession, settingsStore) {
     } catch (error) {
       console.warn('[tor] Error applying proxy:', error);
       await setDirect(targetSession);
+      status.enabled = false;
       status.available = true;
       status.connected = false;
       status.host = detection.host;
@@ -206,6 +211,7 @@ function createTorService(targetSession, settingsStore) {
       status.proxy = detection.proxyUrl;
       status.message = `Tor proxy error: ${error.message}`;
       status.checks = detection.checks;
+      settingsStore.set('torMode', false);
       return { ...status };
     }
   }
@@ -222,9 +228,12 @@ function createTorService(targetSession, settingsStore) {
       const verification = await verifySessionProxy(sessionToUpdate, status.port);
 
       if (!verification.active) {
+        await setDirect(sessionToUpdate);
+        status.enabled = false;
         status.connected = false;
         status.resolveProxyResult = verification.resolveProxyResult;
         status.message = `Tor proxy configured, but Electron resolved ${TEST_URL} as ${verification.resolveProxyResult}`;
+        settingsStore.set('torMode', false);
       }
 
       return { ...status };

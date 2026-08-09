@@ -37,9 +37,16 @@ from url_features_v2 import extract_features, feature_names
 
 
 RANDOM_STATE = 42
-WARN_MAX_FPR = 0.10
-BLOCK_MAX_FPR = 0.01
+WARN_MAX_FPR = 0.03
+BLOCK_MAX_FPR = 0.005
 MODEL_DIR = Path("ml/models/v2")
+OBSERVED_BROWSER_LEGITIMATE_URLS = [
+    "https://google.com/",
+    "https://github.com/login",
+    "https://accounts.google.com/",
+    "https://login.microsoftonline.com/",
+    "https://www.amazon.in/",
+]
 
 
 def repo_root() -> Path:
@@ -204,6 +211,133 @@ def evaluate(
     return round_nested(metrics)
 
 
+def decision_distribution(
+    labels: np.ndarray,
+    probabilities: np.ndarray,
+    warn_threshold: float,
+    block_threshold: float,
+) -> dict[str, Any]:
+    """Return allow/warn/block rates by class."""
+
+    result: dict[str, Any] = {}
+    for label, name in ((0, "legitimate"), (1, "phishing")):
+        mask = labels == label
+        group_prob = probabilities[mask]
+        total = int(len(group_prob))
+        allow = int((group_prob < warn_threshold).sum())
+        warn = int(((group_prob >= warn_threshold) & (group_prob < block_threshold)).sum())
+        block = int((group_prob >= block_threshold).sum())
+        result[name] = {
+            "total": total,
+            "allow_count": allow,
+            "warn_count": warn,
+            "block_count": block,
+            "warn_or_block_count": warn + block,
+            "allow_percent": round(allow / total * 100, 6) if total else 0.0,
+            "warn_percent": round(warn / total * 100, 6) if total else 0.0,
+            "block_percent": round(block / total * 100, 6) if total else 0.0,
+            "warn_or_block_percent": round((warn + block) / total * 100, 6) if total else 0.0,
+        }
+    return result
+
+
+def load_legitimate_regression(root: Path) -> pd.DataFrame:
+    """Load the permanent legitimate regression gate if present."""
+
+    path = root / MODEL_DIR / "legitimate_regression_suite_v2.csv"
+    if not path.exists():
+        return pd.DataFrame()
+    return pd.read_csv(path, dtype=str, keep_default_na=False)
+
+
+def observed_browser_examples(root: Path) -> pd.DataFrame:
+    """Build manually observed legitimate browser examples for selection audit."""
+
+    from prepare_dataset_v2 import normalize_url
+
+    rows: list[dict[str, Any]] = []
+    for url in OBSERVED_BROWSER_LEGITIMATE_URLS:
+        normalized, reason = normalize_url(url)
+        if normalized is None:
+            raise ValueError(f"Observed legitimate URL did not normalize: {url} {reason}")
+        rows.append(
+            {
+                **normalized,
+                "source": "observed_browser_legitimate",
+                "category": "manual_browser_regression",
+                "verification_status": "manually_observed_legitimate",
+                "label": 0,
+                "class_name": "legitimate",
+                "regression_group": "observed_browser_legitimate",
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def evaluate_legitimate_regression(
+    frame: pd.DataFrame,
+    probabilities: np.ndarray,
+    warn_threshold: float,
+    block_threshold: float,
+) -> dict[str, Any]:
+    """Evaluate allow/warn/block behavior on legitimate regression URLs."""
+
+    if frame.empty:
+        return {
+            "total": 0,
+            "allow_count": 0,
+            "warn_count": 0,
+            "block_count": 0,
+            "warn_or_block_count": 0,
+            "allow_percent": 0.0,
+            "warn_percent": 0.0,
+            "block_percent": 0.0,
+            "warn_or_block_percent": 0.0,
+            "by_group": {},
+        }
+    decisions = np.where(
+        probabilities >= block_threshold,
+        "block",
+        np.where(probabilities >= warn_threshold, "warn", "allow"),
+    )
+    total = len(frame)
+    by_group: dict[str, Any] = {}
+    group_col = "regression_group" if "regression_group" in frame.columns else "category"
+    for group in sorted(frame[group_col].unique()):
+        mask = frame[group_col] == group
+        group_decisions = pd.Series(decisions[mask.to_numpy()])
+        counts = group_decisions.value_counts().to_dict()
+        group_total = int(mask.sum())
+        by_group[str(group)] = {
+            "total": group_total,
+            "allow_count": int(counts.get("allow", 0)),
+            "warn_count": int(counts.get("warn", 0)),
+            "block_count": int(counts.get("block", 0)),
+            "warn_or_block_count": int(counts.get("warn", 0) + counts.get("block", 0)),
+            "warn_or_block_percent": round(
+                (counts.get("warn", 0) + counts.get("block", 0)) / group_total * 100,
+                6,
+            )
+            if group_total
+            else 0.0,
+        }
+    counts = pd.Series(decisions).value_counts().to_dict()
+    return {
+        "total": int(total),
+        "allow_count": int(counts.get("allow", 0)),
+        "warn_count": int(counts.get("warn", 0)),
+        "block_count": int(counts.get("block", 0)),
+        "warn_or_block_count": int(counts.get("warn", 0) + counts.get("block", 0)),
+        "allow_percent": round(counts.get("allow", 0) / total * 100, 6),
+        "warn_percent": round(counts.get("warn", 0) / total * 100, 6),
+        "block_percent": round(counts.get("block", 0) / total * 100, 6),
+        "warn_or_block_percent": round(
+            (counts.get("warn", 0) + counts.get("block", 0)) / total * 100, 6
+        ),
+        "by_group": by_group,
+    }
+
+
 def outcome_counts(probabilities: np.ndarray, warn_threshold: float = 0.5, block_threshold: float = 0.9) -> dict[str, int]:
     """Count allow/warn/block outcomes for default display fallback."""
 
@@ -324,11 +458,16 @@ def dataset_hash(path: Path) -> str:
 
 
 def choose_best(comparison: pd.DataFrame) -> str:
-    """Select best model using low false-positive priority."""
+    """Select best model using legitimate regression behavior first."""
 
     sorted_frame = comparison.sort_values(
         by=[
+            "observed_browser_warn_or_block_rate",
+            "observed_browser_block_rate",
+            "regression_block_rate",
+            "regression_warn_or_block_rate",
             "test_false_positive_rate",
+            "test_phishing_warn_or_block_rate",
             "test_precision",
             "test_recall",
             "test_f1",
@@ -336,7 +475,20 @@ def choose_best(comparison: pd.DataFrame) -> str:
             "test_brier_score",
             "train_seconds",
         ],
-        ascending=[True, False, False, False, False, True, True],
+        ascending=[
+            True,
+            True,
+            True,
+            True,
+            True,
+            False,
+            False,
+            False,
+            False,
+            False,
+            True,
+            True,
+        ],
     )
     return str(sorted_frame.iloc[0]["model"])
 
@@ -354,6 +506,10 @@ def main() -> None:
     x_train = extract_features(train)
     x_validation = extract_features(validation)
     x_test = extract_features(test)
+    regression = load_legitimate_regression(root)
+    observed = observed_browser_examples(root)
+    x_regression = extract_features(regression) if not regression.empty else pd.DataFrame(columns=feature_names())
+    x_observed = extract_features(observed)
     y_train = train["label"].astype(int).to_numpy()
     y_validation = validation["label"].astype(int).to_numpy()
     y_test = test["label"].astype(int).to_numpy()
@@ -372,6 +528,14 @@ def main() -> None:
         validation_prob = positive_proba(calibrated, x_validation)
         thresholds = select_thresholds(y_validation, validation_prob)
         test_prob = positive_proba(calibrated, x_test)
+        regression_prob = (
+            positive_proba(calibrated, x_regression.reindex(columns=feature_names(), fill_value=0))
+            if not regression.empty
+            else np.array([])
+        )
+        observed_prob = positive_proba(
+            calibrated, x_observed.reindex(columns=feature_names(), fill_value=0)
+        )
         metrics = evaluate(
             test,
             y_test,
@@ -380,6 +544,24 @@ def main() -> None:
             thresholds["block_threshold"],
         )
         metrics["validation_thresholds"] = thresholds
+        metrics["test_decision_distribution"] = decision_distribution(
+            y_test,
+            test_prob,
+            thresholds["warn_threshold"],
+            thresholds["block_threshold"],
+        )
+        metrics["legitimate_regression"] = evaluate_legitimate_regression(
+            regression,
+            regression_prob,
+            thresholds["warn_threshold"],
+            thresholds["block_threshold"],
+        )
+        metrics["observed_browser_legitimate"] = evaluate_legitimate_regression(
+            observed,
+            observed_prob,
+            thresholds["warn_threshold"],
+            thresholds["block_threshold"],
+        )
         metrics["train_seconds"] = round(train_seconds, 6)
         all_metrics[name] = metrics
         thresholds_by_model[name] = thresholds
@@ -401,6 +583,27 @@ def main() -> None:
                 "false_positives_per_1000_legitimate_urls": metrics[
                     "false_positives_per_1000_legitimate_urls"
                 ],
+                "test_legitimate_warn_or_block_rate": metrics["test_decision_distribution"][
+                    "legitimate"
+                ]["warn_or_block_percent"]
+                / 100,
+                "test_phishing_warn_or_block_rate": metrics["test_decision_distribution"][
+                    "phishing"
+                ]["warn_or_block_percent"]
+                / 100,
+                "regression_block_rate": metrics["legitimate_regression"]["block_percent"] / 100,
+                "regression_warn_or_block_rate": metrics["legitimate_regression"][
+                    "warn_or_block_percent"
+                ]
+                / 100,
+                "observed_browser_block_rate": metrics["observed_browser_legitimate"][
+                    "block_percent"
+                ]
+                / 100,
+                "observed_browser_warn_or_block_rate": metrics[
+                    "observed_browser_legitimate"
+                ]["warn_or_block_percent"]
+                / 100,
                 "warn_threshold": thresholds["warn_threshold"],
                 "block_threshold": thresholds["block_threshold"],
                 "train_seconds": round(train_seconds, 6),
@@ -438,6 +641,7 @@ def main() -> None:
         "dataset_sha256": dataset_hash(dataset_path),
         "random_state": RANDOM_STATE,
         "python_version": platform.python_version(),
+        "joblib_version": joblib.__version__,
         "sklearn_version": sklearn.__version__,
         "pandas_version": pd.__version__,
         "numpy_version": np.__version__,

@@ -2,7 +2,7 @@ const { getHostname } = require('./domainUtils');
 
 const SAFE_PROTOCOLS = new Set(['http:', 'https:']);
 const INTERNAL_PROTOCOLS = new Set(['privabrowse:']);
-const INTERNAL_HOSTS = new Set(['welcome', 'phishing-warning']);
+const INTERNAL_HOSTS = new Set(['welcome', 'phishing-warning', 'demo-phishing-warning']);
 
 function isSafeHttpUrl(value) {
   try {
@@ -31,6 +31,10 @@ function normalizeAddressInput(input) {
 
   if (/^privabrowse:\/\/welcome\/?$/i.test(value)) {
     return 'privabrowse://welcome/';
+  }
+
+  if (/^privabrowse:\/\/demo-phishing-warning\/?$/i.test(value)) {
+    return 'privabrowse://demo-phishing-warning/';
   }
 
   if (/^https?:\/\//i.test(value)) {

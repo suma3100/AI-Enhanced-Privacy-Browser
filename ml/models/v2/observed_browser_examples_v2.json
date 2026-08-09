@@ -1,0 +1,22 @@
+{
+  "allow": 5,
+  "allow_percent": 100.0,
+  "block": 0,
+  "block_percent": 0.0,
+  "by_group": {
+    "observed_browser_legitimate": {
+      "allow": 5,
+      "allow_percent": 100.0,
+      "block": 0,
+      "block_percent": 0.0,
+      "total": 5,
+      "warn": 0,
+      "warn_percent": 0.0
+    }
+  },
+  "total": 5,
+  "warn": 0,
+  "warn_or_block": 0,
+  "warn_or_block_percent": 0.0,
+  "warn_percent": 0.0
+}

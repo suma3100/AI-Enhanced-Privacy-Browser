@@ -43,6 +43,9 @@ contextBridge.exposeInMainWorld('secureBrowser', {
   checkPhishingUrl(url) {
     return ipcRenderer.invoke('phishing:check-url', url);
   },
+  openDemoPhishingWarning() {
+    return ipcRenderer.invoke('phishing:demo-warning');
+  },
   openExternal(url) {
     return ipcRenderer.invoke('browser:open-external', url);
   },

@@ -1,0 +1,3745 @@
+{
+  "diagnostic_rows": [
+    {
+      "decision": "allow",
+      "diagnostic_category": "observed_manual_legitimate",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.0
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 1731,
+          "phishing_percent": 44.0711,
+          "phishing_rows": 1364,
+          "training_rows_in_range": 3095,
+          "value": 1.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 2051,
+          "phishing_percent": 52.1242,
+          "phishing_rows": 2233,
+          "training_rows_in_range": 4284,
+          "value": 0.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 746,
+          "phishing_percent": 21.6387,
+          "phishing_rows": 206,
+          "training_rows_in_range": 952,
+          "value": 19.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "brand_term_count": 1.0,
+        "hostname_length": 10.0,
+        "is_https": 1.0,
+        "path_length": 1.0,
+        "url_length": 19.0
+      },
+      "normalized_url": "https://google.com/",
+      "phishing_probability": 0.2147202769,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 1452,
+        "similar_phishing_percent": 30.3263,
+        "similar_phishing_training_rows": 632,
+        "similar_training_rows": 2084
+      },
+      "url": "https://google.com/"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "observed_manual_legitimate",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.0
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 67,
+          "phishing_percent": 78.8644,
+          "phishing_rows": 250,
+          "training_rows_in_range": 317,
+          "value": 6.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 2557,
+          "phishing_percent": 50.3302,
+          "phishing_rows": 2591,
+          "training_rows_in_range": 5148,
+          "value": 1.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 1.0
+        },
+        "url_length": {
+          "legitimate_rows": 1158,
+          "phishing_percent": 33.8286,
+          "phishing_rows": 592,
+          "training_rows_in_range": 1750,
+          "value": 24.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "hostname_length": 10.0,
+        "is_https": 1.0,
+        "keyword_login": 1.0,
+        "path_length": 6.0,
+        "path_segment_count": 1.0,
+        "suspicious_keyword_count": 1.0,
+        "url_length": 24.0
+      },
+      "normalized_url": "https://github.com/login",
+      "phishing_probability": 0.615468150578,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 1682,
+        "similar_phishing_percent": 42.8668,
+        "similar_phishing_training_rows": 1262,
+        "similar_training_rows": 2944
+      },
+      "url": "https://github.com/login"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "observed_manual_legitimate",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.0
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 1731,
+          "phishing_percent": 44.0711,
+          "phishing_rows": 1364,
+          "training_rows_in_range": 3095,
+          "value": 1.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 2051,
+          "phishing_percent": 52.1242,
+          "phishing_rows": 2233,
+          "training_rows_in_range": 4284,
+          "value": 0.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 944,
+          "phishing_percent": 48.274,
+          "phishing_rows": 881,
+          "training_rows_in_range": 1825,
+          "value": 28.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "brand_term_count": 1.0,
+        "hostname_length": 19.0,
+        "is_https": 1.0,
+        "path_length": 1.0,
+        "url_length": 28.0
+      },
+      "normalized_url": "https://accounts.google.com/",
+      "phishing_probability": 0.647731281798,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 1359,
+        "similar_phishing_percent": 52.1479,
+        "similar_phishing_training_rows": 1481,
+        "similar_training_rows": 2840
+      },
+      "url": "https://accounts.google.com/"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "observed_manual_legitimate",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.0
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 1731,
+          "phishing_percent": 44.0711,
+          "phishing_rows": 1364,
+          "training_rows_in_range": 3095,
+          "value": 1.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 2051,
+          "phishing_percent": 52.1242,
+          "phishing_rows": 2233,
+          "training_rows_in_range": 4284,
+          "value": 0.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 482,
+          "phishing_percent": 68.9032,
+          "phishing_rows": 1068,
+          "training_rows_in_range": 1550,
+          "value": 34.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "brand_term_count": 1.0,
+        "hostname_length": 25.0,
+        "is_https": 1.0,
+        "path_length": 1.0,
+        "url_length": 34.0
+      },
+      "normalized_url": "https://login.microsoftonline.com/",
+      "phishing_probability": 0.800630432567,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 693,
+        "similar_phishing_percent": 67.5562,
+        "similar_phishing_training_rows": 1443,
+        "similar_training_rows": 2136
+      },
+      "url": "https://login.microsoftonline.com/"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "observed_manual_legitimate",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.0
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 1731,
+          "phishing_percent": 44.0711,
+          "phishing_rows": 1364,
+          "training_rows_in_range": 3095,
+          "value": 1.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 2051,
+          "phishing_percent": 52.1242,
+          "phishing_rows": 2233,
+          "training_rows_in_range": 4284,
+          "value": 0.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 1185,
+          "phishing_percent": 28.5283,
+          "phishing_rows": 473,
+          "training_rows_in_range": 1658,
+          "value": 22.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "brand_term_count": 1.0,
+        "hostname_length": 13.0,
+        "is_https": 1.0,
+        "path_length": 1.0,
+        "url_length": 22.0
+      },
+      "normalized_url": "https://www.amazon.in/",
+      "phishing_probability": 0.364913138559,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 1621,
+        "similar_phishing_percent": 37.8213,
+        "similar_phishing_training_rows": 986,
+        "similar_training_rows": 2607
+      },
+      "url": "https://www.amazon.in/"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_login_auth_account",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.132287
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 67,
+          "phishing_percent": 78.8644,
+          "phishing_rows": 250,
+          "training_rows_in_range": 317,
+          "value": 6.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 2557,
+          "phishing_percent": 50.3302,
+          "phishing_rows": 2591,
+          "training_rows_in_range": 5148,
+          "value": 1.0
+        },
+        "query_length": {
+          "legitimate_rows": 0,
+          "phishing_percent": 100.0,
+          "phishing_rows": 16,
+          "training_rows_in_range": 16,
+          "value": 418.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2922,
+          "phishing_percent": 49.9743,
+          "phishing_rows": 2919,
+          "training_rows_in_range": 5841,
+          "value": 1.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 1.0
+        },
+        "url_length": {
+          "legitimate_rows": 2,
+          "phishing_percent": 90.9091,
+          "phishing_rows": 20,
+          "training_rows_in_range": 22,
+          "value": 446.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "char_count_equals": 1.0,
+        "char_count_question": 1.0,
+        "encoded_character_ratio": 0.132287,
+        "hostname_length": 13.0,
+        "is_https": 1.0,
+        "keyword_login": 1.0,
+        "path_length": 6.0,
+        "path_segment_count": 1.0,
+        "query_length": 418.0,
+        "query_parameter_count": 1.0,
+        "suspicious_keyword_count": 1.0,
+        "url_length": 446.0
+      },
+      "normalized_url": "https://rentahuman.ai/login?returnTo=%2Fbounties%2Fcreate%3Fprompt%3DI%2Bwant%2Bsomeone%2Bto%2Bdo%2Ban%2Bin-person%2Bsite%2Bvisit%2B%25E2%2580%2594%2Ba%2Bretail%2Bstore%2Baudit%252C%2Ba%2Bproperty%2Bor%2Bcondo%2Btour%252C%2Bor%2Ba%2Bbusiness%2Bverification%2Bvisit%2B%25E2%2580%2594%2Band%2Bsend%2Bback%2Ban%2Bhonest%252C%2Bfirst-hand%2Breport.%2BI%2527ll%2Bshare%2Bthe%2Blocations%252C%2Bwhat%2Bto%2Bcheck%252C%2Band%2Bthe%2Bevidence%2BI%2Bneed.",
+      "phishing_probability": 0.223735285307,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 0,
+        "similar_phishing_percent": 0.0,
+        "similar_phishing_training_rows": 0,
+        "similar_training_rows": 0
+      },
+      "url": "https://rentahuman.ai/login?returnTo=%2Fbounties%2Fcreate%3Fprompt%3DI%2Bwant%2Bsomeone%2Bto%2Bdo%2Ban%2Bin-person%2Bsite%2Bvisit%2B%25E2%2580%2594%2Ba%2Bretail%2Bstore%2Baudit%252C%2Ba%2Bproperty%2Bor%2Bcondo%2Btour%252C%2Bor%2Ba%2Bbusiness%2Bverification%2Bvisit%2B%25E2%2580%2594%2Band%2Bsend%2Bback%2Ban%2Bhonest%252C%2Bfirst-hand%2Breport.%2BI%2527ll%2Bshare%2Bthe%2Blocations%252C%2Bwhat%2Bto%2Bcheck%252C%2Band%2Bthe%2Bevidence%2BI%2Bneed."
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_login_auth_account",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.129412
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 67,
+          "phishing_percent": 78.8644,
+          "phishing_rows": 250,
+          "training_rows_in_range": 317,
+          "value": 6.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 2557,
+          "phishing_percent": 50.3302,
+          "phishing_rows": 2591,
+          "training_rows_in_range": 5148,
+          "value": 1.0
+        },
+        "query_length": {
+          "legitimate_rows": 0,
+          "phishing_percent": 100.0,
+          "phishing_rows": 15,
+          "training_rows_in_range": 15,
+          "value": 397.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2922,
+          "phishing_percent": 49.9743,
+          "phishing_rows": 2919,
+          "training_rows_in_range": 5841,
+          "value": 1.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 135,
+          "phishing_percent": 59.4595,
+          "phishing_rows": 198,
+          "training_rows_in_range": 333,
+          "value": 2.0
+        },
+        "url_length": {
+          "legitimate_rows": 2,
+          "phishing_percent": 92.3077,
+          "phishing_rows": 24,
+          "training_rows_in_range": 26,
+          "value": 425.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "char_count_equals": 1.0,
+        "char_count_question": 1.0,
+        "encoded_character_ratio": 0.129412,
+        "hostname_length": 13.0,
+        "is_https": 1.0,
+        "keyword_account": 1.0,
+        "keyword_login": 1.0,
+        "path_length": 6.0,
+        "path_segment_count": 1.0,
+        "query_length": 397.0,
+        "query_parameter_count": 1.0,
+        "suspicious_keyword_count": 2.0,
+        "url_length": 425.0
+      },
+      "normalized_url": "https://rentahuman.ai/login?returnTo=%2Fbounties%2Fcreate%3Fprompt%3DI%2Bwant%2Bto%2Bgrow%2Bmy%2BInstagram%2B%25E2%2580%2594%2Bget%2Breal%2Bpeople%2Bto%2Bfollow%2Bmy%2Baccount%2Band%2Bengage%2Bwith%2Bspecific%2Bposts%2B%2528likes%252C%2Bcomments%252C%2Bsaves%252C%2Bshares%2529.%2BI%2527ll%2Bshare%2Bmy%2Bhandle%252C%2Bthe%2Bposts%2Bto%2Bengage%2Bwith%252C%2Band%2Bwhether%2BI%2Bwant%2Ba%2Bspecific%2Bcountry%2Bor%2Baudience.",
+      "phishing_probability": 0.260611391109,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 0,
+        "similar_phishing_percent": 0.0,
+        "similar_phishing_training_rows": 0,
+        "similar_training_rows": 0
+      },
+      "url": "https://rentahuman.ai/login?returnTo=%2Fbounties%2Fcreate%3Fprompt%3DI%2Bwant%2Bto%2Bgrow%2Bmy%2BInstagram%2B%25E2%2580%2594%2Bget%2Breal%2Bpeople%2Bto%2Bfollow%2Bmy%2Baccount%2Band%2Bengage%2Bwith%2Bspecific%2Bposts%2B%2528likes%252C%2Bcomments%252C%2Bsaves%252C%2Bshares%2529.%2BI%2527ll%2Bshare%2Bmy%2Bhandle%252C%2Bthe%2Bposts%2Bto%2Bengage%2Bwith%252C%2Band%2Bwhether%2BI%2Bwant%2Ba%2Bspecific%2Bcountry%2Bor%2Baudience."
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_login_auth_account",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.120823
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 67,
+          "phishing_percent": 78.8644,
+          "phishing_rows": 250,
+          "training_rows_in_range": 317,
+          "value": 6.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 2557,
+          "phishing_percent": 50.3302,
+          "phishing_rows": 2591,
+          "training_rows_in_range": 5148,
+          "value": 1.0
+        },
+        "query_length": {
+          "legitimate_rows": 1,
+          "phishing_percent": 96.2963,
+          "phishing_rows": 26,
+          "training_rows_in_range": 27,
+          "value": 361.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2922,
+          "phishing_percent": 49.9743,
+          "phishing_rows": 2919,
+          "training_rows_in_range": 5841,
+          "value": 1.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 1.0
+        },
+        "url_length": {
+          "legitimate_rows": 2,
+          "phishing_percent": 93.75,
+          "phishing_rows": 30,
+          "training_rows_in_range": 32,
+          "value": 389.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "char_count_equals": 1.0,
+        "char_count_question": 1.0,
+        "encoded_character_ratio": 0.120823,
+        "hostname_length": 13.0,
+        "is_https": 1.0,
+        "keyword_login": 1.0,
+        "path_length": 6.0,
+        "path_segment_count": 1.0,
+        "query_length": 361.0,
+        "query_parameter_count": 1.0,
+        "suspicious_keyword_count": 1.0,
+        "url_length": 389.0
+      },
+      "normalized_url": "https://rentahuman.ai/login?returnTo=%2Fbounties%2Fcreate%3Fprompt%3DI%2Bwant%2Bto%2Bimprove%2Bmy%2Bonline%2Breviews%2B%25E2%2580%2594%2Bhire%2Breal%2Bpeople%2Bto%2Btry%2Bmy%2Bproduct%2Bor%2Bservice%2Band%2Bleave%2Bhonest%2Bfeedback%2Bif%2Bthey%2Bgenuinely%2Bhave%2Ba%2B5-star%2Bexperience.%2BI%2527ll%2Bshare%2Bthe%2Bbusiness%252C%2Blocation%2Bor%2Bwebsite%252C%2Band%2Breview%2Bplatform.",
+      "phishing_probability": 0.284619986454,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 0,
+        "similar_phishing_percent": 100.0,
+        "similar_phishing_training_rows": 3,
+        "similar_training_rows": 3
+      },
+      "url": "https://rentahuman.ai/login?returnTo=%2Fbounties%2Fcreate%3Fprompt%3DI%2Bwant%2Bto%2Bimprove%2Bmy%2Bonline%2Breviews%2B%25E2%2580%2594%2Bhire%2Breal%2Bpeople%2Bto%2Btry%2Bmy%2Bproduct%2Bor%2Bservice%2Band%2Bleave%2Bhonest%2Bfeedback%2Bif%2Bthey%2Bgenuinely%2Bhave%2Ba%2B5-star%2Bexperience.%2BI%2527ll%2Bshare%2Bthe%2Bbusiness%252C%2Blocation%2Bor%2Bwebsite%252C%2Band%2Breview%2Bplatform."
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_login_auth_account",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.0
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 1,
+          "phishing_percent": 50.0,
+          "phishing_rows": 1,
+          "training_rows_in_range": 2,
+          "value": 347.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 1,
+          "phishing_percent": 75.0,
+          "phishing_rows": 3,
+          "training_rows_in_range": 4,
+          "value": 13.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 1.0
+        },
+        "url_length": {
+          "legitimate_rows": 2,
+          "phishing_percent": 93.9394,
+          "phishing_rows": 31,
+          "training_rows_in_range": 33,
+          "value": 386.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "hostname_length": 31.0,
+        "is_https": 1.0,
+        "keyword_login": 1.0,
+        "path_length": 347.0,
+        "path_segment_count": 13.0,
+        "suspicious_keyword_count": 1.0,
+        "url_length": 386.0
+      },
+      "normalized_url": "https://employer.southcarolinablues.com/wps/portal/sce/employers/login/login-aem/!ut/p/z1/hY_JDoIwEIafxQNXOywiesMNqAZxx15MIQgkQElbfH7rcnSZzGVmvi9_BhEUI9LQW5lTWbKGVmo-E_uyMwDAeHQYzSHY-Iejt8WGZw3Q6R9A1Bm-lAvKJ09kGI1c3Z_Cej3QF2DvrTDEBjYBzDdwsKPVcmZb4PgjFTENZnhnTRSgv4EfIRiRvGLJ6x-3SUwnR4Rn14xnvN9xtS6kbMVYAw0E62SRUs6qsqFJ1WWin7Jag09qwYRE8WcDtXUMZVSfHOH27m9rAhQ!/dz/d5/L2dBISEvZ0FBIS9nQSEh/",
+      "phishing_probability": 0.356329246205,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 1,
+        "similar_phishing_percent": 0.0,
+        "similar_phishing_training_rows": 0,
+        "similar_training_rows": 1
+      },
+      "url": "https://employer.southcarolinablues.com/wps/portal/sce/employers/login/login-aem/!ut/p/z1/hY_JDoIwEIafxQNXOywiesMNqAZxx15MIQgkQElbfH7rcnSZzGVmvi9_BhEUI9LQW5lTWbKGVmo-E_uyMwDAeHQYzSHY-Iejt8WGZw3Q6R9A1Bm-lAvKJ09kGI1c3Z_Cej3QF2DvrTDEBjYBzDdwsKPVcmZb4PgjFTENZnhnTRSgv4EfIRiRvGLJ6x-3SUwnR4Rn14xnvN9xtS6kbMVYAw0E62SRUs6qsqFJ1WWin7Jag09qwYRE8WcDtXUMZVSfHOH27m9rAhQ!/dz/d5/L2dBISEvZ0FBIS9nQSEh/"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_login_auth_account",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.097765
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 154,
+          "phishing_percent": 59.6859,
+          "phishing_rows": 228,
+          "training_rows_in_range": 382,
+          "value": 16.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 896,
+          "phishing_percent": 43.5413,
+          "phishing_rows": 691,
+          "training_rows_in_range": 1587,
+          "value": 3.0
+        },
+        "query_length": {
+          "legitimate_rows": 1,
+          "phishing_percent": 96.5517,
+          "phishing_rows": 28,
+          "training_rows_in_range": 29,
+          "value": 317.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 411,
+          "phishing_percent": 50.0,
+          "phishing_rows": 411,
+          "training_rows_in_range": 822,
+          "value": 2.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 1.0
+        },
+        "url_length": {
+          "legitimate_rows": 3,
+          "phishing_percent": 92.3077,
+          "phishing_rows": 36,
+          "training_rows_in_range": 39,
+          "value": 358.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "char_count_ampersand": 1.0,
+        "char_count_equals": 2.0,
+        "char_count_question": 1.0,
+        "encoded_character_ratio": 0.097765,
+        "hostname_length": 16.0,
+        "is_https": 1.0,
+        "keyword_login": 1.0,
+        "path_length": 16.0,
+        "path_segment_count": 3.0,
+        "query_length": 317.0,
+        "query_parameter_count": 2.0,
+        "suspicious_keyword_count": 1.0,
+        "url_length": 358.0
+      },
+      "normalized_url": "https://login.evonik.com/nidp//app/login?target=https%3A%2F%2Flogin.evonik.com%2Fnidp%2Foauth%2Fnam%2Fauthz%3Fresponse_type%3Dcode%26client_id%3D6003149e-d113-48d6-9918-9e46b7a447bf%26redirect_uri%3Dhttps%3A%2F%2Fwww.evonik.com%2Fcallback%2Fj_security_check%26scope%3Daem%26state%3D%7B%22n%22%3A%22s6ak4q8savgmtg4ffc9fdjl2gl%22%2C%22r%22%3A%22%22%7D&id=Login",
+      "phishing_probability": 0.403982197329,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 1,
+        "similar_phishing_percent": 93.3333,
+        "similar_phishing_training_rows": 14,
+        "similar_training_rows": 15
+      },
+      "url": "https://login.evonik.com/nidp//app/login?target=https%3A%2F%2Flogin.evonik.com%2Fnidp%2Foauth%2Fnam%2Fauthz%3Fresponse_type%3Dcode%26client_id%3D6003149e-d113-48d6-9918-9e46b7a447bf%26redirect_uri%3Dhttps%3A%2F%2Fwww.evonik.com%2Fcallback%2Fj_security_check%26scope%3Daem%26state%3D%7B%22n%22%3A%22s6ak4q8savgmtg4ffc9fdjl2gl%22%2C%22r%22%3A%22%22%7D&id=Login"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_login_auth_account",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.036735
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 154,
+          "phishing_percent": 59.6859,
+          "phishing_rows": 228,
+          "training_rows_in_range": 382,
+          "value": 16.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 1109,
+          "phishing_percent": 57.6232,
+          "phishing_rows": 1508,
+          "training_rows_in_range": 2617,
+          "value": 2.0
+        },
+        "query_length": {
+          "legitimate_rows": 7,
+          "phishing_percent": 80.0,
+          "phishing_rows": 28,
+          "training_rows_in_range": 35,
+          "value": 203.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 84,
+          "phishing_percent": 39.5683,
+          "phishing_rows": 55,
+          "training_rows_in_range": 139,
+          "value": 4.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 24,
+          "phishing_percent": 65.2174,
+          "phishing_rows": 45,
+          "training_rows_in_range": 69,
+          "value": 245.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "brand_term_count": 1.0,
+        "char_count_ampersand": 3.0,
+        "char_count_equals": 4.0,
+        "char_count_question": 1.0,
+        "encoded_character_ratio": 0.036735,
+        "hostname_length": 17.0,
+        "is_https": 1.0,
+        "path_length": 16.0,
+        "path_segment_count": 2.0,
+        "query_length": 203.0,
+        "query_parameter_count": 4.0,
+        "url_length": 245.0
+      },
+      "normalized_url": "https://www.instagram.com/oauth/authorize?client_id=d9494686198d4dfeb954979a3e270e5e&redirect_uri=http%3A%2F%2Ficonosquare.com%3FredAftLog%3Dhttp%253A%252F%252Ficonosquare.com%252Ficonosquare&response_type=code&scope=likes+comments+relationships",
+      "phishing_probability": 0.037168785427,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 4,
+        "similar_phishing_percent": 76.4706,
+        "similar_phishing_training_rows": 13,
+        "similar_training_rows": 17
+      },
+      "url": "https://www.instagram.com/oauth/authorize?client_id=d9494686198d4dfeb954979a3e270e5e&redirect_uri=http%3A%2F%2Ficonosquare.com%3FredAftLog%3Dhttp%253A%252F%252Ficonosquare.com%252Ficonosquare&response_type=code&scope=likes+comments+relationships"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_login_auth_account",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.040816
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 154,
+          "phishing_percent": 59.6859,
+          "phishing_rows": 228,
+          "training_rows_in_range": 382,
+          "value": 16.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 1109,
+          "phishing_percent": 57.6232,
+          "phishing_rows": 1508,
+          "training_rows_in_range": 2617,
+          "value": 2.0
+        },
+        "query_length": {
+          "legitimate_rows": 7,
+          "phishing_percent": 80.0,
+          "phishing_rows": 28,
+          "training_rows_in_range": 35,
+          "value": 203.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 84,
+          "phishing_percent": 39.5683,
+          "phishing_rows": 55,
+          "training_rows_in_range": 139,
+          "value": 4.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 24,
+          "phishing_percent": 65.2174,
+          "phishing_rows": 45,
+          "training_rows_in_range": 69,
+          "value": 245.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "brand_term_count": 1.0,
+        "char_count_ampersand": 3.0,
+        "char_count_equals": 4.0,
+        "char_count_question": 1.0,
+        "encoded_character_ratio": 0.040816,
+        "hostname_length": 17.0,
+        "is_https": 1.0,
+        "path_length": 16.0,
+        "path_segment_count": 2.0,
+        "query_length": 203.0,
+        "query_parameter_count": 4.0,
+        "url_length": 245.0
+      },
+      "normalized_url": "https://www.instagram.com/oauth/authorize?client_id=d9494686198d4dfeb954979a3e270e5e&redirect_uri=http%3A%2F%2Ficonosquare.com%3FredAftLog%3Dhttp%253A%252F%252Ficonosquare.com%252Ftag%252Fsmm&response_type=code&scope=likes+comments+relationships",
+      "phishing_probability": 0.032250847681,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 4,
+        "similar_phishing_percent": 76.4706,
+        "similar_phishing_training_rows": 13,
+        "similar_training_rows": 17
+      },
+      "url": "https://www.instagram.com/oauth/authorize?client_id=d9494686198d4dfeb954979a3e270e5e&redirect_uri=http%3A%2F%2Ficonosquare.com%3FredAftLog%3Dhttp%253A%252F%252Ficonosquare.com%252Ftag%252Fsmm&response_type=code&scope=likes+comments+relationships"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_login_auth_account",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.040816
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 154,
+          "phishing_percent": 59.6859,
+          "phishing_rows": 228,
+          "training_rows_in_range": 382,
+          "value": 16.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 1109,
+          "phishing_percent": 57.6232,
+          "phishing_rows": 1508,
+          "training_rows_in_range": 2617,
+          "value": 2.0
+        },
+        "query_length": {
+          "legitimate_rows": 7,
+          "phishing_percent": 80.0,
+          "phishing_rows": 28,
+          "training_rows_in_range": 35,
+          "value": 203.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 84,
+          "phishing_percent": 39.5683,
+          "phishing_rows": 55,
+          "training_rows_in_range": 139,
+          "value": 4.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 24,
+          "phishing_percent": 65.2174,
+          "phishing_rows": 45,
+          "training_rows_in_range": 69,
+          "value": 245.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "brand_term_count": 1.0,
+        "char_count_ampersand": 3.0,
+        "char_count_equals": 4.0,
+        "char_count_question": 1.0,
+        "encoded_character_ratio": 0.040816,
+        "hostname_length": 17.0,
+        "is_https": 1.0,
+        "path_length": 16.0,
+        "path_segment_count": 2.0,
+        "query_length": 203.0,
+        "query_parameter_count": 4.0,
+        "url_length": 245.0
+      },
+      "normalized_url": "https://www.instagram.com/oauth/authorize?client_id=d9494686198d4dfeb954979a3e270e5e&redirect_uri=http%3A%2F%2Ficonosquare.com%3FredAftLog%3Dhttp%253A%252F%252Ficonosquare.com%252Ftag%252Fart&response_type=code&scope=likes+comments+relationships",
+      "phishing_probability": 0.032250847681,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 4,
+        "similar_phishing_percent": 76.4706,
+        "similar_phishing_training_rows": 13,
+        "similar_training_rows": 17
+      },
+      "url": "https://www.instagram.com/oauth/authorize?client_id=d9494686198d4dfeb954979a3e270e5e&redirect_uri=http%3A%2F%2Ficonosquare.com%3FredAftLog%3Dhttp%253A%252F%252Ficonosquare.com%252Ftag%252Fart&response_type=code&scope=likes+comments+relationships"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_login_auth_account",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.040984
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 154,
+          "phishing_percent": 59.6859,
+          "phishing_rows": 228,
+          "training_rows_in_range": 382,
+          "value": 16.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 1109,
+          "phishing_percent": 57.6232,
+          "phishing_rows": 1508,
+          "training_rows_in_range": 2617,
+          "value": 2.0
+        },
+        "query_length": {
+          "legitimate_rows": 7,
+          "phishing_percent": 80.0,
+          "phishing_rows": 28,
+          "training_rows_in_range": 35,
+          "value": 202.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 84,
+          "phishing_percent": 39.5683,
+          "phishing_rows": 55,
+          "training_rows_in_range": 139,
+          "value": 4.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 24,
+          "phishing_percent": 64.7059,
+          "phishing_rows": 44,
+          "training_rows_in_range": 68,
+          "value": 244.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "brand_term_count": 1.0,
+        "char_count_ampersand": 3.0,
+        "char_count_equals": 4.0,
+        "char_count_question": 1.0,
+        "encoded_character_ratio": 0.040984,
+        "hostname_length": 17.0,
+        "is_https": 1.0,
+        "path_length": 16.0,
+        "path_segment_count": 2.0,
+        "query_length": 202.0,
+        "query_parameter_count": 4.0,
+        "url_length": 244.0
+      },
+      "normalized_url": "https://www.instagram.com/oauth/authorize?client_id=d9494686198d4dfeb954979a3e270e5e&redirect_uri=http%3A%2F%2Ficonosquare.com%3FredAftLog%3Dhttp%253A%252F%252Ficonosquare.com%252Ftag%252F32&response_type=code&scope=likes+comments+relationships",
+      "phishing_probability": 0.038774655983,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 4,
+        "similar_phishing_percent": 76.4706,
+        "similar_phishing_training_rows": 13,
+        "similar_training_rows": 17
+      },
+      "url": "https://www.instagram.com/oauth/authorize?client_id=d9494686198d4dfeb954979a3e270e5e&redirect_uri=http%3A%2F%2Ficonosquare.com%3FredAftLog%3Dhttp%253A%252F%252Ficonosquare.com%252Ftag%252F32&response_type=code&scope=likes+comments+relationships"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_login_auth_account",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.0
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 15,
+          "phishing_percent": 28.5714,
+          "phishing_rows": 6,
+          "training_rows_in_range": 21,
+          "value": 193.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 1109,
+          "phishing_percent": 57.6232,
+          "phishing_rows": 1508,
+          "training_rows_in_range": 2617,
+          "value": 2.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 1.0
+        },
+        "url_length": {
+          "legitimate_rows": 31,
+          "phishing_percent": 61.7284,
+          "phishing_rows": 50,
+          "training_rows_in_range": 81,
+          "value": 229.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "hostname_length": 28.0,
+        "is_https": 1.0,
+        "keyword_signin": 1.0,
+        "path_length": 193.0,
+        "path_segment_count": 2.0,
+        "suspicious_keyword_count": 1.0,
+        "url_length": 229.0
+      },
+      "normalized_url": "https://rethinkingclinicaltrials.org/event/grand-rounds-august-14-2026-designing-for-impact-introducing-translational-design-studies-christopher-j-lindsell-phd-lloyd-michener-md-justin-b-moore-phd-ms-boris-volkov-phd-reuben-adat/",
+      "phishing_probability": 0.028679178014,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 4,
+        "similar_phishing_percent": 33.3333,
+        "similar_phishing_training_rows": 2,
+        "similar_training_rows": 6
+      },
+      "url": "https://rethinkingclinicaltrials.org/event/grand-rounds-august-14-2026-designing-for-impact-introducing-translational-design-studies-christopher-j-lindsell-phd-lloyd-michener-md-justin-b-moore-phd-ms-boris-volkov-phd-reuben-adat/"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_search_query",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.013699
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 187,
+          "phishing_percent": 35.9589,
+          "phishing_rows": 105,
+          "training_rows_in_range": 292,
+          "value": 55.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 896,
+          "phishing_percent": 43.5413,
+          "phishing_rows": 691,
+          "training_rows_in_range": 1587,
+          "value": 3.0
+        },
+        "query_length": {
+          "legitimate_rows": 7,
+          "phishing_percent": 80.0,
+          "phishing_rows": 28,
+          "training_rows_in_range": 35,
+          "value": 214.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 9,
+          "phishing_percent": 60.8696,
+          "phishing_rows": 14,
+          "training_rows_in_range": 23,
+          "value": 6.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 10,
+          "phishing_percent": 80.7692,
+          "phishing_rows": 42,
+          "training_rows_in_range": 52,
+          "value": 292.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "char_count_ampersand": 5.0,
+        "char_count_equals": 6.0,
+        "char_count_question": 1.0,
+        "encoded_character_ratio": 0.013699,
+        "hostname_length": 14.0,
+        "is_https": 1.0,
+        "path_length": 55.0,
+        "path_segment_count": 3.0,
+        "query_length": 214.0,
+        "query_parameter_count": 6.0,
+        "url_length": 292.0
+      },
+      "normalized_url": "https://www.efront.com/en/eloqua-form/gating-the-ardian-audiocast-pop-up-form?source-of-cta=https%3A%2F%2Fwww.efront.com%2Fen&formtype=downloadaudiocast&sectiontitle=inconversationwithclementperrin-ceoofardian&ctaname=listentothefullconversation&uniqueIdentifier=&notification=ardianaudiocast",
+      "phishing_probability": 0.074379400258,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 1,
+        "similar_phishing_percent": 0.0,
+        "similar_phishing_training_rows": 0,
+        "similar_training_rows": 1
+      },
+      "url": "https://www.efront.com/en/eloqua-form/gating-the-ardian-audiocast-pop-up-form?source-of-cta=https%3A%2F%2Fwww.efront.com%2Fen&formtype=downloadaudiocast&sectiontitle=inconversationwithclementperrin-ceoofardian&ctaname=listentothefullconversation&uniqueIdentifier=&notification=ardianaudiocast"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_search_query",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.0
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 86,
+          "phishing_percent": 13.1313,
+          "phishing_rows": 13,
+          "training_rows_in_range": 99,
+          "value": 130.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 166,
+          "phishing_percent": 37.8277,
+          "phishing_rows": 101,
+          "training_rows_in_range": 267,
+          "value": 5.0
+        },
+        "query_length": {
+          "legitimate_rows": 23,
+          "phishing_percent": 73.2558,
+          "phishing_rows": 63,
+          "training_rows_in_range": 86,
+          "value": 124.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 37,
+          "phishing_percent": 35.0877,
+          "phishing_rows": 20,
+          "training_rows_in_range": 57,
+          "value": 5.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 1.0
+        },
+        "url_length": {
+          "legitimate_rows": 18,
+          "phishing_percent": 69.4915,
+          "phishing_rows": 41,
+          "training_rows_in_range": 59,
+          "value": 274.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "char_count_ampersand": 4.0,
+        "char_count_equals": 5.0,
+        "char_count_question": 1.0,
+        "hostname_length": 11.0,
+        "is_https": 1.0,
+        "keyword_bank": 1.0,
+        "path_length": 130.0,
+        "path_segment_count": 5.0,
+        "query_length": 124.0,
+        "query_parameter_count": 5.0,
+        "suspicious_keyword_count": 1.0,
+        "url_length": 274.0
+      },
+      "normalized_url": "https://www.sgkb.ch/de/privatkunden/newsletter-aktuell/aktuell-vom-maerz-2026/doppelt-verbunden-zwei-familienportraets-aus-der-st-galler-kantonalbank?mtm_campaign=hub-mea-sgkb-familienportraets&mtm_content=landingpage&mtm_kwd=unisono&mtm_medium=aktuell&mtm_source=newsletter",
+      "phishing_probability": 0.050935319803,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 1,
+        "similar_phishing_percent": 0.0,
+        "similar_phishing_training_rows": 0,
+        "similar_training_rows": 1
+      },
+      "url": "https://www.sgkb.ch/de/privatkunden/newsletter-aktuell/aktuell-vom-maerz-2026/doppelt-verbunden-zwei-familienportraets-aus-der-st-galler-kantonalbank?mtm_campaign=hub-mea-sgkb-familienportraets&mtm_content=landingpage&mtm_kwd=unisono&mtm_medium=aktuell&mtm_source=newsletter"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_search_query",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.01487
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 125,
+          "phishing_percent": 13.1944,
+          "phishing_rows": 19,
+          "training_rows_in_range": 144,
+          "value": 116.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 1109,
+          "phishing_percent": 57.6232,
+          "phishing_rows": 1508,
+          "training_rows_in_range": 2617,
+          "value": 2.0
+        },
+        "query_length": {
+          "legitimate_rows": 22,
+          "phishing_percent": 74.4186,
+          "phishing_rows": 64,
+          "training_rows_in_range": 86,
+          "value": 128.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 84,
+          "phishing_percent": 39.5683,
+          "phishing_rows": 55,
+          "training_rows_in_range": 139,
+          "value": 4.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 1.0
+        },
+        "url_length": {
+          "legitimate_rows": 19,
+          "phishing_percent": 67.2414,
+          "phishing_rows": 39,
+          "training_rows_in_range": 58,
+          "value": 269.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "char_count_ampersand": 3.0,
+        "char_count_equals": 4.0,
+        "char_count_question": 1.0,
+        "encoded_character_ratio": 0.01487,
+        "hostname_length": 16.0,
+        "is_https": 1.0,
+        "keyword_limited": 1.0,
+        "path_length": 116.0,
+        "path_segment_count": 2.0,
+        "query_length": 128.0,
+        "query_parameter_count": 4.0,
+        "suspicious_keyword_count": 1.0,
+        "url_length": 269.0
+      },
+      "normalized_url": "https://www.fuzeforge.pl/unlimitedaccess/odkryj-jak-efektywnie-robic-edgeguard-dzieki-temu-przewodnikowi-o-super-smash-bros-super-smash-bros?dve_trk_id=62838b66-60fb-43e2-bdf4-46395593d8ef&idCampaign=4037&idRubric=99258%2C99259%2C99260%2C99261%2C99262&idContent=6460218",
+      "phishing_probability": 0.056428553829,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 1,
+        "similar_phishing_percent": 0.0,
+        "similar_phishing_training_rows": 0,
+        "similar_training_rows": 1
+      },
+      "url": "https://www.fuzeforge.pl/unlimitedaccess/odkryj-jak-efektywnie-robic-edgeguard-dzieki-temu-przewodnikowi-o-super-smash-bros-super-smash-bros?dve_trk_id=62838b66-60fb-43e2-bdf4-46395593d8ef&idCampaign=4037&idRubric=99258%2C99259%2C99260%2C99261%2C99262&idContent=6460218"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_search_query",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.0
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 199,
+          "phishing_percent": 61.5087,
+          "phishing_rows": 318,
+          "training_rows_in_range": 517,
+          "value": 20.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 896,
+          "phishing_percent": 43.5413,
+          "phishing_rows": 691,
+          "training_rows_in_range": 1587,
+          "value": 3.0
+        },
+        "query_length": {
+          "legitimate_rows": 7,
+          "phishing_percent": 80.0,
+          "phishing_rows": 28,
+          "training_rows_in_range": 35,
+          "value": 217.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2922,
+          "phishing_percent": 49.9743,
+          "phishing_rows": 2919,
+          "training_rows_in_range": 5841,
+          "value": 1.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 19,
+          "phishing_percent": 67.2414,
+          "phishing_rows": 39,
+          "training_rows_in_range": 58,
+          "value": 267.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "char_count_equals": 1.0,
+        "char_count_question": 1.0,
+        "hostname_length": 21.0,
+        "is_https": 1.0,
+        "path_length": 20.0,
+        "path_segment_count": 3.0,
+        "query_length": 217.0,
+        "query_parameter_count": 1.0,
+        "url_length": 267.0
+      },
+      "normalized_url": "https://nipponexpress-job.net/jobfind-pc/area/All?jobtype=00021,00034,00028,00043,00040,00045,00053,00019,00017,00036,00051,00038,00048,00039,00031,00005,00003,00001,00011,00009,00007,00023,00026,00015,00013,00057,00058,00059,00060,00061,00064,00069,00071,00073,00076",
+      "phishing_probability": 0.106564042833,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 5,
+        "similar_phishing_percent": 37.5,
+        "similar_phishing_training_rows": 3,
+        "similar_training_rows": 8
+      },
+      "url": "https://nipponexpress-job.net/jobfind-pc/area/All?jobtype=00021,00034,00028,00043,00040,00045,00053,00019,00017,00036,00051,00038,00048,00039,00031,00005,00003,00001,00011,00009,00007,00023,00026,00015,00013,00057,00058,00059,00060,00061,00064,00069,00071,00073,00076"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_search_query",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.076046
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 154,
+          "phishing_percent": 59.6859,
+          "phishing_rows": 228,
+          "training_rows_in_range": 382,
+          "value": 16.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 2557,
+          "phishing_percent": 50.3302,
+          "phishing_rows": 2591,
+          "training_rows_in_range": 5148,
+          "value": 1.0
+        },
+        "query_length": {
+          "legitimate_rows": 6,
+          "phishing_percent": 80.0,
+          "phishing_rows": 24,
+          "training_rows_in_range": 30,
+          "value": 232.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 7,
+          "phishing_percent": 46.1538,
+          "phishing_rows": 6,
+          "training_rows_in_range": 13,
+          "value": 10.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 20,
+          "phishing_percent": 66.6667,
+          "phishing_rows": 40,
+          "training_rows_in_range": 60,
+          "value": 263.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "char_count_ampersand": 9.0,
+        "char_count_equals": 10.0,
+        "char_count_question": 1.0,
+        "encoded_character_ratio": 0.076046,
+        "hostname_length": 6.0,
+        "is_https": 1.0,
+        "path_length": 16.0,
+        "path_segment_count": 1.0,
+        "query_length": 232.0,
+        "query_parameter_count": 10.0,
+        "url_length": 263.0
+      },
+      "normalized_url": "https://rwl.ru/dokumentatsiya/?document_types%5B%5D=1&document_types%5B%5D=2&document_types%5B%5D=4&document_types%5B%5D=5&document_types%5B%5D=6&document_types%5B%5D=7&document_types%5B%5D=9&document_types%5B%5D=10&document_types%5B%5D=49&document_types%5B%5D=55",
+      "phishing_probability": 0.253720101027,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 0,
+        "similar_phishing_percent": 100.0,
+        "similar_phishing_training_rows": 2,
+        "similar_training_rows": 2
+      },
+      "url": "https://rwl.ru/dokumentatsiya/?document_types%5B%5D=1&document_types%5B%5D=2&document_types%5B%5D=4&document_types%5B%5D=5&document_types%5B%5D=6&document_types%5B%5D=7&document_types%5B%5D=9&document_types%5B%5D=10&document_types%5B%5D=49&document_types%5B%5D=55"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_search_query",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.007968
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 155,
+          "phishing_percent": 56.7039,
+          "phishing_rows": 203,
+          "training_rows_in_range": 358,
+          "value": 19.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 896,
+          "phishing_percent": 43.5413,
+          "phishing_rows": 691,
+          "training_rows_in_range": 1587,
+          "value": 3.0
+        },
+        "query_length": {
+          "legitimate_rows": 7,
+          "phishing_percent": 79.4118,
+          "phishing_rows": 27,
+          "training_rows_in_range": 34,
+          "value": 206.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 163,
+          "phishing_percent": 44.7458,
+          "phishing_rows": 132,
+          "training_rows_in_range": 295,
+          "value": 3.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 23,
+          "phishing_percent": 66.1765,
+          "phishing_rows": 45,
+          "training_rows_in_range": 68,
+          "value": 251.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "char_count_ampersand": 2.0,
+        "char_count_equals": 3.0,
+        "char_count_question": 1.0,
+        "encoded_character_ratio": 0.007968,
+        "hostname_length": 17.0,
+        "is_https": 1.0,
+        "path_length": 19.0,
+        "path_segment_count": 3.0,
+        "query_length": 206.0,
+        "query_parameter_count": 3.0,
+        "url_length": 251.0
+      },
+      "normalized_url": "https://www.pinterest.com/pin/create/button/?url=http://allrecipes.com/Recipe/Cheesecake-Brownies/Detail.aspx&description=Cheesecake%20Brownies%20Allrecipes.com&media=http://media-cache-ak0.pinimg.com/600x/91/fa/93/91fa93ec8cc49ce29e5acd35396384f2.jpg",
+      "phishing_probability": 0.760822141625,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 5,
+        "similar_phishing_percent": 54.5455,
+        "similar_phishing_training_rows": 6,
+        "similar_training_rows": 11
+      },
+      "url": "https://www.pinterest.com/pin/create/button/?url=http://allrecipes.com/Recipe/Cheesecake-Brownies/Detail.aspx&description=Cheesecake%20Brownies%20Allrecipes.com&media=http://media-cache-ak0.pinimg.com/600x/91/fa/93/91fa93ec8cc49ce29e5acd35396384f2.jpg"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_long_path_query",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.304348
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 0,
+          "phishing_percent": 0.0,
+          "phishing_rows": 0,
+          "training_rows_in_range": 0,
+          "value": 525.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 166,
+          "phishing_percent": 37.8277,
+          "phishing_rows": 101,
+          "training_rows_in_range": 267,
+          "value": 5.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 0,
+          "phishing_percent": 100.0,
+          "phishing_rows": 7,
+          "training_rows_in_range": 7,
+          "value": 552.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "encoded_character_ratio": 0.304348,
+        "hostname_length": 19.0,
+        "is_https": 1.0,
+        "path_length": 525.0,
+        "path_segment_count": 5.0,
+        "url_length": 552.0
+      },
+      "normalized_url": "https://www.ajinomoto.co.th/th/our-product/%E0%B8%9C%E0%B8%A5%E0%B8%B4%E0%B8%95%E0%B8%A0%E0%B8%B1%E0%B8%93%E0%B8%91%E0%B9%8C%E0%B8%84%E0%B9%89%E0%B8%B2%E0%B8%9B%E0%B8%A5%E0%B8%B5%E0%B8%81/%E0%B8%9C%E0%B8%87%E0%B8%8A%E0%B8%B9%E0%B8%A3%E0%B8%AA-%E0%B8%AD%E0%B8%B2%E0%B8%A2%E0%B8%B4%E0%B9%82%E0%B8%99%E0%B8%B0%E0%B9%82%E0%B8%A1%E0%B8%B0%E0%B9%82%E0%B8%95%E0%B9%8A%E0%B8%B0/%E0%B8%9C%E0%B8%87%E0%B8%8A%E0%B8%B9%E0%B8%A3%E0%B8%AA-%E0%B8%AD%E0%B8%B2%E0%B8%A2%E0%B8%B4%E0%B9%82%E0%B8%99%E0%B8%B0%E0%B9%82%E0%B8%A1%E0%B8%B0%E0%B9%82%E0%B8%95%E0%B9%8A%E0%B8%B0/",
+      "phishing_probability": 0.197580551311,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 0,
+        "similar_phishing_percent": 0.0,
+        "similar_phishing_training_rows": 0,
+        "similar_training_rows": 0
+      },
+      "url": "https://www.ajinomoto.co.th/th/our-product/%E0%B8%9C%E0%B8%A5%E0%B8%B4%E0%B8%95%E0%B8%A0%E0%B8%B1%E0%B8%93%E0%B8%91%E0%B9%8C%E0%B8%84%E0%B9%89%E0%B8%B2%E0%B8%9B%E0%B8%A5%E0%B8%B5%E0%B8%81/%E0%B8%9C%E0%B8%87%E0%B8%8A%E0%B8%B9%E0%B8%A3%E0%B8%AA-%E0%B8%AD%E0%B8%B2%E0%B8%A2%E0%B8%B4%E0%B9%82%E0%B8%99%E0%B8%B0%E0%B9%82%E0%B8%A1%E0%B8%B0%E0%B9%82%E0%B8%95%E0%B9%8A%E0%B8%B0/%E0%B8%9C%E0%B8%87%E0%B8%8A%E0%B8%B9%E0%B8%A3%E0%B8%AA-%E0%B8%AD%E0%B8%B2%E0%B8%A2%E0%B8%B4%E0%B9%82%E0%B8%99%E0%B8%B0%E0%B9%82%E0%B8%A1%E0%B8%B0%E0%B9%82%E0%B8%95%E0%B9%8A%E0%B8%B0/"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_long_path_query",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.27204
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 1,
+          "phishing_percent": 50.0,
+          "phishing_rows": 1,
+          "training_rows_in_range": 2,
+          "value": 366.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 896,
+          "phishing_percent": 43.5413,
+          "phishing_rows": 691,
+          "training_rows_in_range": 1587,
+          "value": 3.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 2,
+          "phishing_percent": 93.3333,
+          "phishing_rows": 28,
+          "training_rows_in_range": 30,
+          "value": 397.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "encoded_character_ratio": 0.27204,
+        "hostname_length": 23.0,
+        "is_https": 1.0,
+        "path_length": 366.0,
+        "path_segment_count": 3.0,
+        "url_length": 397.0
+      },
+      "normalized_url": "https://xxxpublicpornvideos.com/video/9717/%E0%A6%8F%E0%A6%B0-%E0%A6%AA-%E0%A6%B0-%E0%A6%B7%E0%A6%A6-%E0%A6%B0-%E0%A6%9C-%E0%A6%A8%E0%A6%A4-%E0%A6%AA-%E0%A6%B0-%E0%A6%A8-%E0%A6%9A%E0%A6%B2-%E0%A6%A8-%E0%A6%B6-%E0%A6%B0-%E0%A6%A1-%E0%A6%AC%E0%A6%B2-%E0%A6%A1-%E0%A6%AC%E0%A6%B2-%E0%A6%B8-%E0%A6%95-%E0%A6%B8-%E0%A6%AD-%E0%A6%A1-%E0%A6%93-%E0%A6%95%E0%A6%B0-%E0%A6%AF-%E0%A6%95-%E0%A6%9B-%E0%A6%B2-/",
+      "phishing_probability": 0.148053166222,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 0,
+        "similar_phishing_percent": 0.0,
+        "similar_phishing_training_rows": 0,
+        "similar_training_rows": 0
+      },
+      "url": "https://xxxpublicpornvideos.com/video/9717/%E0%A6%8F%E0%A6%B0-%E0%A6%AA-%E0%A6%B0-%E0%A6%B7%E0%A6%A6-%E0%A6%B0-%E0%A6%9C-%E0%A6%A8%E0%A6%A4-%E0%A6%AA-%E0%A6%B0-%E0%A6%A8-%E0%A6%9A%E0%A6%B2-%E0%A6%A8-%E0%A6%B6-%E0%A6%B0-%E0%A6%A1-%E0%A6%AC%E0%A6%B2-%E0%A6%A1-%E0%A6%AC%E0%A6%B2-%E0%A6%B8-%E0%A6%95-%E0%A6%B8-%E0%A6%AD-%E0%A6%A1-%E0%A6%93-%E0%A6%95%E0%A6%B0-%E0%A6%AF-%E0%A6%95-%E0%A6%9B-%E0%A6%B2-/"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_long_path_query",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.284932
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 1,
+          "phishing_percent": 50.0,
+          "phishing_rows": 1,
+          "training_rows_in_range": 2,
+          "value": 338.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 896,
+          "phishing_percent": 43.5413,
+          "phishing_rows": 691,
+          "training_rows_in_range": 1587,
+          "value": 3.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 3,
+          "phishing_percent": 92.5,
+          "phishing_rows": 37,
+          "training_rows_in_range": 40,
+          "value": 365.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "encoded_character_ratio": 0.284932,
+        "hostname_length": 19.0,
+        "is_https": 1.0,
+        "path_length": 338.0,
+        "path_segment_count": 3.0,
+        "url_length": 365.0
+      },
+      "normalized_url": "https://www.khabaronline.ir/news/416429/%D8%AA%D8%B5%D9%88%DB%8C%D8%B1-%D9%85%D9%86%D8%AA%D8%B4%D8%B1-%D8%B4%D8%AF%D9%87-%D8%A7%D8%B2-%DA%AF%D9%88%D8%B4%DB%8C-%D9%85%D8%AA%D9%81%D8%A7%D9%88%D8%AA-%D9%88-%D8%A7%D8%B3%D9%BE%D8%B1%D8%AA-%DA%AF%D9%84%DA%A9%D8%B3%DB%8C-%D8%A7%D8%B36-%D8%A7%DA%A9%D8%AA%DB%8C%D9%88-%D8%B1%D9%88%DB%8C-%D8%AA%D9%88%DB%8C%DB%8C%D8%AA%D8%B1",
+      "phishing_probability": 0.132508008976,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 1,
+        "similar_phishing_percent": 0.0,
+        "similar_phishing_training_rows": 0,
+        "similar_training_rows": 1
+      },
+      "url": "https://www.khabaronline.ir/news/416429/%D8%AA%D8%B5%D9%88%DB%8C%D8%B1-%D9%85%D9%86%D8%AA%D8%B4%D8%B1-%D8%B4%D8%AF%D9%87-%D8%A7%D8%B2-%DA%AF%D9%88%D8%B4%DB%8C-%D9%85%D8%AA%D9%81%D8%A7%D9%88%D8%AA-%D9%88-%D8%A7%D8%B3%D9%BE%D8%B1%D8%AA-%DA%AF%D9%84%DA%A9%D8%B3%DB%8C-%D8%A7%D8%B36-%D8%A7%DA%A9%D8%AA%DB%8C%D9%88-%D8%B1%D9%88%DB%8C-%D8%AA%D9%88%DB%8C%DB%8C%D8%AA%D8%B1"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_long_path_query",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.284091
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 1,
+          "phishing_percent": 50.0,
+          "phishing_rows": 1,
+          "training_rows_in_range": 2,
+          "value": 325.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 896,
+          "phishing_percent": 43.5413,
+          "phishing_rows": 691,
+          "training_rows_in_range": 1587,
+          "value": 3.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 3,
+          "phishing_percent": 92.6829,
+          "phishing_rows": 38,
+          "training_rows_in_range": 41,
+          "value": 352.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "encoded_character_ratio": 0.284091,
+        "hostname_length": 19.0,
+        "is_https": 1.0,
+        "path_length": 325.0,
+        "path_segment_count": 3.0,
+        "url_length": 352.0
+      },
+      "normalized_url": "https://www.khabaronline.ir/news/415193/%D8%A7%D8%B1%D8%B2%D8%A7%D9%86-%D8%AA%D8%B1%DB%8C%D9%86-%DA%AF%D9%88%D8%B4%DB%8C-%D9%87%D9%88%D8%A2%D9%88%DB%8C-%D8%B1%D8%A7%D9%87%DB%8C-%D8%A8%D8%A7%D8%B2%D8%A7%D8%B1-%D8%B4%D8%AF-%D9%85%D9%82%D8%B1%D9%88%D9%86-%D8%A8%D9%87-%D8%B5%D8%B1%D9%81%D9%87-%D8%AA%D8%B1%DB%8C%D9%86-%DA%AF%D9%88%D8%B4%DB%8C-%D9%87%D8%A7",
+      "phishing_probability": 0.148123515897,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 0,
+        "similar_phishing_percent": 100.0,
+        "similar_phishing_training_rows": 1,
+        "similar_training_rows": 1
+      },
+      "url": "https://www.khabaronline.ir/news/415193/%D8%A7%D8%B1%D8%B2%D8%A7%D9%86-%D8%AA%D8%B1%DB%8C%D9%86-%DA%AF%D9%88%D8%B4%DB%8C-%D9%87%D9%88%D8%A2%D9%88%DB%8C-%D8%B1%D8%A7%D9%87%DB%8C-%D8%A8%D8%A7%D8%B2%D8%A7%D8%B1-%D8%B4%D8%AF-%D9%85%D9%82%D8%B1%D9%88%D9%86-%D8%A8%D9%87-%D8%B5%D8%B1%D9%81%D9%87-%D8%AA%D8%B1%DB%8C%D9%86-%DA%AF%D9%88%D8%B4%DB%8C-%D9%87%D8%A7"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_long_path_query",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.264205
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 1,
+          "phishing_percent": 50.0,
+          "phishing_rows": 1,
+          "training_rows_in_range": 2,
+          "value": 321.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 896,
+          "phishing_percent": 43.5413,
+          "phishing_rows": 691,
+          "training_rows_in_range": 1587,
+          "value": 3.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 3,
+          "phishing_percent": 92.6829,
+          "phishing_rows": 38,
+          "training_rows_in_range": 41,
+          "value": 352.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "encoded_character_ratio": 0.264205,
+        "hostname_length": 23.0,
+        "is_https": 1.0,
+        "path_length": 321.0,
+        "path_segment_count": 3.0,
+        "url_length": 352.0
+      },
+      "normalized_url": "https://xxxpublicpornvideos.com/video/6820/%E0%A6%B8-%E0%A6%A8-%E0%A6%A6%E0%A6%B0-%E0%A6%AC-%E0%A6%B2-%E0%A6%95-%E0%A6%B8-%E0%A6%95-%E0%A6%B8-%E0%A6%AD-%E0%A6%A1-%E0%A6%93-%E0%A6%B8-%E0%A6%95-%E0%A6%B8-%E0%A6%AD-%E0%A6%A1-%E0%A6%93-%E0%A6%B8-%E0%A6%95-%E0%A6%B8-%E0%A6%AD-%E0%A6%A1-%E0%A6%93-%E0%A6%B8-%E0%A6%95-%E0%A6%B8-%E0%A6%AD-%E0%A6%A1-%E0%A6%93/",
+      "phishing_probability": 0.146486403912,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 0,
+        "similar_phishing_percent": 100.0,
+        "similar_phishing_training_rows": 1,
+        "similar_training_rows": 1
+      },
+      "url": "https://xxxpublicpornvideos.com/video/6820/%E0%A6%B8-%E0%A6%A8-%E0%A6%A6%E0%A6%B0-%E0%A6%AC-%E0%A6%B2-%E0%A6%95-%E0%A6%B8-%E0%A6%95-%E0%A6%B8-%E0%A6%AD-%E0%A6%A1-%E0%A6%93-%E0%A6%B8-%E0%A6%95-%E0%A6%B8-%E0%A6%AD-%E0%A6%A1-%E0%A6%93-%E0%A6%B8-%E0%A6%95-%E0%A6%B8-%E0%A6%AD-%E0%A6%A1-%E0%A6%93-%E0%A6%B8-%E0%A6%95-%E0%A6%B8-%E0%A6%AD-%E0%A6%A1-%E0%A6%93/"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_shopping_product",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.28125
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 0,
+          "phishing_percent": 100.0,
+          "phishing_rows": 1,
+          "training_rows_in_range": 1,
+          "value": 261.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 430,
+          "phishing_percent": 46.1153,
+          "phishing_rows": 368,
+          "training_rows_in_range": 798,
+          "value": 4.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 14,
+          "phishing_percent": 75.8621,
+          "phishing_rows": 44,
+          "training_rows_in_range": 58,
+          "value": 288.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "encoded_character_ratio": 0.28125,
+        "hostname_length": 19.0,
+        "is_https": 1.0,
+        "path_length": 261.0,
+        "path_segment_count": 4.0,
+        "url_length": 288.0
+      },
+      "normalized_url": "https://www.ajinomoto.co.th/th/our-product/%E0%B8%9C%E0%B8%A5%E0%B8%B4%E0%B8%95%E0%B8%A0%E0%B8%B1%E0%B8%93%E0%B8%91%E0%B9%8C%E0%B8%84%E0%B9%89%E0%B8%B2%E0%B8%9B%E0%B8%A5%E0%B8%B5%E0%B8%81/%E0%B8%AD%E0%B8%B0%E0%B8%A1%E0%B8%B4%E0%B9%82%E0%B8%99%E0%B9%84%E0%B8%A7%E0%B8%97%E0%B8%B1%E0%B8%A5/",
+      "phishing_probability": 0.128279454689,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 0,
+        "similar_phishing_percent": 0.0,
+        "similar_phishing_training_rows": 0,
+        "similar_training_rows": 0
+      },
+      "url": "https://www.ajinomoto.co.th/th/our-product/%E0%B8%9C%E0%B8%A5%E0%B8%B4%E0%B8%95%E0%B8%A0%E0%B8%B1%E0%B8%93%E0%B8%91%E0%B9%8C%E0%B8%84%E0%B9%89%E0%B8%B2%E0%B8%9B%E0%B8%A5%E0%B8%B5%E0%B8%81/%E0%B8%AD%E0%B8%B0%E0%B8%A1%E0%B8%B4%E0%B9%82%E0%B8%99%E0%B9%84%E0%B8%A7%E0%B8%97%E0%B8%B1%E0%B8%A5/"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_shopping_product",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.25974
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 13,
+          "phishing_percent": 18.75,
+          "phishing_rows": 3,
+          "training_rows_in_range": 16,
+          "value": 208.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 1109,
+          "phishing_percent": 57.6232,
+          "phishing_rows": 1508,
+          "training_rows_in_range": 2617,
+          "value": 2.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 31,
+          "phishing_percent": 61.7284,
+          "phishing_rows": 50,
+          "training_rows_in_range": 81,
+          "value": 231.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "encoded_character_ratio": 0.25974,
+        "hostname_length": 15.0,
+        "is_https": 1.0,
+        "path_length": 208.0,
+        "path_segment_count": 2.0,
+        "url_length": 231.0
+      },
+      "normalized_url": "https://lebreta-shop.ir/product/%da%a9%d9%81%d8%b4-%d8%b1%d8%a7%d8%ad%d8%aa%db%8c-%d8%b3%d9%81%db%8c%d8%af-%d8%b7%d9%88%d8%b3%db%8c-%d8%b2%d9%86%d8%a7%d9%86%d9%87-%d9%88%d8%a7%d8%b1%d8%af%d8%a7%d8%aa%db%8c-k-shoes-%da%a9%d8%af-8-2/",
+      "phishing_probability": 0.041131278798,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 5,
+        "similar_phishing_percent": 16.6667,
+        "similar_phishing_training_rows": 1,
+        "similar_training_rows": 6
+      },
+      "url": "https://lebreta-shop.ir/product/%da%a9%d9%81%d8%b4-%d8%b1%d8%a7%d8%ad%d8%aa%db%8c-%d8%b3%d9%81%db%8c%d8%af-%d8%b7%d9%88%d8%b3%db%8c-%d8%b2%d9%86%d8%a7%d9%86%d9%87-%d9%88%d8%a7%d8%b1%d8%af%d8%a7%d8%aa%db%8c-k-shoes-%da%a9%d8%af-8-2/"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_shopping_product",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.268398
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 13,
+          "phishing_percent": 18.75,
+          "phishing_rows": 3,
+          "training_rows_in_range": 16,
+          "value": 208.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 1109,
+          "phishing_percent": 57.6232,
+          "phishing_rows": 1508,
+          "training_rows_in_range": 2617,
+          "value": 2.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 31,
+          "phishing_percent": 61.7284,
+          "phishing_rows": 50,
+          "training_rows_in_range": 81,
+          "value": 231.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "encoded_character_ratio": 0.268398,
+        "hostname_length": 15.0,
+        "is_https": 1.0,
+        "path_length": 208.0,
+        "path_segment_count": 2.0,
+        "url_length": 231.0
+      },
+      "normalized_url": "https://lebreta-shop.ir/product/%da%a9%d9%81%d8%b4-%d8%b1%d8%a7%d8%ad%d8%aa%db%8c-%d8%b2%d9%86%d8%a7%d9%86%d9%87-%d8%b3%d9%81%db%8c%d8%af-%d8%b5%d9%88%d8%b1%d8%aa%db%8c-%d9%88%d8%a7%d8%b1%d8%af%d8%a7%d8%aa%db%8c-kshoes%da%a9%d8%af/",
+      "phishing_probability": 0.042732597689,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 5,
+        "similar_phishing_percent": 16.6667,
+        "similar_phishing_training_rows": 1,
+        "similar_training_rows": 6
+      },
+      "url": "https://lebreta-shop.ir/product/%da%a9%d9%81%d8%b4-%d8%b1%d8%a7%d8%ad%d8%aa%db%8c-%d8%b2%d9%86%d8%a7%d9%86%d9%87-%d8%b3%d9%81%db%8c%d8%af-%d8%b5%d9%88%d8%b1%d8%aa%db%8c-%d9%88%d8%a7%d8%b1%d8%af%d8%a7%d8%aa%db%8c-kshoes%da%a9%d8%af/"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_shopping_product",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.256158
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 22,
+          "phishing_percent": 18.5185,
+          "phishing_rows": 5,
+          "training_rows_in_range": 27,
+          "value": 180.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 1109,
+          "phishing_percent": 57.6232,
+          "phishing_rows": 1508,
+          "training_rows_in_range": 2617,
+          "value": 2.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 46,
+          "phishing_percent": 55.3398,
+          "phishing_rows": 57,
+          "training_rows_in_range": 103,
+          "value": 203.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "encoded_character_ratio": 0.256158,
+        "hostname_length": 15.0,
+        "is_https": 1.0,
+        "path_length": 180.0,
+        "path_segment_count": 2.0,
+        "url_length": 203.0
+      },
+      "normalized_url": "https://lebreta-shop.ir/product/%da%a9%d9%81%d8%b4-%d8%b1%d8%a7%d8%ad%d8%aa%db%8c-%d8%b2%d9%86%d8%a7%d9%86%d9%87-%d9%85%d8%b4%da%a9%db%8c-%d9%88%d8%a7%d8%b1%d8%af%d8%a7%d8%aa%db%8c-k-shoes%da%a9%d8%af-3/",
+      "phishing_probability": 0.041287126734,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 3,
+        "similar_phishing_percent": 0.0,
+        "similar_phishing_training_rows": 0,
+        "similar_training_rows": 3
+      },
+      "url": "https://lebreta-shop.ir/product/%da%a9%d9%81%d8%b4-%d8%b1%d8%a7%d8%ad%d8%aa%db%8c-%d8%b2%d9%86%d8%a7%d9%86%d9%87-%d9%85%d8%b4%da%a9%db%8c-%d9%88%d8%a7%d8%b1%d8%af%d8%a7%d8%aa%db%8c-k-shoes%da%a9%d8%af-3/"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_shopping_product",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.0
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 27,
+          "phishing_percent": 15.625,
+          "phishing_rows": 5,
+          "training_rows_in_range": 32,
+          "value": 174.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 896,
+          "phishing_percent": 43.5413,
+          "phishing_rows": 691,
+          "training_rows_in_range": 1587,
+          "value": 3.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 55,
+          "phishing_percent": 49.5413,
+          "phishing_rows": 54,
+          "training_rows_in_range": 109,
+          "value": 195.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "hostname_length": 13.0,
+        "is_https": 1.0,
+        "path_length": 174.0,
+        "path_segment_count": 3.0,
+        "url_length": 195.0
+      },
+      "normalized_url": "https://dukanindia.in/home/product/rotation-360-wifi-triple-antenna-camera-self-installation-cctv-cam-with-live-view-two-way-intercom-siren-day-night-vision-ai-motion-detection-sd-card-recording/",
+      "phishing_probability": 0.022488564938,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 7,
+        "similar_phishing_percent": 0.0,
+        "similar_phishing_training_rows": 0,
+        "similar_training_rows": 7
+      },
+      "url": "https://dukanindia.in/home/product/rotation-360-wifi-triple-antenna-camera-self-installation-cctv-cam-with-live-view-two-way-intercom-siren-day-night-vision-ai-motion-detection-sd-card-recording/"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_shopping_product",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.0
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 24,
+          "phishing_percent": 20.0,
+          "phishing_rows": 6,
+          "training_rows_in_range": 30,
+          "value": 167.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 896,
+          "phishing_percent": 43.5413,
+          "phishing_rows": 691,
+          "training_rows_in_range": 1587,
+          "value": 3.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 57,
+          "phishing_percent": 48.6486,
+          "phishing_rows": 54,
+          "training_rows_in_range": 111,
+          "value": 188.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "hostname_length": 13.0,
+        "is_https": 1.0,
+        "path_length": 167.0,
+        "path_segment_count": 3.0,
+        "url_length": 188.0
+      },
+      "normalized_url": "https://dukanindia.in/home/product/nafs-compatible-with-airpods-1-2-generation-headphones-pouch-case-cover-soft-silicone-cartoon-character-360-degree-protection-case-with-keyring-dinasour/",
+      "phishing_probability": 0.022165101536,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 9,
+        "similar_phishing_percent": 10.0,
+        "similar_phishing_training_rows": 1,
+        "similar_training_rows": 10
+      },
+      "url": "https://dukanindia.in/home/product/nafs-compatible-with-airpods-1-2-generation-headphones-pouch-case-cover-soft-silicone-cartoon-character-360-degree-protection-case-with-keyring-dinasour/"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_shopping_product",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.0
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 28,
+          "phishing_percent": 17.6471,
+          "phishing_rows": 6,
+          "training_rows_in_range": 34,
+          "value": 161.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 896,
+          "phishing_percent": 43.5413,
+          "phishing_rows": 691,
+          "training_rows_in_range": 1587,
+          "value": 3.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 69,
+          "phishing_percent": 47.7273,
+          "phishing_rows": 63,
+          "training_rows_in_range": 132,
+          "value": 182.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "brand_term_count": 1.0,
+        "hostname_length": 13.0,
+        "is_https": 1.0,
+        "path_length": 161.0,
+        "path_segment_count": 3.0,
+        "url_length": 182.0
+      },
+      "normalized_url": "https://dukanindia.in/home/product/nafs-compatible-for-airpods-pro-charging-case-soft-silicone-protective-case-3d-design-shockproof-case-cover-with-anti-lost-metal-keyring-instagram/",
+      "phishing_probability": 0.025264983634,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 6,
+        "similar_phishing_percent": 14.2857,
+        "similar_phishing_training_rows": 1,
+        "similar_training_rows": 7
+      },
+      "url": "https://dukanindia.in/home/product/nafs-compatible-for-airpods-pro-charging-case-soft-silicone-protective-case-3d-design-shockproof-case-cover-with-anti-lost-metal-keyring-instagram/"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_shopping_product",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.0
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 165,
+          "phishing_percent": 42.3077,
+          "phishing_rows": 121,
+          "training_rows_in_range": 286,
+          "value": 43.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 2557,
+          "phishing_percent": 50.3302,
+          "phishing_rows": 2591,
+          "training_rows_in_range": 5148,
+          "value": 1.0
+        },
+        "query_length": {
+          "legitimate_rows": 21,
+          "phishing_percent": 75.2941,
+          "phishing_rows": 64,
+          "training_rows_in_range": 85,
+          "value": 106.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 9,
+          "phishing_percent": 60.8696,
+          "phishing_rows": 14,
+          "training_rows_in_range": 23,
+          "value": 6.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 93,
+          "phishing_percent": 47.1591,
+          "phishing_rows": 83,
+          "training_rows_in_range": 176,
+          "value": 171.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "brand_term_count": 1.0,
+        "char_count_ampersand": 5.0,
+        "char_count_equals": 6.0,
+        "char_count_question": 1.0,
+        "hostname_length": 13.0,
+        "is_https": 1.0,
+        "path_length": 43.0,
+        "path_segment_count": 1.0,
+        "query_length": 106.0,
+        "query_parameter_count": 6.0,
+        "url_length": 171.0
+      },
+      "normalized_url": "https://www.toyho.com/n.glasses-party-cups.0-0-0-0-31-0-0-0.aspx?pagesize=48&pagenum=1&northernorderby=newfirst&utm_source=Website&utm_medium=Banner&utm_campaign=Partycups",
+      "phishing_probability": 0.0927185659,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 3,
+        "similar_phishing_percent": 0.0,
+        "similar_phishing_training_rows": 0,
+        "similar_training_rows": 3
+      },
+      "url": "https://www.toyho.com/n.glasses-party-cups.0-0-0-0-31-0-0-0.aspx?pagesize=48&pagenum=1&northernorderby=newfirst&utm_source=Website&utm_medium=Banner&utm_campaign=Partycups"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_password_support",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.0
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 24,
+          "phishing_percent": 17.2414,
+          "phishing_rows": 5,
+          "training_rows_in_range": 29,
+          "value": 178.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 166,
+          "phishing_percent": 37.8277,
+          "phishing_rows": 101,
+          "training_rows_in_range": 267,
+          "value": 5.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 1.0
+        },
+        "url_length": {
+          "legitimate_rows": 47,
+          "phishing_percent": 54.8077,
+          "phishing_rows": 57,
+          "training_rows_in_range": 104,
+          "value": 206.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "hostname_length": 20.0,
+        "is_https": 1.0,
+        "keyword_support": 1.0,
+        "path_length": 178.0,
+        "path_segment_count": 5.0,
+        "suspicious_keyword_count": 1.0,
+        "url_length": 206.0
+      },
+      "normalized_url": "https://www.newton.k12.ma.us/teaching-learning/curriculum-departments/social-and-emotional-learning/supporting-social-emotional-learning-in-the-elementary-schools/the-social-emotional-dimensions-of-teaching",
+      "phishing_probability": 0.040088676758,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 4,
+        "similar_phishing_percent": 0.0,
+        "similar_phishing_training_rows": 0,
+        "similar_training_rows": 4
+      },
+      "url": "https://www.newton.k12.ma.us/teaching-learning/curriculum-departments/social-and-emotional-learning/supporting-social-emotional-learning-in-the-elementary-schools/the-social-emotional-dimensions-of-teaching"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_password_support",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.039801
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 160,
+          "phishing_percent": 45.7627,
+          "phishing_rows": 135,
+          "training_rows_in_range": 295,
+          "value": 33.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 1109,
+          "phishing_percent": 57.6232,
+          "phishing_rows": 1508,
+          "training_rows_in_range": 2617,
+          "value": 2.0
+        },
+        "query_length": {
+          "legitimate_rows": 17,
+          "phishing_percent": 71.1864,
+          "phishing_rows": 42,
+          "training_rows_in_range": 59,
+          "value": 144.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 411,
+          "phishing_percent": 50.0,
+          "phishing_rows": 411,
+          "training_rows_in_range": 822,
+          "value": 2.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 48,
+          "phishing_percent": 54.717,
+          "phishing_rows": 58,
+          "training_rows_in_range": 106,
+          "value": 201.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "char_count_ampersand": 1.0,
+        "char_count_equals": 2.0,
+        "char_count_question": 1.0,
+        "encoded_character_ratio": 0.039801,
+        "hostname_length": 15.0,
+        "is_https": 1.0,
+        "path_length": 33.0,
+        "path_segment_count": 2.0,
+        "query_length": 144.0,
+        "query_parameter_count": 2.0,
+        "url_length": 201.0
+      },
+      "normalized_url": "https://panoramaweb.org/home/project-expandCollapse.view?path=%2FDocumentation%2FQuality%20control%20with%20AutoQC%2FAutoQC%20Loader%20Documentation&treeId=Wiki-TOC-4d45d992-4dee-1030-94b4-0dddb6ce1658",
+      "phishing_probability": 0.147827556607,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 2,
+        "similar_phishing_percent": 81.8182,
+        "similar_phishing_training_rows": 9,
+        "similar_training_rows": 11
+      },
+      "url": "https://panoramaweb.org/home/project-expandCollapse.view?path=%2FDocumentation%2FQuality%20control%20with%20AutoQC%2FAutoQC%20Loader%20Documentation&treeId=Wiki-TOC-4d45d992-4dee-1030-94b4-0dddb6ce1658"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_password_support",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.0
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 155,
+          "phishing_percent": 53.0303,
+          "phishing_rows": 175,
+          "training_rows_in_range": 330,
+          "value": 29.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 896,
+          "phishing_percent": 43.5413,
+          "phishing_rows": 691,
+          "training_rows_in_range": 1587,
+          "value": 3.0
+        },
+        "query_length": {
+          "legitimate_rows": 22,
+          "phishing_percent": 74.4186,
+          "phishing_rows": 64,
+          "training_rows_in_range": 86,
+          "value": 129.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 84,
+          "phishing_percent": 39.5683,
+          "phishing_rows": 55,
+          "training_rows_in_range": 139,
+          "value": 4.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 1.0
+        },
+        "url_length": {
+          "legitimate_rows": 55,
+          "phishing_percent": 48.5981,
+          "phishing_rows": 52,
+          "training_rows_in_range": 107,
+          "value": 189.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "char_count_ampersand": 3.0,
+        "char_count_equals": 4.0,
+        "char_count_question": 1.0,
+        "hostname_length": 22.0,
+        "is_https": 1.0,
+        "keyword_account": 1.0,
+        "path_length": 29.0,
+        "path_segment_count": 3.0,
+        "query_length": 129.0,
+        "query_parameter_count": 4.0,
+        "suspicious_keyword_count": 1.0,
+        "url_length": 189.0
+      },
+      "normalized_url": "https://www.gotabiblioteken.se/protected/my-account/profile?p_p_id=arenaAccount_WAR_arenaportlet&p_p_lifecycle=0&p_p_state=normal&_arenaAccount_WAR_arenaportlet_arena_profile_mode=pin-reset",
+      "phishing_probability": 0.091497339424,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 4,
+        "similar_phishing_percent": 73.3333,
+        "similar_phishing_training_rows": 11,
+        "similar_training_rows": 15
+      },
+      "url": "https://www.gotabiblioteken.se/protected/my-account/profile?p_p_id=arenaAccount_WAR_arenaportlet&p_p_lifecycle=0&p_p_state=normal&_arenaAccount_WAR_arenaportlet_arena_profile_mode=pin-reset"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_password_support",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.0
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 76,
+          "phishing_percent": 13.6364,
+          "phishing_rows": 12,
+          "training_rows_in_range": 88,
+          "value": 134.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 430,
+          "phishing_percent": 46.1153,
+          "phishing_rows": 368,
+          "training_rows_in_range": 798,
+          "value": 4.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 1.0
+        },
+        "url_length": {
+          "legitimate_rows": 120,
+          "phishing_percent": 43.9252,
+          "phishing_rows": 94,
+          "training_rows_in_range": 214,
+          "value": 162.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "hostname_length": 20.0,
+        "is_https": 1.0,
+        "keyword_support": 1.0,
+        "path_length": 134.0,
+        "path_segment_count": 4.0,
+        "suspicious_keyword_count": 1.0,
+        "url_length": 162.0
+      },
+      "normalized_url": "https://www.newton.k12.ma.us/teaching-learning/curriculum-departments/social-and-emotional-learning/supporting-social-emotional-learning-in-the-elementary-schools",
+      "phishing_probability": 0.033219917339,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 14,
+        "similar_phishing_percent": 12.5,
+        "similar_phishing_training_rows": 2,
+        "similar_training_rows": 16
+      },
+      "url": "https://www.newton.k12.ma.us/teaching-learning/curriculum-departments/social-and-emotional-learning/supporting-social-emotional-learning-in-the-elementary-schools"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_password_support",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.0
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 179,
+          "phishing_percent": 44.2368,
+          "phishing_rows": 142,
+          "training_rows_in_range": 321,
+          "value": 35.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 1109,
+          "phishing_percent": 57.6232,
+          "phishing_rows": 1508,
+          "training_rows_in_range": 2617,
+          "value": 2.0
+        },
+        "query_length": {
+          "legitimate_rows": 22,
+          "phishing_percent": 69.4444,
+          "phishing_rows": 50,
+          "training_rows_in_range": 72,
+          "value": 100.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2922,
+          "phishing_percent": 49.9743,
+          "phishing_rows": 2919,
+          "training_rows_in_range": 5841,
+          "value": 1.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 135,
+          "phishing_percent": 59.4595,
+          "phishing_rows": 198,
+          "training_rows_in_range": 333,
+          "value": 2.0
+        },
+        "url_length": {
+          "legitimate_rows": 140,
+          "phishing_percent": 41.1765,
+          "phishing_rows": 98,
+          "training_rows_in_range": 238,
+          "value": 155.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "char_count_equals": 1.0,
+        "char_count_question": 1.0,
+        "hostname_length": 11.0,
+        "is_https": 1.0,
+        "keyword_login": 1.0,
+        "keyword_support": 1.0,
+        "path_length": 35.0,
+        "path_segment_count": 2.0,
+        "query_length": 100.0,
+        "query_parameter_count": 1.0,
+        "suspicious_keyword_count": 2.0,
+        "url_length": 155.0
+      },
+      "normalized_url": "https://frisbi24.ru/support/frequently-asked-questions?id=21-u-menia-bolse-net-dostupa-k-toi-elektronnoi-pocte-kotoraia-sluzit-loginom-kak-mne-polucat-ceki",
+      "phishing_probability": 0.034438143906,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 4,
+        "similar_phishing_percent": 0.0,
+        "similar_phishing_training_rows": 0,
+        "similar_training_rows": 4
+      },
+      "url": "https://frisbi24.ru/support/frequently-asked-questions?id=21-u-menia-bolse-net-dostupa-k-toi-elektronnoi-pocte-kotoraia-sluzit-loginom-kak-mne-polucat-ceki"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_password_support",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.0
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 112,
+          "phishing_percent": 11.811,
+          "phishing_rows": 15,
+          "training_rows_in_range": 127,
+          "value": 122.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 1109,
+          "phishing_percent": 57.6232,
+          "phishing_rows": 1508,
+          "training_rows_in_range": 2617,
+          "value": 2.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3005,
+          "phishing_percent": 49.7239,
+          "phishing_rows": 2972,
+          "training_rows_in_range": 5977,
+          "value": 0.0
+        },
+        "url_length": {
+          "legitimate_rows": 160,
+          "phishing_percent": 38.4615,
+          "phishing_rows": 100,
+          "training_rows_in_range": 260,
+          "value": 149.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "hostname_length": 19.0,
+        "is_https": 1.0,
+        "path_length": 122.0,
+        "path_segment_count": 2.0,
+        "url_length": 149.0
+      },
+      "normalized_url": "https://www.thekrogerco.com/ir-feed-item/kroger-helps-families-simplify-back-to-routine-season-with-fresh-convenient-meals-and-a-smarter-way-to-shop/",
+      "phishing_probability": 0.023422122466,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 40,
+        "similar_phishing_percent": 6.9767,
+        "similar_phishing_training_rows": 3,
+        "similar_training_rows": 43
+      },
+      "url": "https://www.thekrogerco.com/ir-feed-item/kroger-helps-families-simplify-back-to-routine-season-with-fresh-convenient-meals-and-a-smarter-way-to-shop/"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_password_support",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.0
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 179,
+          "phishing_percent": 44.2368,
+          "phishing_rows": 142,
+          "training_rows_in_range": 321,
+          "value": 35.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 1109,
+          "phishing_percent": 57.6232,
+          "phishing_rows": 1508,
+          "training_rows_in_range": 2617,
+          "value": 2.0
+        },
+        "query_length": {
+          "legitimate_rows": 37,
+          "phishing_percent": 36.2069,
+          "phishing_rows": 21,
+          "training_rows_in_range": 58,
+          "value": 86.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2922,
+          "phishing_percent": 49.9743,
+          "phishing_rows": 2919,
+          "training_rows_in_range": 5841,
+          "value": 1.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 1.0
+        },
+        "url_length": {
+          "legitimate_rows": 207,
+          "phishing_percent": 33.4405,
+          "phishing_rows": 104,
+          "training_rows_in_range": 311,
+          "value": 141.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "char_count_equals": 1.0,
+        "char_count_question": 1.0,
+        "hostname_length": 11.0,
+        "is_https": 1.0,
+        "keyword_support": 1.0,
+        "path_length": 35.0,
+        "path_segment_count": 2.0,
+        "query_length": 86.0,
+        "query_parameter_count": 1.0,
+        "suspicious_keyword_count": 1.0,
+        "url_length": 141.0
+      },
+      "normalized_url": "https://frisbi24.ru/support/frequently-asked-questions?id=4-pocemu-otlicaetsia-summa-k-oplate-v-kvitancii-i-balans-po-licevomu-scetu-na-saite",
+      "phishing_probability": 0.027957448515,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 10,
+        "similar_phishing_percent": 9.0909,
+        "similar_phishing_training_rows": 1,
+        "similar_training_rows": 11
+      },
+      "url": "https://frisbi24.ru/support/frequently-asked-questions?id=4-pocemu-otlicaetsia-summa-k-oplate-v-kvitancii-i-balans-po-licevomu-scetu-na-saite"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_password_support",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.0
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 179,
+          "phishing_percent": 44.2368,
+          "phishing_rows": 142,
+          "training_rows_in_range": 321,
+          "value": 35.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 1109,
+          "phishing_percent": 57.6232,
+          "phishing_rows": 1508,
+          "training_rows_in_range": 2617,
+          "value": 2.0
+        },
+        "query_length": {
+          "legitimate_rows": 37,
+          "phishing_percent": 36.2069,
+          "phishing_rows": 21,
+          "training_rows_in_range": 58,
+          "value": 86.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2922,
+          "phishing_percent": 49.9743,
+          "phishing_rows": 2919,
+          "training_rows_in_range": 5841,
+          "value": 1.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 1.0
+        },
+        "url_length": {
+          "legitimate_rows": 207,
+          "phishing_percent": 33.4405,
+          "phishing_rows": 104,
+          "training_rows_in_range": 311,
+          "value": 141.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "char_count_equals": 1.0,
+        "char_count_question": 1.0,
+        "hostname_length": 11.0,
+        "is_https": 1.0,
+        "keyword_support": 1.0,
+        "path_length": 35.0,
+        "path_segment_count": 2.0,
+        "query_length": 86.0,
+        "query_parameter_count": 1.0,
+        "suspicious_keyword_count": 1.0,
+        "url_length": 141.0
+      },
+      "normalized_url": "https://frisbi24.ru/support/frequently-asked-questions?id=30-pocemu-pri-popytke-oplaty-ekarty-vyxodit-soobshhenie-vvedite-summu-ot-000-do-000",
+      "phishing_probability": 0.035975869368,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 10,
+        "similar_phishing_percent": 9.0909,
+        "similar_phishing_training_rows": 1,
+        "similar_training_rows": 11
+      },
+      "url": "https://frisbi24.ru/support/frequently-asked-questions?id=30-pocemu-pri-popytke-oplaty-ekarty-vyxodit-soobshhenie-vvedite-summu-ot-000-do-000"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_password_support",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.02963
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 160,
+          "phishing_percent": 45.7627,
+          "phishing_rows": 135,
+          "training_rows_in_range": 295,
+          "value": 33.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 896,
+          "phishing_percent": 43.5413,
+          "phishing_rows": 691,
+          "training_rows_in_range": 1587,
+          "value": 3.0
+        },
+        "query_length": {
+          "legitimate_rows": 45,
+          "phishing_percent": 25.0,
+          "phishing_rows": 15,
+          "training_rows_in_range": 60,
+          "value": 78.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2922,
+          "phishing_percent": 49.9743,
+          "phishing_rows": 2919,
+          "training_rows_in_range": 5841,
+          "value": 1.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 135,
+          "phishing_percent": 59.4595,
+          "phishing_rows": 198,
+          "training_rows_in_range": 333,
+          "value": 2.0
+        },
+        "url_length": {
+          "legitimate_rows": 229,
+          "phishing_percent": 33.6232,
+          "phishing_rows": 116,
+          "training_rows_in_range": 345,
+          "value": 135.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "char_count_equals": 2.0,
+        "char_count_question": 1.0,
+        "encoded_character_ratio": 0.02963,
+        "hostname_length": 15.0,
+        "is_https": 1.0,
+        "keyword_login": 1.0,
+        "keyword_support": 1.0,
+        "path_length": 33.0,
+        "path_segment_count": 3.0,
+        "query_length": 78.0,
+        "query_parameter_count": 1.0,
+        "suspicious_keyword_count": 2.0,
+        "url_length": 135.0
+      },
+      "normalized_url": "https://panoramaweb.org/home/support/login-register.view?returnUrl=%2Fhome%2Fsupport%2Fwiki-page.view%3Fname=hosted-project-signup-form",
+      "phishing_probability": 0.040958679638,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 4,
+        "similar_phishing_percent": 0.0,
+        "similar_phishing_training_rows": 0,
+        "similar_training_rows": 4
+      },
+      "url": "https://panoramaweb.org/home/support/login-register.view?returnUrl=%2Fhome%2Fsupport%2Fwiki-page.view%3Fname=hosted-project-signup-form"
+    },
+    {
+      "decision": "allow",
+      "diagnostic_category": "validated_password_support",
+      "extracted_feature_count": 79,
+      "feature_range_dominance": {
+        "encoded_character_ratio": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 0.0
+        },
+        "is_https": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 44.426,
+          "phishing_rows": 2411,
+          "training_rows_in_range": 5427,
+          "value": 1.0
+        },
+        "path_length": {
+          "legitimate_rows": 187,
+          "phishing_percent": 13.8249,
+          "phishing_rows": 30,
+          "training_rows_in_range": 217,
+          "value": 101.0
+        },
+        "path_segment_count": {
+          "legitimate_rows": 1109,
+          "phishing_percent": 57.6232,
+          "phishing_rows": 1508,
+          "training_rows_in_range": 2617,
+          "value": 2.0
+        },
+        "query_length": {
+          "legitimate_rows": 2562,
+          "phishing_percent": 49.9218,
+          "phishing_rows": 2554,
+          "training_rows_in_range": 5116,
+          "value": 0.0
+        },
+        "query_parameter_count": {
+          "legitimate_rows": 2837,
+          "phishing_percent": 49.9559,
+          "phishing_rows": 2832,
+          "training_rows_in_range": 5669,
+          "value": 0.0
+        },
+        "suspicious_keyword_count": {
+          "legitimate_rows": 3016,
+          "phishing_percent": 49.7333,
+          "phishing_rows": 2984,
+          "training_rows_in_range": 6000,
+          "value": 1.0
+        },
+        "url_length": {
+          "legitimate_rows": 267,
+          "phishing_percent": 34.398,
+          "phishing_rows": 140,
+          "training_rows_in_range": 407,
+          "value": 125.0
+        }
+      },
+      "most_suspicious_feature_values": {
+        "brand_term_count": 2.0,
+        "hostname_length": 16.0,
+        "is_https": 1.0,
+        "keyword_support": 1.0,
+        "path_length": 101.0,
+        "path_segment_count": 2.0,
+        "suspicious_keyword_count": 1.0,
+        "url_length": 125.0
+      },
+      "normalized_url": "https://appletoolbox.com/apple-help-tips-and-tricks-support-index/messages-and-imessage-not-working-how-to-fix-your-problems/",
+      "phishing_probability": 0.041974650564,
+      "similar_training_shape": {
+        "similar_legitimate_training_rows": 80,
+        "similar_phishing_percent": 12.0879,
+        "similar_phishing_training_rows": 11,
+        "similar_training_rows": 91
+      },
+      "url": "https://appletoolbox.com/apple-help-tips-and-tricks-support-index/messages-and-imessage-not-working-how-to-fix-your-problems/"
+    }
+  ],
+  "false_positive_artifact_analysis": {
+    "decision_policy_predictions_v2.csv": {
+      "columns": [
+        "url",
+        "label",
+        "probability",
+        "decision",
+        "source",
+        "registered_domain"
+      ],
+      "decision_distribution": {
+        "allow": 777,
+        "block": 363,
+        "warn": 146
+      },
+      "exists": true,
+      "probability_stats": {
+        "max": 0.980206,
+        "median": 0.565393,
+        "min": 0.020868
+      },
+      "rows": 1286,
+      "source_distribution": {
+        "openphish": 6,
+        "phishtank": 658,
+        "tranco": 269,
+        "tranco_internal_link": 253,
+        "validated_old_benign": 37,
+        "validated_subdomain_homepage": 63
+      }
+    },
+    "false_positives_v2.csv": {
+      "columns": [
+        "url",
+        "normalized_url",
+        "hostname",
+        "registered_domain",
+        "scheme",
+        "label",
+        "class_name",
+        "source",
+        "phishing_probability",
+        "prediction",
+        "label_int"
+      ],
+      "exists": true,
+      "probability_stats": {
+        "max": 0.961473,
+        "median": 0.949237,
+        "min": 0.936504
+      },
+      "rows": 4,
+      "source_distribution": {
+        "tranco_internal_link": 3,
+        "validated_old_benign": 1
+      }
+    },
+    "manual_regression_v2.csv": {
+      "columns": [
+        "url",
+        "expected_label",
+        "source",
+        "registered_domain",
+        "resulting_probability",
+        "resulting_decision"
+      ],
+      "exists": true,
+      "probability_stats": {
+        "max": 0.980159,
+        "median": 0.47079,
+        "min": 0.025673
+      },
+      "rows": 40,
+      "source_distribution": {
+        "openphish": 1,
+        "phishtank": 19,
+        "tranco": 15,
+        "tranco_internal_link": 3,
+        "validated_old_benign": 1,
+        "validated_subdomain_homepage": 1
+      }
+    }
+  },
+  "feature_count": 79,
+  "observed_urls": [
+    "https://google.com/",
+    "https://github.com/login",
+    "https://accounts.google.com/",
+    "https://login.microsoftonline.com/",
+    "https://www.amazon.in/"
+  ],
+  "root_cause_assessment": [
+    "Insufficient validated legitimate hard negatives in the final balanced dataset.",
+    "Legitimate class overrepresented homepages while phishing class overrepresented path/query URLs.",
+    "Feature shortcuts around URL/path/query length, query parameters, and login/account/security keywords.",
+    "Thresholds selected on held-out domain-separated data still permit real navigation false positives because validation/test shape did not include enough realistic legitimate internal URLs."
+  ],
+  "thresholds": {
+    "block": 0.921687,
+    "warn": 0.806194
+  }
+}

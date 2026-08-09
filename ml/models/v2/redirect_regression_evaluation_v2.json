@@ -1,0 +1,30 @@
+{
+  "allow": 98,
+  "allow_percent": 98.0,
+  "block": 0,
+  "block_percent": 0.0,
+  "block_threshold": 0.921687,
+  "category_distribution": {
+    "account": 1,
+    "article": 1,
+    "authentication": 37,
+    "education": 5,
+    "general_path": 7,
+    "government": 1,
+    "login": 18,
+    "query_url": 13,
+    "search": 16,
+    "shopping": 1
+  },
+  "pattern": "redirect|continue|callback|return=|returnurl|next=|nexturl|oauth|sso|session|restart|signin|login|search|query|q=",
+  "source_distribution": {
+    "tranco_internal_link": 82,
+    "validated_old_benign": 18
+  },
+  "total": 100,
+  "warn": 2,
+  "warn_or_block": 2,
+  "warn_or_block_percent": 2.0,
+  "warn_percent": 2.0,
+  "warn_threshold": 0.806194
+}

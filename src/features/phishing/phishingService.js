@@ -1,14 +1,95 @@
 const path = require('path');
 const crypto = require('crypto');
+const fs = require('fs');
 const { spawn } = require('child_process');
 
 const {
   isInternalUrl,
   isSafeHttpUrl
 } = require('../../utils/urlUtils');
-const PYTHON_PATH = 'C:\\Users\\sumab\\anaconda3\\python.exe';
+const {
+  combinePhishingDecisions
+} = require('./decisionCombiner');
 const DETECTOR_TIMEOUT_MS = 8000;
+const VERIFIER_TIMEOUT_MS = 18000;
+const SAFE_VERIFICATION_CACHE_MS = 5 * 60 * 1000;
 const MAX_WARNING_STATES = 100;
+const DETECTOR_SCRIPT = path.join('ml', 'runtime', 'phishing_detector_v2.py');
+const VERIFIER_SCRIPT = path.join('ml', 'runtime', 'secondary_phishing_verifier.py');
+const DEBUG_URL_LIMIT = 220;
+const GENERIC_SUSPICIOUS_COMBINATION_REASON = 'The trained model detected a suspicious combination of URL characteristics.';
+const DEMO_WARNING_TARGET = 'https://demo.invalid/login/verify';
+const DEMO_WARNING_REASON = 'Demo mode: the destination contains suspicious URL patterns and could not be verified safely.';
+
+function truncateForLog(value) {
+  const text = String(value || '');
+  return text.length > DEBUG_URL_LIMIT ? `${text.slice(0, DEBUG_URL_LIMIT)}...` : text;
+}
+
+function redactUrlForLog(value) {
+  const text = truncateForLog(value);
+
+  try {
+    const parsed = new URL(text);
+    if (parsed.search) {
+      parsed.search = '?[query]';
+    }
+    return parsed.toString();
+  } catch {
+    return text.replace(/https?:\/\/[^\s"']+/gi, (match) => {
+      try {
+        const parsed = new URL(match);
+        if (parsed.search) {
+          parsed.search = '?[query]';
+        }
+        return parsed.toString();
+      } catch {
+        return match;
+      }
+    });
+  }
+}
+
+function readableModelName(value) {
+  const key = String(value || '').toLowerCase();
+  if (key.includes('randomforest') || key.includes('random_forest')) {
+    return 'Calibrated Random Forest';
+  }
+  if (key.includes('gradientboosting') || key.includes('gradient_boosting')) {
+    return 'Calibrated Gradient Boosting';
+  }
+  if (key.includes('histgradient')) {
+    return 'Calibrated HistGradientBoosting';
+  }
+  if (key.includes('logistic')) {
+    return 'Calibrated Logistic Regression';
+  }
+  if (key.includes('svc') || key.includes('support_vector')) {
+    return 'Calibrated Support Vector Machine';
+  }
+  return value ? String(value) : 'unknown';
+}
+
+function resolvePythonExecutable(projectRoot) {
+  const configured = process.env.PHISHING_PYTHON;
+
+  if (configured && configured.trim()) {
+    return configured.trim();
+  }
+
+  const candidates = [
+    path.join(projectRoot, '.venv', 'Scripts', 'python.exe'),
+    path.join(projectRoot, 'venv', 'Scripts', 'python.exe')
+  ];
+
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+
+  return process.platform === 'win32' ? 'python' : 'python3';
+}
 
 function extractJsonPayload(rawOutput) {
   const trimmed = String(rawOutput || '').trim();
@@ -19,15 +100,8 @@ function extractJsonPayload(rawOutput) {
 
   try {
     return JSON.parse(trimmed);
-  } catch {
-    const jsonStart = trimmed.indexOf('{');
-    const jsonEnd = trimmed.lastIndexOf('}');
-
-    if (jsonStart === -1 || jsonEnd === -1 || jsonEnd < jsonStart) {
-      throw new Error('Detector output did not contain a complete JSON object');
-    }
-
-    return JSON.parse(trimmed.slice(jsonStart, jsonEnd + 1));
+  } catch (error) {
+    throw new Error(`Detector stdout was not a single JSON object: ${error.message}`);
   }
 }
 
@@ -46,10 +120,34 @@ function buildDetectorErrorResult(url, reason) {
     url,
     prediction: 'unknown',
     risk_score: 0,
+    phishingProbability: null,
     decision: 'allow',
     reason,
-    model_used: 'unknown',
-    detectorError: true
+    model_used: 'v2-unavailable',
+    modelVersion: 'V2',
+    modelDisplayName: 'Unavailable',
+    modelAlgorithm: 'unknown',
+    detectorError: true,
+    unavailable: true
+  };
+}
+
+function buildVerifierErrorResult(url, reason) {
+  return {
+    valid: false,
+    verdict: 'uncertain',
+    confidence: 0,
+    originalUrl: url,
+    finalUrl: null,
+    finalHostname: '',
+    finalRegisteredDomain: '',
+    redirectCount: 0,
+    statusCode: null,
+    contentType: '',
+    feedMatch: false,
+    signals: [],
+    reasons: [GENERIC_SUSPICIOUS_COMBINATION_REASON],
+    error: reason
   };
 }
 
@@ -57,14 +155,84 @@ function normalizeResult(url, payload) {
   const result = payload && typeof payload === 'object' ? payload : {};
 
   return {
-    url: result.url || url,
-    prediction: typeof result.prediction === 'string' ? result.prediction : 'unknown',
-    risk_score: Number.isFinite(Number(result.risk_score)) ? Number(result.risk_score) : 0,
+    url: result.normalizedUrl || result.url || url,
+    prediction: normalizePrediction(result.prediction),
+    risk_score: Number.isFinite(Number(result.riskScore ?? result.risk_score))
+      ? Number(result.riskScore ?? result.risk_score)
+      : 0,
+    phishingProbability: Number.isFinite(Number(result.phishingProbability))
+      ? Number(result.phishingProbability)
+      : null,
     decision: normalizeDecision(result.decision),
-    reason: typeof result.reason === 'string' ? result.reason : 'No reason provided by detector.',
-    model_used: typeof result.model_used === 'string' ? result.model_used : 'unknown',
-    detectorError: Boolean(result.detectorError)
+    reason: formatReason(result),
+    model_used: typeof result.modelVersion === 'string'
+      ? result.modelVersion
+      : (typeof result.model_used === 'string' ? result.model_used : 'unknown'),
+    modelVersion: typeof result.modelVersion === 'string'
+      ? String(result.modelVersion).toUpperCase()
+      : 'V2',
+    modelAlgorithm: typeof result.modelAlgorithm === 'string' ? result.modelAlgorithm : 'unknown',
+    modelDisplayName: typeof result.modelDisplayName === 'string'
+      ? result.modelDisplayName
+      : readableModelName(result.modelAlgorithm || result.model_used),
+    warnThreshold: Number.isFinite(Number(result.warnThreshold)) ? Number(result.warnThreshold) : null,
+    blockThreshold: Number.isFinite(Number(result.blockThreshold)) ? Number(result.blockThreshold) : null,
+    valid: result.valid !== false,
+    detectorError: Boolean(result.detectorError || result.error),
+    unavailable: Boolean(result.unavailable)
   };
+}
+
+function normalizeVerifierResult(url, payload) {
+  const result = payload && typeof payload === 'object' ? payload : {};
+  const verdict = String(result.verdict || '').toLowerCase().trim();
+
+  return {
+    valid: result.valid !== false,
+    verdict: ['safe', 'unsafe', 'uncertain'].includes(verdict) ? verdict : 'uncertain',
+    confidence: Number.isFinite(Number(result.confidence)) ? Number(result.confidence) : 0,
+    originalUrl: result.originalUrl || url,
+    finalUrl: result.finalUrl || null,
+    finalHostname: typeof result.finalHostname === 'string' ? result.finalHostname : '',
+    finalRegisteredDomain: typeof result.finalRegisteredDomain === 'string' ? result.finalRegisteredDomain : '',
+    redirectCount: Number.isFinite(Number(result.redirectCount)) ? Number(result.redirectCount) : 0,
+    statusCode: Number.isFinite(Number(result.statusCode)) ? Number(result.statusCode) : null,
+    contentType: typeof result.contentType === 'string' ? result.contentType : '',
+    feedMatch: Boolean(result.feedMatch),
+    exactUrlMatch: Boolean(result.exactUrlMatch),
+    exactHostnameMatch: Boolean(result.exactHostnameMatch),
+    signals: Array.isArray(result.signals) ? result.signals : [],
+    reasons: Array.isArray(result.reasons) ? result.reasons.filter(Boolean) : [],
+    error: typeof result.error === 'string' ? result.error : null
+  };
+}
+
+function normalizePrediction(value) {
+  if (value === 1 || value === '1' || value === 'phishing') {
+    return 'phishing';
+  }
+
+  if (value === 0 || value === '0' || value === 'legitimate') {
+    return 'legitimate';
+  }
+
+  return 'unknown';
+}
+
+function formatReason(result) {
+  if (typeof result.reason === 'string' && result.reason.trim()) {
+    return result.reason.trim();
+  }
+
+  if (Array.isArray(result.reasons) && result.reasons.length > 0) {
+    return result.reasons.join(' ');
+  }
+
+  if (typeof result.error === 'string' && result.error) {
+    return result.error;
+  }
+
+  return GENERIC_SUSPICIOUS_COMBINATION_REASON;
 }
 
 function resolveDuckDuckGoUrl(rawUrl) {
@@ -115,20 +283,23 @@ function createPhishingService({ projectRoot, enabled = true }) {
   let lastError = '';
   const bypassedUrls = new Set();
   const warningStates = new Map();
-const detectorScriptPath = path.join(
-  projectRoot,
-  'ml',
-  'runtime',
-  'phishing_detector.py'
-);
+  const safeVerificationCache = new Map();
+  const verifierInflight = new Map();
+  const pythonPath = resolvePythonExecutable(projectRoot);
+  const detectorScriptPath = path.join(projectRoot, DETECTOR_SCRIPT);
+  const verifierScriptPath = path.join(projectRoot, VERIFIER_SCRIPT);
 
   function logStep(message, payload) {
-    if (typeof payload === 'undefined') {
-      console.log(`[phishing] ${message}`);
+    if (process.env.PHISHING_DEBUG !== '1') {
       return;
     }
 
-    console.log(`[phishing] ${message}`, payload);
+    if (typeof payload === 'undefined') {
+      console.error(`[phishing] ${message}`);
+      return;
+    }
+
+    console.error(`[phishing] ${message}`, payload);
   }
 
   function pruneWarningStates() {
@@ -140,6 +311,7 @@ const detectorScriptPath = path.join(
 
   function createWarningPageUrl(result) {
     const token = crypto.randomUUID();
+    const reason = `finalDecision=${result.finalDecision}`;
 
     warningStates.set(token, {
       url: result.url,
@@ -148,28 +320,84 @@ const detectorScriptPath = path.join(
       createdAt: Date.now()
     });
     pruneWarningStates();
+    logStep('warning token created', {
+      token,
+      reason,
+      decision: result.finalDecision,
+      originalUrl: redactUrlForLog(result.original_url),
+      checkedUrl: redactUrlForLog(result.url),
+      loadUrl: redactUrlForLog(result.load_url || result.url),
+      probability: result.phishingProbability,
+      riskScore: result.risk_score,
+      modelVersion: result.modelVersion,
+      modelAlgorithm: result.modelAlgorithm,
+      modelDisplayName: result.modelDisplayName
+    });
 
     return `privabrowse://phishing-warning/?token=${encodeURIComponent(token)}`;
   }
 
-  function runDetector(url) {
+  function createDemoWarningPageUrl() {
+    const result = {
+      valid: true,
+      url: DEMO_WARNING_TARGET,
+      original_url: 'privabrowse://demo-phishing-warning/',
+      load_url: DEMO_WARNING_TARGET,
+      finalUrl: DEMO_WARNING_TARGET,
+      prediction: 'unknown',
+      risk_score: 78,
+      riskScore: 78,
+      stage1RiskScore: 78,
+      phishingProbability: null,
+      decision: 'warn',
+      finalDecision: 'warn',
+      stage1Decision: 'warn',
+      stage1Probability: null,
+      stage2Verdict: 'uncertain',
+      stage2Confidence: 0,
+      verificationUsed: false,
+      redirectCount: 0,
+      model_used: 'V2',
+      modelVersion: 'V2',
+      modelAlgorithm: 'RandomForestClassifier',
+      modelDisplayName: 'Calibrated Random Forest',
+      reason: DEMO_WARNING_REASON,
+      reasons: [DEMO_WARNING_REASON],
+      combinedReasons: [DEMO_WARNING_REASON],
+      policyReason: DEMO_WARNING_REASON,
+      secondaryVerification: null,
+      demoMode: true
+    };
+
+    const warningPageUrl = createWarningPageUrl(result);
+    result.warningPageUrl = warningPageUrl;
+    lastResult = result;
+    lastError = '';
+    return warningPageUrl;
+  }
+
+  function runPythonJson(scriptPath, url, timeoutMs, errorBuilder) {
     return new Promise((resolve) => {
       let stdout = '';
       let stderr = '';
       let settled = false;
       let child;
 
-      logStep('URL checked', { url, pythonPath: PYTHON_PATH, scriptPath: detectorScriptPath });
+      logStep('python process starting', {
+        finalUrlBeingChecked: redactUrlForLog(url),
+        pythonPath,
+        scriptPath
+      });
 
       try {
-        child = spawn(PYTHON_PATH, [detectorScriptPath, url], {
+        child = spawn(pythonPath, [scriptPath, url], {
           cwd: projectRoot,
           shell: false,
           windowsHide: true,
           stdio: ['ignore', 'pipe', 'pipe']
         });
       } catch (error) {
-        resolve(buildDetectorErrorResult(url, `Failed to start detector: ${error.message}`));
+        resolve(errorBuilder(url, `Failed to start process: ${error.message}`));
         return;
       }
 
@@ -180,8 +408,8 @@ const detectorScriptPath = path.join(
 
         settled = true;
         child.kill();
-        resolve(buildDetectorErrorResult(url, `Detector timed out after ${DETECTOR_TIMEOUT_MS}ms.`));
-      }, DETECTOR_TIMEOUT_MS);
+        resolve(errorBuilder(url, `Process timed out after ${timeoutMs}ms.`));
+      }, timeoutMs);
 
       child.stdout.on('data', (chunk) => {
         stdout += chunk.toString();
@@ -198,7 +426,7 @@ const detectorScriptPath = path.join(
 
         settled = true;
         clearTimeout(timer);
-        resolve(buildDetectorErrorResult(url, `Detector process error: ${error.message}`));
+        resolve(errorBuilder(url, `Process error: ${error.message}`));
       });
 
       child.on('close', (code) => {
@@ -210,24 +438,104 @@ const detectorScriptPath = path.join(
         clearTimeout(timer);
 
         logStep('raw Python output', {
-          stdout: stdout.trim(),
+          stdout: redactUrlForLog(stdout.trim()),
           stderr: stderr.trim(),
           exitCode: code
         });
 
         if (code !== 0) {
-          resolve(buildDetectorErrorResult(url, stderr.trim() || `Detector exited with code ${code}.`));
+          resolve(errorBuilder(url, stderr.trim() || `Process exited with code ${code}.`));
           return;
         }
 
         try {
           const parsed = extractJsonPayload(stdout);
-          resolve(normalizeResult(url, parsed));
+          resolve(parsed);
         } catch (error) {
-          resolve(buildDetectorErrorResult(url, `Invalid detector JSON: ${error.message}`));
+          resolve(errorBuilder(url, `Invalid JSON: ${error.message}`));
         }
       });
     });
+  }
+
+  function runDetector(url) {
+    return runPythonJson(
+      detectorScriptPath,
+      url,
+      DETECTOR_TIMEOUT_MS,
+      buildDetectorErrorResult
+    ).then((payload) => normalizeResult(url, payload));
+  }
+
+  function getCachedSafeVerification(url) {
+    const cached = safeVerificationCache.get(url);
+    if (!cached) {
+      return null;
+    }
+
+    if (Date.now() > cached.expiresAt) {
+      safeVerificationCache.delete(url);
+      return null;
+    }
+
+    return cached.result;
+  }
+
+  async function runVerifier(url) {
+    const cached = getCachedSafeVerification(url);
+    if (cached) {
+      return { ...cached, cached: true };
+    }
+
+    if (verifierInflight.has(url)) {
+      return verifierInflight.get(url);
+    }
+
+    const promise = runPythonJson(
+      verifierScriptPath,
+      url,
+      VERIFIER_TIMEOUT_MS,
+      buildVerifierErrorResult
+    )
+      .then((payload) => normalizeVerifierResult(url, payload))
+      .then((result) => {
+        if (result.verdict === 'safe') {
+          safeVerificationCache.set(url, {
+            result,
+            expiresAt: Date.now() + SAFE_VERIFICATION_CACHE_MS
+          });
+        }
+        return result;
+      })
+      .finally(() => {
+        verifierInflight.delete(url);
+      });
+
+    verifierInflight.set(url, promise);
+    return promise;
+  }
+
+  function attachCombinedDecision(result, stage2Result = null) {
+    const combined = combinePhishingDecisions(result, stage2Result);
+    result.stage1Decision = combined.stage1Decision;
+    result.stage1Probability = combined.stage1Probability;
+    result.stage1RiskScore = combined.stage1RiskScore;
+    result.stage2Verdict = combined.stage2Verdict;
+    result.stage2Confidence = combined.stage2Confidence;
+    result.finalDecision = combined.finalDecision;
+    result.verificationUsed = combined.verificationUsed;
+    result.feedMatch = combined.feedMatch;
+    result.combinedReasons = combined.reasons;
+    result.reasons = combined.reasons;
+    result.reason = combined.reasons.join(' ') || GENERIC_SUSPICIOUS_COMBINATION_REASON;
+    result.policyReason = combined.policyReason;
+    result.decision = combined.finalDecision;
+    result.secondaryVerification = stage2Result;
+    result.finalUrl = stage2Result?.finalUrl || result.url;
+    result.redirectCount = stage2Result?.redirectCount || 0;
+    result.statusCode = stage2Result?.statusCode ?? null;
+    result.contentType = stage2Result?.contentType || '';
+    return result;
   }
 
   return {
@@ -239,12 +547,14 @@ const detectorScriptPath = path.join(
         bypassedUrls.add(url);
       }
     },
+    createDemoWarningPageUrl,
     async checkUrl(url) {
       const navigationTarget = resolveDuckDuckGoUrl(url);
 
       logStep('URL checked', {
-        originalUrl: navigationTarget.originalUrl,
-        checkedUrl: navigationTarget.checkedUrl,
+        originalUrl: redactUrlForLog(navigationTarget.originalUrl),
+        checkedUrl: redactUrlForLog(navigationTarget.checkedUrl),
+        loadUrl: redactUrlForLog(navigationTarget.loadUrl),
         wrappedBySearchEngine: navigationTarget.wrappedBySearchEngine
       });
 
@@ -255,14 +565,16 @@ const detectorScriptPath = path.join(
           risk_score: 0,
           decision: 'allow',
           reason: 'Phishing protection disabled or internal page requested.',
-          model_used: 'bypassed'
+          model_used: 'bypassed',
+          valid: true
         });
         result.original_url = navigationTarget.originalUrl;
         result.load_url = navigationTarget.loadUrl;
+        attachCombinedDecision(result, null);
 
         lastResult = result;
         lastError = '';
-        logStep('final browser decision', result.decision);
+        logStep('final browser decision', { decision: result.decision, action: 'allow' });
         return result;
       }
 
@@ -273,14 +585,16 @@ const detectorScriptPath = path.join(
           risk_score: 0,
           decision: 'allow',
           reason: 'Navigation was allowed because the URL is not HTTP or HTTPS.',
-          model_used: 'not-applicable'
+          model_used: 'not-applicable',
+          valid: true
         });
         result.original_url = navigationTarget.originalUrl;
         result.load_url = navigationTarget.loadUrl;
+        attachCombinedDecision(result, null);
 
         lastResult = result;
         lastError = '';
-        logStep('final browser decision', result.decision);
+        logStep('final browser decision', { decision: result.decision, action: 'allow' });
         return result;
       }
 
@@ -292,14 +606,16 @@ const detectorScriptPath = path.join(
           risk_score: 0,
           decision: 'allow',
           reason: 'User chose Proceed Anyway for this URL once.',
-          model_used: 'user-bypass'
+          model_used: 'user-bypass',
+          valid: true
         });
         result.original_url = navigationTarget.originalUrl;
         result.load_url = navigationTarget.loadUrl;
+        attachCombinedDecision(result, null);
 
         lastResult = result;
         lastError = '';
-        logStep('final browser decision', result.decision);
+        logStep('final browser decision', { decision: result.decision, action: 'allow' });
         return result;
       }
 
@@ -310,16 +626,39 @@ const detectorScriptPath = path.join(
       result.original_url = navigationTarget.originalUrl;
       result.load_url = navigationTarget.loadUrl;
 
-      logStep('parsed JSON', result);
-      logStep('risk score', result.risk_score);
-
       if (result.decision === 'warn' || result.decision === 'block') {
+        const verifierResult = await runVerifier(navigationTarget.checkedUrl);
+        attachCombinedDecision(result, verifierResult);
+      } else {
+        attachCombinedDecision(result, null);
+      }
+
+      logStep('parsed JSON', result);
+      logStep('parsed detector decision', {
+        decision: result.finalDecision,
+        stage1Decision: result.stage1Decision,
+        stage2Verdict: result.stage2Verdict,
+        prediction: result.prediction,
+        probability: result.phishingProbability,
+        riskScore: result.risk_score,
+        modelVersion: result.modelVersion,
+        modelAlgorithm: result.modelAlgorithm,
+        modelDisplayName: result.modelDisplayName,
+        unavailable: result.unavailable,
+        detectorError: result.detectorError
+      });
+
+      if (result.finalDecision === 'warn' || result.finalDecision === 'block') {
         result.warningPageUrl = createWarningPageUrl(result);
       }
 
       lastResult = result;
       lastError = result.detectorError ? result.reason : '';
-      logStep('final browser decision', result.decision);
+      logStep('final browser decision', {
+        decision: result.finalDecision,
+        action: result.finalDecision === 'warn' || result.finalDecision === 'block' ? result.finalDecision : 'allow',
+        warningPageUrl: result.warningPageUrl ? truncateForLog(result.warningPageUrl) : ''
+      });
       return result;
     },
     getWarningPageState(token) {
@@ -336,6 +675,10 @@ const detectorScriptPath = path.join(
         throw new Error('Unknown warning token');
       }
 
+      if (state.result?.demoMode) {
+        return 'privabrowse://welcome/';
+      }
+
       this.allowUrlOnce(state.loadUrl);
       return state.loadUrl;
     },
@@ -344,8 +687,11 @@ const detectorScriptPath = path.join(
         enabled: isEnabled,
         lastResult,
         lastError,
-        pythonPath: PYTHON_PATH,
-        detectorScriptPath
+        pythonPath,
+        detectorScriptPath,
+        verifierScriptPath,
+        verifierCacheSize: safeVerificationCache.size,
+        verifierInflightSize: verifierInflight.size
       };
     }
   };
@@ -353,5 +699,7 @@ const detectorScriptPath = path.join(
 
 module.exports = {
   createPhishingService,
-  PYTHON_PATH
+  resolvePythonExecutable,
+  DETECTOR_SCRIPT,
+  VERIFIER_SCRIPT
 };

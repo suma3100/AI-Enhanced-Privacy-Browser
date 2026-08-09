@@ -1,0 +1,16 @@
+{
+  "clean_process_model_loads": true,
+  "clean_process_model_type": "CalibratedClassifierCV",
+  "dependencies_recorded": {
+    "joblib": "1.5.3",
+    "numpy": "2.3.5",
+    "pandas": "3.0.1",
+    "scikit-learn": "1.9.0"
+  },
+  "extracted_feature_count": 79,
+  "feature_names_match": true,
+  "feature_order_matches": true,
+  "model_expected_feature_count": 79,
+  "model_loads": true,
+  "thresholds_valid": true
+}

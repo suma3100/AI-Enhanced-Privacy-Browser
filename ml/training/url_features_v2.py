@@ -96,6 +96,7 @@ def features_for_row(row: pd.Series) -> dict[str, float | int]:
     path = parsed.path or "/"
     query = parsed.query
     decoded_url = unquote(url).lower()
+    decoded_path_query = unquote(f"{path}?{query}" if query else path).lower()
     hostname_tokens = TOKEN_RE.findall(hostname)
     path_tokens = TOKEN_RE.findall(path.lower())
     tld = registered_domain.split(".")[-1] if "." in registered_domain else ""
@@ -109,7 +110,7 @@ def features_for_row(row: pd.Series) -> dict[str, float | int]:
         "path_length": len(path),
         "query_length": len(query),
         "dot_count": url.count("."),
-        "subdomain_count": count_subdomains(hostname, registered_domain),
+        "subdomain_count": max(0, count_subdomains(hostname, registered_domain) - 1),
         "hyphen_count": url.count("-"),
         "digit_count": digit_count,
         "digit_ratio": ratio(digit_count, len(url)),
@@ -125,7 +126,7 @@ def features_for_row(row: pd.Series) -> dict[str, float | int]:
         "is_suspicious_tld": int(tld in SUSPICIOUS_TLDS),
         "is_url_shortener": int(registered_domain in SHORTENER_DOMAINS),
         "suspicious_keyword_count": sum(
-            1 for keyword in SUSPICIOUS_KEYWORDS if keyword in decoded_url
+            1 for keyword in SUSPICIOUS_KEYWORDS if keyword in decoded_path_query
         ),
         "brand_term_count": brand_hostname + brand_path,
         "brand_in_hostname_count": brand_hostname,
@@ -143,7 +144,7 @@ def features_for_row(row: pd.Series) -> dict[str, float | int]:
     for char in SPECIAL_CHARS:
         features[f"char_count_{safe_char_name(char)}"] = url.count(char)
     for keyword in SUSPICIOUS_KEYWORDS:
-        features[f"keyword_{keyword}"] = int(keyword in decoded_url)
+        features[f"keyword_{keyword}"] = int(keyword in decoded_path_query)
     for brand in BRAND_TERMS:
         features[f"brand_{brand}"] = int(brand in decoded_url)
     return features

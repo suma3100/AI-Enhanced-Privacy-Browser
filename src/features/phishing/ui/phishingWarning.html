@@ -14,6 +14,7 @@
     <main class="warning-shell">
       <section class="warning-card">
         <p class="eyebrow">Security Interstitial</p>
+        <p class="demo-badge" id="demoModeBadge" hidden>Demo / Testing Mode</p>
         <h1 id="warningTitle">Phishing Website Blocked</h1>
         <p class="summary" id="warningSummary">
           This website was intercepted before rendering because the phishing detector marked it as risky.
@@ -25,20 +26,28 @@
             <dd id="blockedUrl">Loading...</dd>
           </div>
           <div>
-            <dt>Risk Score</dt>
+            <dt>Final Decision</dt>
+            <dd id="finalDecision">Loading...</dd>
+          </div>
+          <div>
+            <dt>Stage-1 Risk Score</dt>
             <dd id="riskScore">Loading...</dd>
           </div>
           <div>
-            <dt>Prediction</dt>
-            <dd id="prediction">Loading...</dd>
+            <dt>Stage-1 Model</dt>
+            <dd id="modelUsed">Loading...</dd>
+          </div>
+          <div>
+            <dt>Secondary Verification</dt>
+            <dd id="secondaryVerification">Loading...</dd>
+          </div>
+          <div>
+            <dt>Redirect Count</dt>
+            <dd id="redirectCount">Loading...</dd>
           </div>
           <div>
             <dt>Reason</dt>
             <dd id="reason">Loading...</dd>
-          </div>
-          <div>
-            <dt>Model Used</dt>
-            <dd id="modelUsed">Loading...</dd>
           </div>
         </dl>
 

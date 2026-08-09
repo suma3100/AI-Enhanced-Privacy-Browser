@@ -1,0 +1,6 @@
+url,example_group,normalized_url,hostname,registered_domain,scheme,normalization_error,probability,decision
+https://google.com/,observed_browser_legitimate,https://google.com/,google.com,google.com,https,,0.2147202768999008,allow
+https://github.com/login,observed_browser_legitimate,https://github.com/login,github.com,github.com,https,,0.6154681505779984,allow
+https://accounts.google.com/,observed_browser_legitimate,https://accounts.google.com/,accounts.google.com,google.com,https,,0.6477312817977602,allow
+https://login.microsoftonline.com/,observed_browser_legitimate,https://login.microsoftonline.com/,login.microsoftonline.com,microsoftonline.com,https,,0.8006304325674483,allow
+https://www.amazon.in/,observed_browser_legitimate,https://www.amazon.in/,www.amazon.in,amazon.in,https,,0.36491313855866503,allow

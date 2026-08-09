@@ -1,0 +1,29 @@
+{
+  "candidate_hostnames": 609,
+  "category_distribution": {
+    "account": 27,
+    "article": 81,
+    "authentication": 33,
+    "banking": 8,
+    "documentation": 18,
+    "education": 23,
+    "general_path": 158,
+    "government": 24,
+    "login": 35,
+    "password_reset": 6,
+    "payment": 8,
+    "product": 28,
+    "query_url": 50,
+    "search": 23,
+    "shopping": 36,
+    "support": 27
+  },
+  "rejected_count": 24,
+  "rejection_reasons": {
+    "network_error:HTTPError": 13,
+    "network_error:TimeoutError": 1,
+    "network_error:URLError": 9,
+    "unsafe_redirect_or_overlap": 1
+  },
+  "validated_count": 585
+}

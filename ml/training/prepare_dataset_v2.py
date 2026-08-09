@@ -11,17 +11,25 @@ from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
 import pandas as pd
-import tldextract
+try:
+    import tldextract
+except Exception:  # pragma: no cover - environment-specific fallback
+    tldextract = None
 
 
 RANDOM_STATE = 42
 MAX_PER_CLASS = 20_000
 MAX_PHISHING_PER_DOMAIN = 5
-MIN_LEGITIMATE_NON_ROOT_PATH_PERCENT = 20.0
-MIN_LEGITIMATE_QUERY_PERCENT = 5.0
+TARGET_LEGITIMATE_NON_ROOT_PATH_PERCENT = 45.0
+TARGET_LEGITIMATE_QUERY_PERCENT = 15.0
 VALIDATED_PATHS_SOURCE = "validated_old_benign"
 VALIDATED_INTERNAL_SOURCE = "tranco_internal_link"
-VALIDATED_HARD_NEGATIVE_SOURCES = {VALIDATED_PATHS_SOURCE, VALIDATED_INTERNAL_SOURCE}
+VALIDATED_SUBDOMAIN_HOMEPAGE_SOURCE = "validated_subdomain_homepage"
+VALIDATED_HARD_NEGATIVE_SOURCES = {
+    VALIDATED_PATHS_SOURCE,
+    VALIDATED_INTERNAL_SOURCE,
+    VALIDATED_SUBDOMAIN_HOMEPAGE_SOURCE,
+}
 OUTPUT_COLUMNS = [
     "url",
     "normalized_url",
@@ -34,7 +42,32 @@ OUTPUT_COLUMNS = [
 ]
 TRUTHY_VALUES = {"1", "true", "yes", "y", "online", "verified"}
 DOMAIN_LABEL_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
-EXTRACTOR = tldextract.TLDExtract(suffix_list_urls=None, cache_dir=None)
+COMMON_TWO_PART_SUFFIXES = {
+    "ac.in", "ac.uk", "co.in", "co.jp", "co.uk", "com.au", "com.br", "com.cn",
+    "com.mx", "com.tr", "com.tw", "com.ua", "edu.au", "gov.in", "gov.uk",
+    "net.au", "net.in", "org.au", "org.in", "org.uk",
+}
+
+
+class _FallbackExtracted:
+    def __init__(self, hostname: str) -> None:
+        labels = [label for label in hostname.lower().rstrip(".").split(".") if label]
+        suffix_len = 2 if len(labels) >= 3 and ".".join(labels[-2:]) in COMMON_TWO_PART_SUFFIXES else 1
+        self.top_domain_under_public_suffix = (
+            ".".join(labels[-(suffix_len + 1):]) if len(labels) > suffix_len else hostname
+        )
+
+
+class _FallbackTldExtract:
+    def __call__(self, hostname: str) -> _FallbackExtracted:
+        return _FallbackExtracted(hostname)
+
+
+EXTRACTOR = (
+    tldextract.TLDExtract(suffix_list_urls=None, cache_dir=None)
+    if tldextract is not None and hasattr(tldextract, "TLDExtract")
+    else _FallbackTldExtract()
+)
 KNOWN_SHARED_HOSTING_DOMAINS = {
     "blogspot.com",
     "firebaseapp.com",
@@ -738,7 +771,7 @@ def limit_phishing_per_domain(frame: pd.DataFrame, summary: dict[str, Any]) -> p
 
 
 def balance_classes(frame: pd.DataFrame, summary: dict[str, Any]) -> pd.DataFrame:
-    """Balance classes while retaining validated hard negatives first."""
+    """Balance classes while targeting realistic legitimate path/query coverage."""
 
     class_counts = frame["label"].value_counts().to_dict()
     if set(class_counts) != {0, 1}:
@@ -749,13 +782,13 @@ def balance_classes(frame: pd.DataFrame, summary: dict[str, Any]) -> pd.DataFram
     validated_all = legitimate[legitimate["source"].isin(VALIDATED_HARD_NEGATIVE_SOURCES)]
     validated_shape = url_shape_counts(validated_all)
     target_limit_by_non_root = (
-        int(validated_shape["non_root_path_count"] / (MIN_LEGITIMATE_NON_ROOT_PATH_PERCENT / 100))
-        if MIN_LEGITIMATE_NON_ROOT_PATH_PERCENT
+        int(validated_shape["non_root_path_count"] / (TARGET_LEGITIMATE_NON_ROOT_PATH_PERCENT / 100))
+        if TARGET_LEGITIMATE_NON_ROOT_PATH_PERCENT
         else MAX_PER_CLASS
     )
     target_limit_by_query = (
-        int(validated_shape["query_string_count"] / (MIN_LEGITIMATE_QUERY_PERCENT / 100))
-        if MIN_LEGITIMATE_QUERY_PERCENT
+        int(validated_shape["query_string_count"] / (TARGET_LEGITIMATE_QUERY_PERCENT / 100))
+        if TARGET_LEGITIMATE_QUERY_PERCENT
         else MAX_PER_CLASS
     )
     phishing_target = min(
@@ -771,32 +804,37 @@ def balance_classes(frame: pd.DataFrame, summary: dict[str, Any]) -> pd.DataFram
     )
 
     target_size = min(phishing_target, len(legitimate), MAX_PER_CLASS)
-    validated_hard_negatives = validated_all
+    selected_validated = select_validated_hard_negatives(
+        validated_all,
+        target_size,
+        TARGET_LEGITIMATE_NON_ROOT_PATH_PERCENT,
+        TARGET_LEGITIMATE_QUERY_PERCENT,
+    )
+    selected_subdomain_homepages = select_validated_subdomain_homepages(
+        validated_all,
+        selected_validated,
+        target_size,
+    )
+    selected_validated = pd.concat(
+        [selected_validated, selected_subdomain_homepages], ignore_index=True
+    )
     tranco_homepages = legitimate[legitimate["source"] == "tranco"]
     other_legitimate = legitimate[
         ~legitimate["source"].isin([*VALIDATED_HARD_NEGATIVE_SOURCES, "tranco"])
     ]
 
-    if len(validated_hard_negatives) > target_size:
-        selected_validated = validated_hard_negatives.sample(
-            n=target_size, random_state=RANDOM_STATE, replace=False
-        )
-        selected_tranco = tranco_homepages.iloc[0:0]
-        selected_other = other_legitimate.iloc[0:0]
-    else:
-        selected_validated = validated_hard_negatives
-        remaining = target_size - len(selected_validated)
-        selected_other = other_legitimate.sample(
-            n=min(len(other_legitimate), remaining),
-            random_state=RANDOM_STATE,
-            replace=False,
-        )
-        remaining -= len(selected_other)
-        selected_tranco = tranco_homepages.sample(
-            n=min(len(tranco_homepages), remaining),
-            random_state=RANDOM_STATE,
-            replace=False,
-        )
+    remaining = target_size - len(selected_validated)
+    selected_other = other_legitimate.sample(
+        n=min(len(other_legitimate), remaining),
+        random_state=RANDOM_STATE,
+        replace=False,
+    )
+    remaining -= len(selected_other)
+    selected_tranco = tranco_homepages.sample(
+        n=min(len(tranco_homepages), remaining),
+        random_state=RANDOM_STATE,
+        replace=False,
+    )
 
     selected_legitimate = pd.concat(
         [selected_validated, selected_other, selected_tranco], ignore_index=True
@@ -818,12 +856,88 @@ def balance_classes(frame: pd.DataFrame, summary: dict[str, Any]) -> pd.DataFram
         "validated_hard_negatives_selected_before_tranco_fill": int(
             len(selected_validated)
         ),
+        "validated_subdomain_homepages_selected_before_tranco_fill": int(
+            len(selected_subdomain_homepages)
+        ),
         "tranco_homepages_selected_after_hard_negatives": int(len(selected_tranco)),
         "validated_available_shape": validated_shape,
-        "legitimate_non_root_target_percent": MIN_LEGITIMATE_NON_ROOT_PATH_PERCENT,
-        "legitimate_query_target_percent": MIN_LEGITIMATE_QUERY_PERCENT,
+        "legitimate_non_root_target_percent": TARGET_LEGITIMATE_NON_ROOT_PATH_PERCENT,
+        "legitimate_query_target_percent": TARGET_LEGITIMATE_QUERY_PERCENT,
     }
     return balanced
+
+
+def select_validated_hard_negatives(
+    validated: pd.DataFrame,
+    target_size: int,
+    non_root_percent: float,
+    query_percent: float,
+) -> pd.DataFrame:
+    """Sample validated legitimate internal URLs to meet shape targets."""
+
+    if validated.empty or target_size <= 0:
+        return validated.iloc[0:0].copy()
+
+    parsed = validated["normalized_url"].map(urlsplit)
+    with_shape = validated.copy()
+    with_shape["_has_query"] = parsed.map(lambda item: bool(item.query))
+    with_shape["_non_root"] = parsed.map(lambda item: (item.path or "/") != "/")
+    with_shape["_url_length"] = with_shape["normalized_url"].str.len()
+    with_shape["_domain_rank"] = with_shape.groupby("registered_domain").cumcount()
+
+    target_query = min(
+        int(round(target_size * query_percent / 100)),
+        int(with_shape["_has_query"].sum()),
+    )
+    target_non_root = min(
+        int(round(target_size * non_root_percent / 100)),
+        int(with_shape["_non_root"].sum()),
+    )
+    target_non_root = max(target_non_root, target_query)
+
+    query_rows = (
+        with_shape[with_shape["_has_query"]]
+        .sort_values(["_domain_rank", "_url_length"], ascending=[True, False])
+        .head(target_query)
+    )
+    remaining = with_shape.drop(index=query_rows.index)
+    non_query_non_root_needed = max(target_non_root - len(query_rows), 0)
+    non_query_non_root = (
+        remaining[remaining["_non_root"]]
+        .sort_values(["_domain_rank", "_url_length"], ascending=[True, False])
+        .head(non_query_non_root_needed)
+    )
+    selected = pd.concat([query_rows, non_query_non_root], ignore_index=False)
+
+    selected = selected.drop(columns=["_has_query", "_non_root", "_url_length", "_domain_rank"])
+    return selected.sample(frac=1, random_state=RANDOM_STATE).reset_index(drop=True)
+
+
+def select_validated_subdomain_homepages(
+    validated: pd.DataFrame,
+    already_selected: pd.DataFrame,
+    target_size: int,
+) -> pd.DataFrame:
+    """Select validated subdomain homepages to replace generic homepage fill."""
+
+    if validated.empty or target_size <= 0:
+        return validated.iloc[0:0].copy()
+    parsed = validated["normalized_url"].map(urlsplit)
+    candidates = validated[
+        (validated["source"] == VALIDATED_SUBDOMAIN_HOMEPAGE_SOURCE)
+        & parsed.map(lambda item: (item.path or "/") == "/" and not item.query)
+        & ~validated["normalized_url"].isin(set(already_selected["normalized_url"]))
+    ].copy()
+    if candidates.empty:
+        return candidates
+    candidates["_domain_rank"] = candidates.groupby("registered_domain").cumcount()
+    target_count = min(len(candidates), max(50, int(round(target_size * 0.12))))
+    selected = (
+        candidates.sort_values(["_domain_rank", "hostname"], ascending=[True, True])
+        .head(target_count)
+        .drop(columns=["_domain_rank"])
+    )
+    return selected.sample(frac=1, random_state=RANDOM_STATE).reset_index(drop=True)
 
 
 def url_shape_counts(frame: pd.DataFrame) -> dict[str, int]:
@@ -1266,6 +1380,10 @@ def main() -> None:
     for path, source_name in (
         (legitimate_dir / "legitimate_paths_validated.csv", VALIDATED_PATHS_SOURCE),
         (legitimate_dir / "legitimate_internal_urls.csv", VALIDATED_INTERNAL_SOURCE),
+        (
+            legitimate_dir / "legitimate_subdomain_homepages_validated.csv",
+            VALIDATED_SUBDOMAIN_HOMEPAGE_SOURCE,
+        ),
     ):
         loaded, approved, rejected, needs_review = load_validated_hard_negatives(
             path,

@@ -54,54 +54,62 @@ Core features:
 `-- README.md
 ```
 
-## Phishing Detection Flow
+## Phishing Detection V2
 
-1. The renderer normalizes a URL from the address bar or top-level navigation.
-2. `src/renderer/app.js` calls `window.secureBrowser.checkUrlSafety(url)`.
-3. `src/preload.js` forwards the request through safe IPC.
-4. `src/main.js` validates the URL and calls `src/services/phishingDetector.js`.
-5. `phishingDetector.js` runs `ml/inference.py` with `child_process.spawn`, using an argument array and `shell: false`.
-6. `ml/inference.py` extracts URL features and tries to load:
-   - `ml/phishing_model.pkl`
-   - `ml/phishing_model.joblib`
-   - `phishing_notebook_outputs/best_phishing_detection_model.joblib`
-7. Python returns JSON:
+V2 is a URL-only trained-model pipeline kept separate from the older prototype artifacts. The final dataset is built from verified active PhishTank records, OpenPhish records, Tranco HTTPS homepages, programmatically validated legitimate path/query URLs, and validated legitimate HTTPS subdomain homepages from the legitimate collection pipeline.
 
-```json
-{
-  "prediction": "phishing",
-  "confidence": 0.94,
-  "risk_score": 94
-}
-```
+The dataset is split by registered domain into `train_v2.csv`, `validation_v2.csv`, and `test_v2.csv`; the same registered domain and normalized URL are never shared across splits. This is meant to reduce leakage and overly optimistic accuracy.
 
-8. Safe URLs load normally.
-9. Suspicious or phishing URLs show the interstitial in `src/renderer/components/warningPage.js`.
-10. The user can choose `Go Back` or `Proceed Anyway`.
+Models compared:
 
-If Python, model loading, or dependencies fail, the detector falls back to a JS heuristic instead of crashing.
+- Logistic Regression
+- Random Forest
+- Gradient Boosting
+- HistGradientBoosting
+- Support Vector Machine
+
+The selected trained model is a `RandomForestClassifier` wrapped with probability calibration and saved at `ml/models/v2/phishing_model_v2.joblib`. Random Forest was selected because it allowed the observed common legitimate browser examples, kept the validated legitimate regression gate below the false-positive target, and retained useful phishing blocking. The algorithm is the model family; the trained model is the saved, calibrated artifact fitted on this repository's V2 train/validation data.
+
+V2 uses a three-way decision policy from the saved thresholds:
+
+- `allow`: probability below warn threshold
+- `warn`: probability between warn and block thresholds
+- `block`: probability at or above block threshold
+
+Current saved thresholds:
+
+- warn: `0.806194`
+- block: `0.921687`
+
+Untouched test-split safety metrics for the selected model:
+
+- legitimate block rate: `0.6431%`
+- legitimate warning rate: `3.5370%`
+- legitimate blocks per 1,000 URLs: `6.431`
+- phishing block rate: `54.0663%`
+- phishing warning rate: `18.6747%`
+- phishing warn-or-block rate: `72.7410%`
+
+The latest retrain was driven by real-world false positives in common legitimate navigation. The fix is in data and feature engineering, not allowlists: the final dataset now contains substantially more legitimate path/query URLs and validated legitimate subdomain homepages, keyword features no longer treat `login` or `account` in a hostname as independently suspicious, and single normal subdomain depth is not treated like deep subdomain stacking. This reduces false positives, but the trade-off is lower phishing warn-or-block coverage than earlier V2 artifacts.
+
+The browser integration calls `ml/runtime/phishing_detector_v2.py` with `child_process.spawn`, an argument array, and `shell: false`. Python is resolved in this order: `PHISHING_PYTHON`, `.venv/Scripts/python.exe`, `venv/Scripts/python.exe`, `python`, then `python3`. The Python runtime is the single source of truth for warn/block thresholds.
+
+If the detector, model, or dependencies cannot load, the browser receives an unavailable/error state and allows navigation rather than automatically blocking.
 
 ## URL Features
 
-The Python and JS feature extractors are modular and currently include:
+The reusable V2 feature extractor is `ml/training/url_features_v2.py`. It uses deterministic URL-only features, including:
 
-- URL length
-- domain/path/query length
-- dot, hyphen, slash, percent, digit, and special-character counts
-- IP address in host
-- `@` symbol
-- HTTPS usage
-- `https` token inside domain
-- prefix/suffix hyphen
-- redirection `//`
-- URL shortener detection
-- suspicious keywords
-- suspicious TLD
-- subdomain count
-- URL entropy
-- query parameter count
+- URL, hostname, path, and query lengths
+- dots, subdomains, hyphens, digits, digit ratio, and special-character counts
+- path segment and query parameter counts
+- entropy
+- IP host, explicit port, punycode, HTTPS, `@`, and double-slash-in-path indicators
+- suspicious TLD and URL shortener indicators
+- suspicious keyword and brand-like term counts
+- encoded-character ratio, repeated-character patterns, and hostname/path token counts
 
-This leaves room for later HTML/content features, WHOIS/SSL intelligence, redirect-chain analysis, or hybrid ML models.
+V2 does not use live network requests, WHOIS, DNS, page content, heuristic score bonuses, forced probability floors, or allowlist overrides at runtime. Training/validation utilities may make bounded network requests only when explicitly collecting programmatically validated legitimate URL candidates.
 
 ## UI Integration
 
@@ -121,10 +129,10 @@ npm install
 Python is required for model inference. Recommended packages if using the existing trained model:
 
 ```powershell
-pip install joblib scikit-learn xgboost
+pip install -r ml\requirements.txt
 ```
 
-The browser still runs if those packages are missing, but it will use fallback heuristics.
+The browser still runs if those packages are missing, but phishing protection will report the detector as unavailable and will not automatically block pages.
 
 ## Run
 
@@ -149,7 +157,10 @@ npm run test:blocker
 Phishing detector test:
 
 ```powershell
-npm run test:phishing
+npm.cmd run test:phishing
+python -m unittest ml.tests.test_phishing_detector_v2
+python ml\training\verify_v2_artifacts.py
+python ml\training\evaluate_decision_policy_v2.py
 ```
 
 Tor service logic test:
@@ -161,15 +172,23 @@ npm run test:tor
 Direct Python inference test:
 
 ```powershell
-python ml\inference.py --url "http://secure-login-paypal.example.tk/account/verify"
+python ml\runtime\phishing_detector_v2.py "https://example.com/"
 ```
 
 Manual browser test:
 
 1. Open the browser with `npm start`.
 2. Keep `Phishing Protection` enabled in the Privacy Center.
-3. Enter a phishing-like URL such as `http://secure-login-paypal.example.tk/account/verify`.
-4. Confirm the warning page shows URL, prediction, confidence/risk score, and buttons.
+3. Enter a URL from `ml\models\v2\manual_regression_v2.csv`.
+4. Confirm allow URLs load normally, warn URLs show the warning page with Proceed, and block URLs show the existing blocking/warning page.
+
+Presentation warning demo:
+
+1. Open the browser with `npm start`.
+2. Enter `privabrowse://demo-phishing-warning`.
+3. SecureSphere opens the Suspicious Website Warning page with safe local demo values only.
+
+This route does not call the Python detector, does not run secondary verification, does not make a network request, and never loads `demo.invalid`. It is intended only for local presentation/testing of the warning UI.
 
 Tor demo:
 
@@ -220,8 +239,8 @@ Security hardening:
 
 - This is a prototype, not a production browser.
 - URL-only phishing detection can miss attacks that require page-content analysis.
-- The fallback heuristic is for demos and resilience, not a replacement for a trained model.
-- The model artifact must match `ml/feature_columns.json`.
+- V2 intentionally optimizes for lower false positives, so some phishing URLs are warned rather than blocked, and some are still allowed.
+- The model artifact must match `ml/models/v2/feature_names_v2.json`.
 - Python startup adds latency; production builds should use a long-running local service or bundled runtime.
 
 ## Future Enhancements

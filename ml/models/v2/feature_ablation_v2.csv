@@ -1,0 +1,7 @@
+experiment,removed_features,feature_count,warn_threshold,block_threshold,test_false_positive_rate,test_precision,test_recall,test_f1,test_phishing_warn_or_block_rate,test_phishing_block_rate,regression_block_rate,regression_warn_or_block_rate,train_seconds
+full_features,,79,0.792775,0.962653,0.001608,0.99661,0.442771,0.613139,0.679217,0.442771,0.01,0.04,4.045357
+without_length_features,url_length;hostname_length;path_length;query_length,75,0.703826,0.956255,0.003215,0.993266,0.444277,0.613944,0.709337,0.444277,0.0,0.02,1.337235
+without_query_shape_features,query_length;query_parameter_count;char_count_question;char_count_ampersand;char_count_equals,74,0.78206,0.97984,0.0,1.0,0.364458,0.534216,0.671687,0.364458,0.01,0.03,0.937306
+without_keyword_features,suspicious_keyword_count;keyword_login;keyword_signin;keyword_account;keyword_verify;keyword_secure;keyword_update;keyword_payment;keyword_bank;keyword_password;keyword_authentication;keyword_support;keyword_confirm;keyword_wallet;keyword_invoice;keyword_limited;keyword_suspended;keyword_alert;keyword_unlock,60,0.817349,0.962266,0.001608,0.996528,0.432229,0.602941,0.64006,0.432229,0.01,0.03,0.9091
+without_scheme_feature,is_https,78,0.790197,0.979909,0.0,1.0,0.317771,0.482286,0.652108,0.317771,0.01,0.02,0.933103
+without_encoded_character_feature,encoded_character_ratio;char_count_percent,77,0.803609,0.96647,0.0,1.0,0.418675,0.590234,0.65512,0.418675,0.01,0.03,1.891328
