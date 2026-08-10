@@ -13,6 +13,9 @@ const {
 const {
   createFingerprintProtection
 } = require('./features/fingerprinting/fingerprintProtection');
+const {
+  createFingerprintGuard
+} = require('./features/fingerprinting/guard/fingerprintGuard');
 const { createPhishingService } = require('./features/phishing/phishingService')
 const { isInternalUrl, isSafeHttpUrl, normalizeAddressInput } = require('./utils/urlUtils');
 
@@ -21,7 +24,10 @@ let settingsStore;
 let filterEngine;
 let torService;
 let fingerprintProtection;
+let fingerprintGuard;
 let phishingService;
+const USE_FINGERPRINT_GUARD_V2 =
+  process.env.SECURESPHERE_FINGERPRINT_V2 === '1';
 const configuredSessions = new Set();
 const ALLOWED_SETTING_KEYS = new Set([
   'trackerBlocking',
@@ -91,8 +97,9 @@ function getPublicState() {
     settings: settingsStore.getAll(),
     tracker: filterEngine.getStats(),
     tor: torService.getStatus(),
-    fingerprinting: fingerprintProtection.getStatus(),
-    phishing: phishingService.getStatus()
+    fingerprinting: USE_FINGERPRINT_GUARD_V2
+  ? fingerprintGuard.getStatus()
+  : fingerprintProtection.getStatus(),    phishing: phishingService.getStatus()
   };
 }
 
@@ -121,10 +128,16 @@ function configureHeaders(targetSession) {
       'Sec-GPC': '1'
     };
 
-    if (settingsStore.get('fingerprintProtection')) {
-      requestHeaders['User-Agent'] = fingerprintProtection.getGenericUserAgent();
-      requestHeaders['Accept-Language'] = 'en-US,en;q=0.9';
-    }
+    if (
+  settingsStore.get('fingerprintProtection') &&
+  !USE_FINGERPRINT_GUARD_V2
+) {
+  requestHeaders['User-Agent'] =
+    fingerprintProtection.getGenericUserAgent();
+
+  requestHeaders['Accept-Language'] =
+    'en-US,en;q=0.9';
+}
 
     delete requestHeaders.Referer;
     delete requestHeaders.referer;
@@ -229,15 +242,31 @@ function registerWebContentsHardening() {
     configureBrowserSession(contents.session);
 
     contents.on('will-attach-webview', (attachEvent, webPreferences, params) => {
-      const expectedPreload = path.join(__dirname, 'browserPreload.js');
+      const legacyPreload = path.join(
+  __dirname,
+  'browserPreload.js'
+);
 
-      webPreferences.nodeIntegration = false;
-      webPreferences.contextIsolation = true;
-      webPreferences.sandbox = true;
-      webPreferences.webSecurity = true;
-      webPreferences.allowRunningInsecureContent = false;
-      webPreferences.spellcheck = false;
-      webPreferences.preload = expectedPreload;
+const fingerprintGuardV2Preload = path.join(
+  __dirname,
+  'browserPreloadV2.js'
+);
+
+webPreferences.nodeIntegration = false;
+webPreferences.contextIsolation = true;
+webPreferences.sandbox = true;
+webPreferences.webSecurity = true;
+webPreferences.allowRunningInsecureContent = false;
+webPreferences.spellcheck = false;
+
+if (USE_FINGERPRINT_GUARD_V2) {
+  webPreferences.preload = fingerprintGuardV2Preload;
+
+  webPreferences.additionalArguments =
+    fingerprintGuard.getPreloadArguments();
+} else {
+  webPreferences.preload = legacyPreload;
+}
 
       params.allowpopups = 'false';
 
@@ -294,8 +323,16 @@ function registerIpc() {
     }
 
     if (key === 'fingerprintProtection') {
-      fingerprintProtection.setEnabled(Boolean(value));
-    }
+  const enabled = Boolean(value);
+
+  if (USE_FINGERPRINT_GUARD_V2) {
+    fingerprintGuard.setEnabled(enabled);
+    fingerprintProtection.setEnabled(false);
+  } else {
+    fingerprintProtection.setEnabled(enabled);
+    fingerprintGuard.setEnabled(false);
+  }
+}
 
     if (key === 'phishingProtection') {
       phishingService.setEnabled(Boolean(value));
@@ -391,10 +428,19 @@ function registerIpc() {
     return getPublicState();
   });
 
-  ipcMain.handle('privacy:get-fingerprint-config', () => ({
+  ipcMain.handle('privacy:get-fingerprint-config', () => {
+  if (USE_FINGERPRINT_GUARD_V2) {
+    return {
+      enabled: false,
+      genericUserAgent: null
+    };
+  }
+
+  return {
     enabled: settingsStore.get('fingerprintProtection'),
     genericUserAgent: fingerprintProtection.getGenericUserAgent()
-  }));
+  };
+});
 
   ipcMain.handle('browser:open-external', async (event, url) => {
     if (!isSafeHttpUrl(url)) {
@@ -481,6 +527,7 @@ app.whenReady().then(async () => {
   });
   torService = createTorService(getBrowserSession(), settingsStore);
   fingerprintProtection = createFingerprintProtection(settingsStore);
+  fingerprintGuard = createFingerprintGuard();
   phishingService = createPhishingService({
     projectRoot: path.resolve(__dirname, '..'),
     enabled: settingsStore.get('phishingProtection')
@@ -494,6 +541,10 @@ app.whenReady().then(async () => {
   await torService.apply(settingsStore.get('torMode'));
   configureBrowserSession(getBrowserSession());
   fingerprintProtection.setEnabled(settingsStore.get('fingerprintProtection'));
+  fingerprintGuard.setEnabled(
+  USE_FINGERPRINT_GUARD_V2 &&
+  settingsStore.get('fingerprintProtection')
+);
 
   createWindow();
 
