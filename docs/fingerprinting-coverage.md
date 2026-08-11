@@ -31,9 +31,9 @@ This matrix is based on the current BrowserLeaks category set inspected on Augus
 | OfflineAudioContext fingerprints | LIMITED | Analyser readout is protected; full engine rendering differences remain possible. |
 | Canvas | RANDOMIZED | `toDataURL`, `toBlob`, and `getImageData` perturb copied/readback data with actual export-hash tests for session/origin behavior in top frames and iframes. |
 | OffscreenCanvas | LIMITED | `convertToBlob` preserved; deeper offscreen readback coverage depends on Chromium support. |
-| WebGL 1 | NORMALIZED/RANDOMIZED | Vendor/renderer/limits normalized; `readPixels` readback sparsely perturbed. |
-| WebGL 2 | NORMALIZED/RANDOMIZED | Same as WebGL 1. |
-| WebGL extensions / precision / capabilities | LIMITED | Key limits are normalized; complete capability spoofing is risky for compatibility. |
+| WebGL 1 | NORMALIZED/RANDOMIZED | Vendor/renderer, report strings, limits, ranges, extensions, shader precision, and context attributes normalized; `readPixels` readback sparsely perturbed. |
+| WebGL 2 | NORMALIZED/RANDOMIZED | Same policy applied to `WebGL2RenderingContext` where Chromium exposes it. |
+| WebGL extensions / precision / capabilities | NORMALIZED | Conservative extension allowlist; rare high-entropy extensions removed; `getSupportedExtensions()` and `getExtension()` agree. |
 | WebGPU | LIMITED | `requestAdapter()` is limited to no adapter; safe adapter-object spoofing is engine-level. |
 | Fonts / local font checks | LIMITED | `document.fonts.check` reduced to common families; canvas text metrics slightly stabilized. |
 | Font measurement techniques | LIMITED | Canvas measurement and ClientRects reduced; native layout still exposes some differences. |

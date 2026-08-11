@@ -61,9 +61,85 @@ function validateFingerprintProfile(profile) {
     issues.push('UTC timezone profile must use a zero offset.');
   }
 
+  if (profile.webgl) {
+    const webglIssues = validateWebGlProfile(profile.webgl);
+    issues.push(...webglIssues);
+  }
+
+  return issues;
+}
+
+function validateWebGlProfile(webgl) {
+  const issues = [];
+  const extensionSet = new Set(webgl.extensions || []);
+  const webgl2ExtensionSet = new Set(webgl.webgl2Extensions || []);
+  const numericLimits = webgl.numericLimits || {};
+  const shaderPrecision = webgl.shaderPrecision || {};
+
+  if (!String(webgl.vendor || '').includes('Intel')) {
+    issues.push('WebGL vendor must match the Intel SecureSphere profile.');
+  }
+
+  if (!String(webgl.renderer || '').includes('ANGLE (Intel')) {
+    issues.push('WebGL renderer must match the Windows ANGLE Intel profile.');
+  }
+
+  if (extensionSet.size !== (webgl.extensions || []).length) {
+    issues.push('WebGL extension policy must not contain duplicates.');
+  }
+
+  if (webgl2ExtensionSet.size !== (webgl.webgl2Extensions || []).length) {
+    issues.push('WebGL2 extension policy must not contain duplicates.');
+  }
+
+  for (const rareExtension of [
+    'EXT_clip_control',
+    'WEBGL_debug_shaders',
+    'WEBGL_multi_draw',
+    'WEBGL_polygon_mode',
+    'WEBGL_provoking_vertex',
+    'WEBGL_stencil_texturing',
+    'EXT_disjoint_timer_query_webgl2'
+  ]) {
+    if (extensionSet.has(rareExtension) || webgl2ExtensionSet.has(rareExtension)) {
+      issues.push(`High-entropy WebGL extension should not be exposed: ${rareExtension}.`);
+    }
+  }
+
+  if (!extensionSet.has('WEBGL_debug_renderer_info')) {
+    issues.push('WEBGL_debug_renderer_info must remain available for normalized values.');
+  }
+
+  if (
+    numericLimits.MAX_COLOR_ATTACHMENTS &&
+    numericLimits.MAX_DRAW_BUFFERS &&
+    numericLimits.MAX_COLOR_ATTACHMENTS !== numericLimits.MAX_DRAW_BUFFERS
+  ) {
+    issues.push('MAX_COLOR_ATTACHMENTS and MAX_DRAW_BUFFERS should stay coherent.');
+  }
+
+  if (
+    numericLimits.MAX_TEXTURE_SIZE &&
+    numericLimits.MAX_RENDERBUFFER_SIZE &&
+    numericLimits.MAX_RENDERBUFFER_SIZE > numericLimits.MAX_TEXTURE_SIZE
+  ) {
+    issues.push('MAX_RENDERBUFFER_SIZE must not exceed MAX_TEXTURE_SIZE.');
+  }
+
+  for (const [name, precision] of Object.entries(shaderPrecision)) {
+    if (precision.rangeMax < precision.rangeMin) {
+      issues.push(`${name} shader precision has an impossible range.`);
+    }
+
+    if (precision.precision < 0) {
+      issues.push(`${name} shader precision cannot be negative.`);
+    }
+  }
+
   return issues;
 }
 
 module.exports = {
-  validateFingerprintProfile
+  validateFingerprintProfile,
+  validateWebGlProfile
 };

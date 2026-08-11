@@ -19,6 +19,11 @@ const {
 const {
   createFingerprintGuard
 } = require('../src/features/fingerprinting/guard/fingerprintGuard');
+const {
+  DEFAULT_WEBGL_PROFILE,
+  createMockNativeProfile,
+  normalizeMockWebGlProfile
+} = require('../src/features/fingerprinting/guard/webglProfile');
 
 function decodeProfileArgument(argument) {
   assert.ok(argument.startsWith(PROFILE_ARGUMENT_PREFIX));
@@ -118,12 +123,78 @@ function testPreloadSemantics() {
   assert.match(preload, /original\.toString\(\)/);
 }
 
+function testWebGlMockNormalization() {
+  const nativeA = createMockNativeProfile({
+    extensions: [
+      ...DEFAULT_WEBGL_PROFILE.extensions,
+      'EXT_clip_control',
+      'WEBGL_debug_shaders',
+      'WEBGL_multi_draw'
+    ],
+    webgl2Extensions: [
+      ...DEFAULT_WEBGL_PROFILE.webgl2Extensions,
+      'EXT_disjoint_timer_query_webgl2'
+    ],
+    parameters: {
+      VENDOR: 'Google Inc.',
+      RENDERER: 'ANGLE (NVIDIA, NVIDIA GeForce RTX, D3D11)',
+      UNMASKED_VENDOR_WEBGL: 'Google Inc. (NVIDIA)',
+      UNMASKED_RENDERER_WEBGL: 'ANGLE (NVIDIA, NVIDIA GeForce RTX, D3D11)',
+      MAX_TEXTURE_SIZE: 32768,
+      MAX_CUBE_MAP_TEXTURE_SIZE: 32768,
+      MAX_RENDERBUFFER_SIZE: 32768,
+      MAX_VERTEX_ATTRIBS: 32,
+      MAX_VIEWPORT_DIMS: [32768, 32768]
+    },
+    shaderPrecision: {
+      HIGH_FLOAT: { rangeMin: 127, rangeMax: 127, precision: 23 },
+      HIGH_INT: { rangeMin: 31, rangeMax: 31, precision: 0 }
+    }
+  });
+  const nativeB = createMockNativeProfile({
+    extensions: DEFAULT_WEBGL_PROFILE.extensions,
+    webgl2Extensions: DEFAULT_WEBGL_PROFILE.webgl2Extensions,
+    parameters: {
+      VENDOR: 'Google Inc.',
+      RENDERER: 'ANGLE (Intel, Intel(R) Iris Xe, D3D11)',
+      UNMASKED_VENDOR_WEBGL: 'Google Inc. (Intel)',
+      UNMASKED_RENDERER_WEBGL: 'ANGLE (Intel, Intel(R) Iris Xe, D3D11)',
+      MAX_TEXTURE_SIZE: 16384,
+      MAX_CUBE_MAP_TEXTURE_SIZE: 16384,
+      MAX_RENDERBUFFER_SIZE: 16384,
+      MAX_VERTEX_ATTRIBS: 16,
+      MAX_VIEWPORT_DIMS: [16384, 16384]
+    },
+    shaderPrecision: {
+      HIGH_FLOAT: { rangeMin: 127, rangeMax: 127, precision: 23 },
+      HIGH_INT: { rangeMin: 31, rangeMax: 31, precision: 0 }
+    }
+  });
+
+  assert.notDeepEqual(nativeA.parameters, nativeB.parameters);
+
+  const protectedA = normalizeMockWebGlProfile(nativeA, DEFAULT_WEBGL_PROFILE);
+  const protectedB = normalizeMockWebGlProfile(nativeB, DEFAULT_WEBGL_PROFILE);
+
+  assert.deepEqual(protectedA, protectedB);
+  assert.equal(
+    protectedA.parameters.UNMASKED_RENDERER_WEBGL,
+    DEFAULT_WEBGL_PROFILE.renderer
+  );
+  assert.equal(protectedA.parameters.MAX_TEXTURE_SIZE, 8192);
+  assert.deepEqual(protectedA.parameters.MAX_VIEWPORT_DIMS, [8192, 8192]);
+  assert.ok(!protectedA.extensions.includes('WEBGL_debug_shaders'));
+  assert.ok(!protectedA.extensions.includes('EXT_clip_control'));
+  assert.ok(!protectedA.webgl2Extensions.includes('EXT_disjoint_timer_query_webgl2'));
+}
+
 function run() {
   testProfileConsistency();
   testSeedDerivation();
   testRuntimeConfig();
   testGuardEnableDisable();
   testPreloadSemantics();
+  testWebGlMockNormalization();
 
   console.log('Fingerprint Guard V2 tests passed.');
 }

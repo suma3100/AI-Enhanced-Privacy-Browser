@@ -42,6 +42,12 @@ Further Canvas validation showed the more important root cause: the original V2 
 
 The generated frame preload embeds the current in-memory V2 profile in the preload isolated world and is removed on app shutdown. It is retained as an Electron session preload layer where supported, while the CDP document-start Canvas guard handles the BrowserLeaks timing failure. Neither path exposes the raw session secret as a website JavaScript API.
 
+BrowserLeaks WebGL validation confirmed that rendering readback was already randomized correctly: the WebGL image hash stays stable across refresh and changes with a new SecureSphere session. The WebGL report hash is intentionally allowed to remain stable because capability data is normalized to one coherent SecureSphere WebGL profile rather than randomly changing between impossible GPU configurations.
+
+WebGL capability normalization now lives in the central fingerprint profile. It standardizes the unmasked Intel/ANGLE renderer, reported WebKit strings, selected numeric limits, range limits, shader precision values, context attributes, and extension policy. Rare or high-entropy extensions such as `EXT_clip_control`, `WEBGL_debug_shaders`, `WEBGL_multi_draw`, `WEBGL_polygon_mode`, `WEBGL_provoking_vertex`, `WEBGL_stencil_texturing`, and `EXT_disjoint_timer_query_webgl2` are not exposed by the protected profile. `WEBGL_debug_renderer_info` remains available, but reads return normalized SecureSphere values.
+
+WebGL protection is also installed through the document-start CDP script so pages cannot capture native `WebGLRenderingContext.prototype.getParameter` or WebGL2 equivalents before SecureSphere patches them.
+
 ## Identity Model
 
 V2 builds one coherent Windows Chromium profile:
@@ -50,7 +56,7 @@ V2 builds one coherent Windows Chromium profile:
 - `navigator.platform`, `navigator.userAgent`, `navigator.userAgentData`, and HTTP Client Hint headers agree.
 - `Accept-Language` agrees with `navigator.languages`.
 - hardware and memory values use common Chromium buckets.
-- WebGL identity is a Windows/ANGLE/Intel profile.
+- WebGL identity and capability reporting use a Windows/ANGLE/Intel profile.
 
 ## Randomization Model
 

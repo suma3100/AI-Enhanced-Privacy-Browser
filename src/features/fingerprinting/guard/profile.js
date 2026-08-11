@@ -1,4 +1,8 @@
 const { createSessionSecret } = require('./seedManager');
+const {
+  DEFAULT_WEBGL_PROFILE,
+  cloneWebGlProfile
+} = require('./webglProfile');
 
 const DEFAULT_PROFILE = Object.freeze({
   osName: 'Windows',
@@ -29,17 +33,10 @@ const DEFAULT_PROFILE = Object.freeze({
     name: 'UTC',
     offsetMinutes: 0
   }),
-  webglVendor: 'Google Inc. (Intel)',
-  webglRenderer:
-    'ANGLE (Intel, Intel(R) UHD Graphics, D3D11)',
-  webglLimits: Object.freeze({
-    MAX_TEXTURE_SIZE: 16384,
-    MAX_CUBE_MAP_TEXTURE_SIZE: 16384,
-    MAX_RENDERBUFFER_SIZE: 16384,
-    MAX_VERTEX_TEXTURE_IMAGE_UNITS: 16,
-    MAX_TEXTURE_IMAGE_UNITS: 16,
-    MAX_COMBINED_TEXTURE_IMAGE_UNITS: 32
-  }),
+  webgl: DEFAULT_WEBGL_PROFILE,
+  webglVendor: DEFAULT_WEBGL_PROFILE.vendor,
+  webglRenderer: DEFAULT_WEBGL_PROFILE.renderer,
+  webglLimits: DEFAULT_WEBGL_PROFILE.numericLimits,
   webgpu: Object.freeze({
     mode: 'limited'
   }),
@@ -105,6 +102,7 @@ function createFingerprintProfile() {
     timezone: { ...DEFAULT_PROFILE.timezone },
     permissions: { ...DEFAULT_PROFILE.permissions },
     webgpu: { ...DEFAULT_PROFILE.webgpu },
+    webgl: cloneWebGlProfile(DEFAULT_PROFILE.webgl),
     webglLimits: { ...DEFAULT_PROFILE.webglLimits },
     chromiumMajor,
     userAgent,

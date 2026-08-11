@@ -11,6 +11,7 @@ npm.cmd run lint:syntax
 npm.cmd run test:fingerprint
 npm.cmd run test:fingerprint:electron
 npm.cmd run test:fingerprint:browserleaks
+npm.cmd run test:fingerprint:webgl
 npm.cmd run test:phishing
 npm.cmd run test:blocker
 ```
@@ -23,6 +24,7 @@ Current local results:
 | `npm.cmd run test:fingerprint` | PASS |
 | `npm.cmd run test:fingerprint:electron` | PASS |
 | `npm.cmd run test:fingerprint:browserleaks` | PASS |
+| `npm.cmd run test:fingerprint:webgl` | PASS |
 | `npm.cmd run test:phishing` | PASS |
 | `npm.cmd run test:blocker` | PASS |
 
@@ -57,7 +59,18 @@ Observed Electron V2 values after the BrowserLeaks follow-up fixes:
 - `navigator.getBattery()` rejects with `NotAllowedError`.
 - `speechSynthesis.getVoices()` returns `SecureSphere English US` and `SecureSphere English`, both non-local English voices.
 
-In the hidden Electron smoke window, WebGL 2 was unavailable. The V2 preload still installs the same guard for `WebGL2RenderingContext` when Chromium exposes it, matching earlier manual V2 WebGL 2 results.
+The real BrowserLeaks WebGL harness confirmed WebGL and WebGL2 are both available under the guarded Electron environment. The displayed BrowserLeaks WebGL report hash stayed stable across refresh and across a new SecureSphere session because it represents the standardized SecureSphere capability profile. The WebGL image hash stayed stable across refresh and changed across a new SecureSphere session.
+
+Observed BrowserLeaks WebGL values from the latest passing run:
+
+- Initial Report Hash: `490fe6b5127e401b5e30f238056dea60`
+- Refresh Report Hash: `490fe6b5127e401b5e30f238056dea60`
+- New-session Report Hash: `490fe6b5127e401b5e30f238056dea60`
+- Initial Image Hash: `46c9b6641432fafb638f93415f0bfacd`
+- Refresh Image Hash: `46c9b6641432fafb638f93415f0bfacd`
+- New-session Image Hash: `88d16c2d6504217bee1298f98ec38a9b`
+
+Development-only native probing found native high-entropy values including the detailed renderer `ANGLE (Intel, Intel(R) UHD Graphics (0x00004626) Direct3D11 vs_5_0 ps_5_0, D3D11)`, native viewport/texture/uniform limits, anisotropy `16`, and rare extension exposure. Protected WebGL/WebGL2 normalized those values to the SecureSphere profile and removed rare extensions while preserving shader compilation, buffer drawing, texture creation, and framebuffer completeness.
 
 ## Internal Manual Self-Test
 
@@ -101,6 +114,8 @@ Recommended external checks:
 External BrowserLeaks validation on `https://browserleaks.com/javascript` found timezone, Battery, and SpeechSynthesis voice leaks after the initial V2 pass. Those specific failures are now covered by the Electron smoke test before further BrowserLeaks validation.
 
 External BrowserLeaks Canvas validation on `https://browserleaks.com/canvas` is covered by `npm.cmd run test:fingerprint:browserleaks`. The harness loads the real page in Electron with SecureSphere V2, extracts the displayed Canvas signature, verifies same-session refresh stability, and verifies that a new SecureSphere V2 session produces a different signature.
+
+External BrowserLeaks WebGL validation on `https://browserleaks.com/webgl` is covered by `npm.cmd run test:fingerprint:webgl`. The harness loads the real page in Electron with SecureSphere V2, extracts BrowserLeaks report and image hashes, verifies report normalization, verifies same-session image stability, verifies cross-session image randomization, compares development-only native values against protected values, and checks basic WebGL/WebGL2 rendering compatibility.
 
 ## Known Limitations
 

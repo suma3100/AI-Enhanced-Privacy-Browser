@@ -172,7 +172,8 @@ npm run test:tor
 Fingerprint Guard V2 tests:
 
 ```powershell
-npm run test:fingerprint
+npm.cmd run test:fingerprint
+npm.cmd run test:fingerprint:webgl
 ```
 
 Direct Python inference test:
@@ -249,7 +250,7 @@ Protected and reduced surfaces:
 
 - Navigator identity, `navigator.userAgentData`, Client Hints, language, platform, CPU, memory, DNT, and GPC.
 - Canvas export/readback through deterministic sparse perturbation on copied data, verified against actual exported bytes across reload, origin, session changes, and iframe realms.
-- WebGL 1 and WebGL 2 vendor/renderer normalization, selected capability normalization, and `readPixels` readback perturbation.
+- WebGL 1 and WebGL 2 vendor/renderer normalization, coherent capability/extension/shader precision normalization, and `readPixels` readback perturbation.
 - WebGPU adapter access is limited because full adapter spoofing is engine-level.
 - Audio Analyzer readout arrays receive stable sparse noise; `AudioBuffer.getChannelData()` remains native and writable.
 - Fonts, font checks, canvas text measurement, ClientRects, display metadata, timezone/Intl/Date strings, media-device labels, permissions, geolocation, Battery, Network Information, speech voices, Gamepads, WebBluetooth, WebUSB, Serial, and HID are blocked, normalized, reduced, or permission controlled where safely configurable.

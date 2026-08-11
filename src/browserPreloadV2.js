@@ -609,42 +609,282 @@ function installFingerprintGuard(profile) {
 
       function installWebGlGuard() {
         const constants = {
+          VENDOR: 0x1F00,
+          RENDERER: 0x1F01,
+          VERSION: 0x1F02,
+          SHADING_LANGUAGE_VERSION: 0x8B8C,
+          ALIASED_LINE_WIDTH_RANGE: 0x846E,
+          ALIASED_POINT_SIZE_RANGE: 0x846D,
+          MAX_VIEWPORT_DIMS: 0x0D3A,
           UNMASKED_VENDOR_WEBGL: 0x9245,
           UNMASKED_RENDERER_WEBGL: 0x9246,
           MAX_TEXTURE_SIZE: 0x0D33,
           MAX_CUBE_MAP_TEXTURE_SIZE: 0x851C,
           MAX_RENDERBUFFER_SIZE: 0x84E8,
+          MAX_VERTEX_ATTRIBS: 0x8869,
+          MAX_VERTEX_UNIFORM_VECTORS: 0x8DFB,
+          MAX_VARYING_VECTORS: 0x8DFC,
           MAX_VERTEX_TEXTURE_IMAGE_UNITS: 0x8B4C,
           MAX_TEXTURE_IMAGE_UNITS: 0x8872,
-          MAX_COMBINED_TEXTURE_IMAGE_UNITS: 0x8B4D
+          MAX_COMBINED_TEXTURE_IMAGE_UNITS: 0x8B4D,
+          MAX_FRAGMENT_UNIFORM_VECTORS: 0x8DFD,
+          MAX_SAMPLES: 0x8D57,
+          MAX_DRAW_BUFFERS: 0x8824,
+          MAX_COLOR_ATTACHMENTS: 0x8CDF,
+          MAX_3D_TEXTURE_SIZE: 0x8073,
+          MAX_ARRAY_TEXTURE_LAYERS: 0x88FF,
+          MAX_TEXTURE_LOD_BIAS: 0x84FD,
+          MAX_ELEMENTS_INDICES: 0x80E9,
+          MAX_ELEMENTS_VERTICES: 0x80E8,
+          MAX_TRANSFORM_FEEDBACK_SEPARATE_ATTRIBS: 0x8C8B,
+          MAX_TRANSFORM_FEEDBACK_SEPARATE_COMPONENTS: 0x8C80,
+          MAX_TRANSFORM_FEEDBACK_INTERLEAVED_COMPONENTS: 0x8C8A,
+          MAX_UNIFORM_BUFFER_BINDINGS: 0x8A2F,
+          MAX_UNIFORM_BLOCK_SIZE: 0x8A30,
+          MAX_VERTEX_UNIFORM_BLOCKS: 0x8A2B,
+          MAX_FRAGMENT_UNIFORM_BLOCKS: 0x8A2D,
+          MAX_COMBINED_UNIFORM_BLOCKS: 0x8A2E,
+          MAX_VERTEX_OUTPUT_COMPONENTS: 0x9122,
+          MAX_FRAGMENT_INPUT_COMPONENTS: 0x9125,
+          MAX_SERVER_WAIT_TIMEOUT: 0x9111,
+          MAX_TEXTURE_MAX_ANISOTROPY_EXT: 0x84FF,
+          VERTEX_SHADER: 0x8B31,
+          FRAGMENT_SHADER: 0x8B30,
+          LOW_FLOAT: 0x8DF0,
+          MEDIUM_FLOAT: 0x8DF1,
+          HIGH_FLOAT: 0x8DF2,
+          LOW_INT: 0x8DF3,
+          MEDIUM_INT: 0x8DF4,
+          HIGH_INT: 0x8DF5
         };
         const readPixelsSeed = surfaceSeed('webgl-readpixels');
+        const webglProfile = guardProfile.webgl || {
+          vendor: guardProfile.webglVendor,
+          renderer: guardProfile.webglRenderer,
+          numericLimits: guardProfile.webglLimits || {},
+          rangeLimits: {},
+          extensions: [],
+          webgl2Extensions: [],
+          shaderPrecision: {},
+          contextAttributes: {}
+        };
+        const numericConstantNames = [
+          'MAX_TEXTURE_SIZE',
+          'MAX_CUBE_MAP_TEXTURE_SIZE',
+          'MAX_RENDERBUFFER_SIZE',
+          'MAX_VERTEX_ATTRIBS',
+          'MAX_VERTEX_UNIFORM_VECTORS',
+          'MAX_VARYING_VECTORS',
+          'MAX_VERTEX_TEXTURE_IMAGE_UNITS',
+          'MAX_TEXTURE_IMAGE_UNITS',
+          'MAX_COMBINED_TEXTURE_IMAGE_UNITS',
+          'MAX_FRAGMENT_UNIFORM_VECTORS',
+          'MAX_SAMPLES',
+          'MAX_DRAW_BUFFERS',
+          'MAX_COLOR_ATTACHMENTS',
+          'MAX_3D_TEXTURE_SIZE',
+          'MAX_ARRAY_TEXTURE_LAYERS',
+          'MAX_TEXTURE_LOD_BIAS',
+          'MAX_ELEMENTS_INDICES',
+          'MAX_ELEMENTS_VERTICES',
+          'MAX_TRANSFORM_FEEDBACK_SEPARATE_ATTRIBS',
+          'MAX_TRANSFORM_FEEDBACK_SEPARATE_COMPONENTS',
+          'MAX_TRANSFORM_FEEDBACK_INTERLEAVED_COMPONENTS',
+          'MAX_UNIFORM_BUFFER_BINDINGS',
+          'MAX_UNIFORM_BLOCK_SIZE',
+          'MAX_VERTEX_UNIFORM_BLOCKS',
+          'MAX_FRAGMENT_UNIFORM_BLOCKS',
+          'MAX_COMBINED_UNIFORM_BLOCKS',
+          'MAX_VERTEX_OUTPUT_COMPONENTS',
+          'MAX_FRAGMENT_INPUT_COMPONENTS',
+          'MAX_SERVER_WAIT_TIMEOUT',
+          'MAX_TEXTURE_MAX_ANISOTROPY_EXT'
+        ];
+        const rangeConstantNames = [
+          'ALIASED_LINE_WIDTH_RANGE',
+          'ALIASED_POINT_SIZE_RANGE',
+          'MAX_VIEWPORT_DIMS'
+        ];
+        const precisionNames = {
+          [constants.LOW_FLOAT]: 'LOW_FLOAT',
+          [constants.MEDIUM_FLOAT]: 'MEDIUM_FLOAT',
+          [constants.HIGH_FLOAT]: 'HIGH_FLOAT',
+          [constants.LOW_INT]: 'LOW_INT',
+          [constants.MEDIUM_INT]: 'MEDIUM_INT',
+          [constants.HIGH_INT]: 'HIGH_INT'
+        };
 
-        function protectContext(WebGlClass) {
+        function cloneArrayLike(value) {
+          return Array.isArray(value)
+            ? [...value]
+            : Array.from(value || []);
+        }
+
+        function normalizeNumber(nativeValue, profileValue) {
+          return typeof nativeValue === 'number' && Number.isFinite(nativeValue)
+            ? Math.min(nativeValue, profileValue)
+            : profileValue;
+        }
+
+        function normalizeRange(nativeValue, profileValue) {
+          if (!profileValue) {
+            return nativeValue;
+          }
+
+          const values = cloneArrayLike(nativeValue);
+
+          if (values.length < 2) {
+            return [...profileValue];
+          }
+
+          return [
+            profileValue[0],
+            Math.min(Number(values[1]) || profileValue[1], profileValue[1])
+          ];
+        }
+
+        function normalizeExtensions(nativeExtensions, contextType) {
+          const nativeSet = new Set(nativeExtensions || []);
+          const policy = contextType === 'webgl2'
+            ? webglProfile.webgl2Extensions || []
+            : webglProfile.extensions || [];
+
+          return policy.filter((extension) => nativeSet.has(extension));
+        }
+
+        function normalizeParameter(parameter, nativeValue, contextType) {
+          if (parameter === constants.VENDOR) {
+            return webglProfile.reportedVendor || 'WebKit';
+          }
+
+          if (parameter === constants.RENDERER) {
+            return webglProfile.reportedRenderer || 'WebKit WebGL';
+          }
+
+          if (parameter === constants.VERSION) {
+            return contextType === 'webgl2'
+              ? webglProfile.version2 || nativeValue
+              : webglProfile.version || nativeValue;
+          }
+
+          if (parameter === constants.SHADING_LANGUAGE_VERSION) {
+            return contextType === 'webgl2'
+              ? webglProfile.shadingLanguageVersion2 || nativeValue
+              : webglProfile.shadingLanguageVersion || nativeValue;
+          }
+
+          if (parameter === constants.UNMASKED_VENDOR_WEBGL) {
+            return webglProfile.vendor || guardProfile.webglVendor;
+          }
+
+          if (parameter === constants.UNMASKED_RENDERER_WEBGL) {
+            return webglProfile.renderer || guardProfile.webglRenderer;
+          }
+
+          for (const name of numericConstantNames) {
+            if (
+              parameter === constants[name] &&
+              Object.prototype.hasOwnProperty.call(webglProfile.numericLimits || {}, name)
+            ) {
+              return normalizeNumber(nativeValue, webglProfile.numericLimits[name]);
+            }
+          }
+
+          for (const name of rangeConstantNames) {
+            if (
+              parameter === constants[name] &&
+              Object.prototype.hasOwnProperty.call(webglProfile.rangeLimits || {}, name)
+            ) {
+              return normalizeRange(nativeValue, webglProfile.rangeLimits[name]);
+            }
+          }
+
+          return nativeValue;
+        }
+
+        function normalizePrecision(nativePrecision, precisionType) {
+          const precisionName = precisionNames[precisionType];
+          const target = precisionName
+            ? webglProfile.shaderPrecision?.[precisionName]
+            : null;
+
+          if (!target || !nativePrecision) {
+            return nativePrecision;
+          }
+
+          return {
+            rangeMin: Math.min(
+              Number(nativePrecision.rangeMin) || target.rangeMin,
+              target.rangeMin
+            ),
+            rangeMax: Math.min(
+              Number(nativePrecision.rangeMax) || target.rangeMax,
+              target.rangeMax
+            ),
+            precision: Math.min(
+              Number(nativePrecision.precision) || target.precision,
+              target.precision
+            )
+          };
+        }
+
+        function normalizeContextAttributes(nativeAttributes) {
+          if (!nativeAttributes || typeof nativeAttributes !== 'object') {
+            return nativeAttributes;
+          }
+
+          return {
+            ...nativeAttributes,
+            ...webglProfile.contextAttributes
+          };
+        }
+
+        function protectContext(WebGlClass, contextType) {
           if (!WebGlClass) {
             return;
           }
 
           wrapMethod(WebGlClass.prototype, 'getParameter', (original) =>
             function protectedGetParameter(parameter) {
-              if (parameter === constants.UNMASKED_VENDOR_WEBGL) {
-                return guardProfile.webglVendor;
+              const nativeValue = original.call(this, parameter);
+              return normalizeParameter(parameter, nativeValue, contextType);
+            }
+          );
+
+          wrapMethod(WebGlClass.prototype, 'getSupportedExtensions', (original) =>
+            function protectedGetSupportedExtensions(...args) {
+              return normalizeExtensions(original.apply(this, args), contextType);
+            }
+          );
+
+          wrapMethod(WebGlClass.prototype, 'getExtension', (original) =>
+            function protectedGetExtension(name) {
+              const extensionName = String(name || '');
+              const supported = normalizeExtensions(
+                this.getSupportedExtensions ? this.getSupportedExtensions() : [],
+                contextType
+              );
+
+              if (!supported.includes(extensionName)) {
+                return null;
               }
 
-              if (parameter === constants.UNMASKED_RENDERER_WEBGL) {
-                return guardProfile.webglRenderer;
-              }
+              return original.call(this, extensionName);
+            }
+          );
 
-              for (const [name, constant] of Object.entries(constants)) {
-                if (
-                  parameter === constant &&
-                  Object.prototype.hasOwnProperty.call(guardProfile.webglLimits, name)
-                ) {
-                  return guardProfile.webglLimits[name];
-                }
-              }
+          wrapMethod(WebGlClass.prototype, 'getShaderPrecisionFormat', (original) =>
+            function protectedGetShaderPrecisionFormat(shaderType, precisionType) {
+              return normalizePrecision(
+                original.call(this, shaderType, precisionType),
+                precisionType
+              );
+            }
+          );
 
-              return original.call(this, parameter);
+          wrapMethod(WebGlClass.prototype, 'getContextAttributes', (original) =>
+            function protectedGetContextAttributes(...args) {
+              return normalizeContextAttributes(original.apply(this, args));
             }
           );
 
@@ -680,8 +920,8 @@ function installFingerprintGuard(profile) {
           );
         }
 
-        protectContext(window.WebGLRenderingContext);
-        protectContext(window.WebGL2RenderingContext);
+        protectContext(window.WebGLRenderingContext, 'webgl');
+        protectContext(window.WebGL2RenderingContext, 'webgl2');
       }
 
       function perturbFloatArray(array, seed) {
