@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>SecureSphere WebGL Guard Test</title>
+
+  <style>
+    body {
+      background: white;
+      color: black;
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+
+    p {
+      font-size: 18px;
+      margin: 10px 0;
+    }
+
+    .pass {
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h2>SecureSphere WebGL Guard Self-Test</h2>
+
+  <p id="status"></p>
+  <p id="version"></p>
+  <p id="vendor"></p>
+  <p id="renderer"></p>
+  <p id="method"></p>
+  <p id="result" class="pass"></p>
+<script>
+  function testContext(type) {
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext(type);
+
+    if (!gl) {
+      return {
+        type,
+        available: false
+      };
+    }
+
+    const debugExtension =
+      gl.getExtension('WEBGL_debug_renderer_info');
+
+    const vendorConstant =
+      debugExtension
+        ? debugExtension.UNMASKED_VENDOR_WEBGL
+        : 0x9245;
+
+    const rendererConstant =
+      debugExtension
+        ? debugExtension.UNMASKED_RENDERER_WEBGL
+        : 0x9246;
+
+    return {
+      type,
+      available: true,
+      version: gl.getParameter(gl.VERSION),
+      vendor: gl.getParameter(vendorConstant),
+      renderer: gl.getParameter(rendererConstant),
+      method:
+        Object.getPrototypeOf(gl)
+          .getParameter.name
+    };
+  }
+
+  const webgl1 = testContext('webgl');
+  const webgl2 = testContext('webgl2');
+
+  const expectedVendor =
+    'Google Inc. (Intel)';
+
+  const expectedRenderer =
+    'ANGLE (Intel, Intel(R) UHD Graphics, D3D11)';
+
+  function passed(result) {
+    return (
+      result.available &&
+      result.vendor === expectedVendor &&
+      result.renderer === expectedRenderer &&
+      result.method === 'protectedGetParameter'
+    );
+  }
+
+  document.body.innerHTML += `
+    <h3>WebGL 1</h3>
+    <p>Available: ${webgl1.available}</p>
+    <p>Version: ${webgl1.version || 'N/A'}</p>
+    <p>Vendor: ${webgl1.vendor || 'N/A'}</p>
+    <p>Renderer: ${webgl1.renderer || 'N/A'}</p>
+    <p>Method: ${webgl1.method || 'N/A'}</p>
+    <p><b>Result: ${passed(webgl1) ? 'PASS' : 'FAIL'}</b></p>
+
+    <h3>WebGL 2</h3>
+    <p>Available: ${webgl2.available}</p>
+    <p>Version: ${webgl2.version || 'N/A'}</p>
+    <p>Vendor: ${webgl2.vendor || 'N/A'}</p>
+    <p>Renderer: ${webgl2.renderer || 'N/A'}</p>
+    <p>Method: ${webgl2.method || 'N/A'}</p>
+    <p><b>Result: ${passed(webgl2) ? 'PASS' : 'FAIL'}</b></p>
+  `;
+</script>
+</body>
+</html>

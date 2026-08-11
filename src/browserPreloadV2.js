@@ -304,11 +304,73 @@ function installCanvasGuard(profile) {
     }]
   });
 }
+function installWebGLGuard(profile) {
+  contextBridge.executeInMainWorld({
+    func: (guardProfile) => {
+      'use strict';
+
+      const UNMASKED_VENDOR_WEBGL = 0x9245;
+      const UNMASKED_RENDERER_WEBGL = 0x9246;
+
+      function protectContext(WebGLClass) {
+        if (!WebGLClass) {
+          return;
+        }
+
+        const prototype = WebGLClass.prototype;
+        const originalGetParameter =
+          prototype.getParameter;
+
+        if (
+          typeof originalGetParameter !== 'function'
+        ) {
+          return;
+        }
+
+        prototype.getParameter =
+          function protectedGetParameter(parameter) {
+            if (
+              parameter === UNMASKED_VENDOR_WEBGL
+            ) {
+              return guardProfile.webglVendor;
+            }
+
+            if (
+              parameter === UNMASKED_RENDERER_WEBGL
+            ) {
+              return guardProfile.webglRenderer;
+            }
+
+            return originalGetParameter.call(
+              this,
+              parameter
+            );
+          };
+      }
+
+      protectContext(
+        window.WebGLRenderingContext
+      );
+
+      protectContext(
+        window.WebGL2RenderingContext
+      );
+
+      return true;
+    },
+
+    args: [{
+      webglVendor: profile.webglVendor,
+      webglRenderer: profile.webglRenderer
+    }]
+  });
+}
 const fingerprintProfile = readFingerprintProfile();
 
 if (fingerprintProfile) {
   installNavigatorGuard(fingerprintProfile);
   installCanvasGuard(fingerprintProfile);
+  installWebGLGuard(fingerprintProfile);
 }
 contextBridge.exposeInMainWorld('phishingWarningPage', {
   getState(token) {

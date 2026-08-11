@@ -7,8 +7,11 @@ const DEFAULT_PROFILE = Object.freeze({
   hardwareConcurrency: 4,
   deviceMemory: 4,
   colorDepth: 24,
-  pixelDepth: 24
-});
+pixelDepth: 24,
+
+webglVendor: 'Google Inc. (Intel)',
+webglRenderer:
+  'ANGLE (Intel, Intel(R) UHD Graphics, D3D11)'});
 
 function createSessionSeed() {
   return crypto.randomBytes(16).toString('hex');
