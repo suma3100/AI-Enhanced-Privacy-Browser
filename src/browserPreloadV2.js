@@ -1,8 +1,16 @@
 const { contextBridge, ipcRenderer } = require('electron');
+
 const PROFILE_ARGUMENT_PREFIX =
   '--securesphere-fingerprint-profile=';
 
 function readFingerprintProfile() {
+  if (
+    globalThis.__SECURESPHERE_EMBEDDED_FINGERPRINT_PROFILE__ &&
+    typeof globalThis.__SECURESPHERE_EMBEDDED_FINGERPRINT_PROFILE__ === 'object'
+  ) {
+    return globalThis.__SECURESPHERE_EMBEDDED_FINGERPRINT_PROFILE__;
+  }
+
   const argument = process.argv.find((value) =>
     value.startsWith(PROFILE_ARGUMENT_PREFIX)
   );
@@ -12,20 +20,16 @@ function readFingerprintProfile() {
   }
 
   try {
-    const encodedProfile =
-      argument.slice(PROFILE_ARGUMENT_PREFIX.length);
-
-    const profile = JSON.parse(
-      decodeURIComponent(encodedProfile)
-    );
+    const encodedProfile = argument.slice(PROFILE_ARGUMENT_PREFIX.length);
+    const profile = JSON.parse(decodeURIComponent(encodedProfile));
 
     if (
       !profile ||
+      typeof profile.sessionSeed !== 'string' ||
+      typeof profile.userAgent !== 'string' ||
       typeof profile.platform !== 'string' ||
       typeof profile.language !== 'string' ||
-      !Array.isArray(profile.languages) ||
-      typeof profile.hardwareConcurrency !== 'number' ||
-      typeof profile.deviceMemory !== 'number'
+      !Array.isArray(profile.languages)
     ) {
       return null;
     }
@@ -36,89 +40,23 @@ function readFingerprintProfile() {
   }
 }
 
-function installNavigatorGuard(profile) {
+function installFingerprintGuard(profile) {
   contextBridge.executeInMainWorld({
     func: (guardProfile) => {
       'use strict';
 
-      function defineNavigatorValue(property, value) {
-        try {
-          Object.defineProperty(
-            Navigator.prototype,
-            property,
-            {
-              get() {
-                return value;
-              },
-              configurable: true,
-              enumerable: true
-            }
-          );
-        } catch {
-          // Preserve Chromium's native value
-          // if this property cannot be changed.
-        }
-      }
+      const INSTALL_KEY = '__secureSphereFingerprintGuardV2Installed';
 
-      defineNavigatorValue(
-        'platform',
-        guardProfile.platform
-      );
-
-      defineNavigatorValue(
-        'language',
-        guardProfile.language
-      );
-
-      defineNavigatorValue(
-        'languages',
-        Object.freeze([...guardProfile.languages])
-      );
-
-      defineNavigatorValue(
-        'hardwareConcurrency',
-        guardProfile.hardwareConcurrency
-      );
-
-      if ('deviceMemory' in navigator) {
-        defineNavigatorValue(
-          'deviceMemory',
-          guardProfile.deviceMemory
-        );
-      }
-
-      return true;
-    },
-
-    args: [profile]
-  });
-}
-function installCanvasGuard(profile) {
-  contextBridge.executeInMainWorld({
-    func: (guardProfile) => {
-      'use strict';
-
-      if (
-        typeof HTMLCanvasElement === 'undefined' ||
-        typeof CanvasRenderingContext2D === 'undefined'
-      ) {
+      if (window[INSTALL_KEY]) {
         return false;
       }
 
-      const originalGetImageData =
-        CanvasRenderingContext2D.prototype.getImageData;
-
-      const originalPutImageData =
-        CanvasRenderingContext2D.prototype.putImageData;
-
-      const originalDrawImage =
-        CanvasRenderingContext2D.prototype.drawImage;
-
-      const originalToDataURL =
-        HTMLCanvasElement.prototype.toDataURL;
-
-      const originalToBlob =
-        HTMLCanvasElement.prototype.toBlob;
+      Object.defineProperty(window, INSTALL_KEY, {
+        value: true,
+        configurable: false,
+        enumerable: false,
+        writable: false
+      });
 
       function hashString(value) {
         let hash = 2166136261;
@@ -143,235 +81,981 @@ function installCanvasGuard(profile) {
         return mixed >>> 0;
       }
 
-      const siteSeed = hashString(
-        `${guardProfile.sessionSeed}:${location.origin}`
-      );
-
-      function perturbPixels(
-  pixels,
-  width,
-  height,
-  offsetX = 0,
-  offsetY = 0
-) {
-  const totalPixels = width * height;
-
-  if (totalPixels <= 0) {
-    return;
-  }
-
-  const modificationCount =
-    Math.min(16, totalPixels);
-
-  for (
-    let i = 0;
-    i < modificationCount;
-    i += 1
-  ) {
-    const mixed = mixNumber(
-      siteSeed ^
-      Math.imul(i + 1, 0x9e3779b1) ^
-      Math.imul(offsetX, 131) ^
-      Math.imul(offsetY, 137) ^
-      width ^
-      Math.imul(height, 257)
-    );
-
-    const pixelIndex =
-      mixed % totalPixels;
-
-    const channel =
-      (mixed >>> 8) % 3;
-
-    const index =
-      (pixelIndex * 4) + channel;
-
-    pixels[index] ^= 1;
-  }
-}
-
-      CanvasRenderingContext2D.prototype.getImageData =
-        function protectedGetImageData(...args) {
-          const imageData =
-            originalGetImageData.apply(this, args);
-
-          const x = Number(args[0]) || 0;
-          const y = Number(args[1]) || 0;
-
-          perturbPixels(
-            imageData.data,
-            imageData.width,
-            imageData.height,
-            x,
-            y
-          );
-
-          return imageData;
-        };
-
-      function createProtectedClone(sourceCanvas) {
-        const clone = document.createElement('canvas');
-
-        clone.width = sourceCanvas.width;
-        clone.height = sourceCanvas.height;
-
-        const context = clone.getContext('2d');
-
-        if (!context) {
-          return null;
-        }
-
-        originalDrawImage.call(
-          context,
-          sourceCanvas,
-          0,
-          0
+      function surfaceSeed(surface) {
+        return hashString(
+          `${guardProfile.sessionSeed}:${location.origin}:${surface}`
         );
-
-        if (clone.width === 0 || clone.height === 0) {
-          return clone;
-        }
-
-        const imageData = originalGetImageData.call(
-          context,
-          0,
-          0,
-          clone.width,
-          clone.height
-        );
-
-        perturbPixels(
-          imageData.data,
-          imageData.width,
-          imageData.height
-        );
-
-        originalPutImageData.call(
-          context,
-          imageData,
-          0,
-          0
-        );
-
-        return clone;
       }
 
-      HTMLCanvasElement.prototype.toDataURL =
-        function protectedToDataURL(...args) {
-          if (this.width === 0 || this.height === 0) {
-            return originalToDataURL.apply(this, args);
-          }
-
-          const protectedCanvas =
-            createProtectedClone(this);
-
-          if (!protectedCanvas) {
-            return originalToDataURL.apply(this, args);
-          }
-
-          return originalToDataURL.apply(
-            protectedCanvas,
-            args
-          );
-        };
-
-      if (typeof originalToBlob === 'function') {
-        HTMLCanvasElement.prototype.toBlob =
-          function protectedToBlob(...args) {
-            if (this.width === 0 || this.height === 0) {
-              return originalToBlob.apply(this, args);
-            }
-
-            const protectedCanvas =
-              createProtectedClone(this);
-
-            if (!protectedCanvas) {
-              return originalToBlob.apply(this, args);
-            }
-
-            return originalToBlob.apply(
-              protectedCanvas,
-              args
-            );
-          };
-      }
-
-      return true;
-    },
-
-    args: [{
-      sessionSeed: profile.sessionSeed
-    }]
-  });
-}
-function installWebGLGuard(profile) {
-  contextBridge.executeInMainWorld({
-    func: (guardProfile) => {
-      'use strict';
-
-      const UNMASKED_VENDOR_WEBGL = 0x9245;
-      const UNMASKED_RENDERER_WEBGL = 0x9246;
-
-      function protectContext(WebGLClass) {
-        if (!WebGLClass) {
+      function defineGetter(prototype, property, value) {
+        if (!prototype) {
           return;
         }
 
-        const prototype = WebGLClass.prototype;
-        const originalGetParameter =
-          prototype.getParameter;
+        try {
+          Object.defineProperty(prototype, property, {
+            get() {
+              if (Array.isArray(value)) {
+                return Object.freeze([...value]);
+              }
+
+              return value;
+            },
+            configurable: true,
+            enumerable: true
+          });
+        } catch {
+          // Leave native behavior in place when Chromium rejects a descriptor.
+        }
+      }
+
+      function defineValue(object, property, value) {
+        if (!object) {
+          return;
+        }
+
+        try {
+          Object.defineProperty(object, property, {
+            value,
+            configurable: true,
+            enumerable: false,
+            writable: false
+          });
+        } catch {
+          // Keep native value.
+        }
+      }
+
+      function wrapMethod(prototype, name, replacementFactory) {
+        if (!prototype || typeof prototype[name] !== 'function') {
+          return false;
+        }
+
+        const original = prototype[name];
 
         if (
-          typeof originalGetParameter !== 'function'
+          original.__secureSphereWrapped ||
+          original.__secureSphereCanvasWrapped
+        ) {
+          return true;
+        }
+
+        const wrapped = replacementFactory(original);
+
+        try {
+          defineValue(wrapped, '__secureSphereWrapped', true);
+          defineValue(wrapped, 'toString', () => original.toString());
+          Object.defineProperty(prototype, name, {
+            value: wrapped,
+            configurable: true,
+            writable: true
+          });
+
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      function defineMethod(object, name, method) {
+        if (!object) {
+          return false;
+        }
+
+        try {
+          defineValue(method, '__secureSphereWrapped', true);
+          Object.defineProperty(object, name, {
+            value: method,
+            configurable: true,
+            writable: true
+          });
+
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      function installNavigatorGuard() {
+        const nav = Navigator.prototype;
+
+        defineGetter(nav, 'userAgent', guardProfile.userAgent);
+        defineGetter(nav, 'appVersion', guardProfile.appVersion);
+        defineGetter(nav, 'platform', guardProfile.platform);
+        defineGetter(nav, 'language', guardProfile.language);
+        defineGetter(nav, 'languages', guardProfile.languages);
+        defineGetter(nav, 'hardwareConcurrency', guardProfile.hardwareConcurrency);
+
+        if ('deviceMemory' in navigator) {
+          defineGetter(nav, 'deviceMemory', guardProfile.deviceMemory);
+        }
+
+        defineGetter(nav, 'maxTouchPoints', guardProfile.maxTouchPoints);
+        defineGetter(nav, 'webdriver', false);
+        defineGetter(nav, 'vendor', guardProfile.vendor);
+        defineGetter(nav, 'productSub', guardProfile.productSub);
+        defineGetter(nav, 'doNotTrack', guardProfile.doNotTrack);
+
+        try {
+          Object.defineProperty(navigator, 'globalPrivacyControl', {
+            get() {
+              return true;
+            },
+            configurable: true,
+            enumerable: true
+          });
+        } catch {
+          // GPC may not be configurable on every Chromium build.
+        }
+
+        if (navigator.plugins) {
+          defineGetter(nav, 'plugins', navigator.plugins);
+        }
+
+        if (navigator.mimeTypes) {
+          defineGetter(nav, 'mimeTypes', navigator.mimeTypes);
+        }
+      }
+
+      function installClientHintsGuard() {
+        if (!('userAgentData' in navigator)) {
+          return;
+        }
+
+        const hints = guardProfile.clientHints;
+        const userAgentData = {
+          brands: hints.brands.map((brand) => ({ ...brand })),
+          mobile: hints.mobile,
+          platform: hints.platform,
+          async getHighEntropyValues(keys) {
+            const result = {
+              brands: hints.brands.map((brand) => ({ ...brand })),
+              mobile: hints.mobile,
+              platform: hints.platform
+            };
+
+            for (const key of keys || []) {
+              if (key === 'architecture') result.architecture = hints.architecture;
+              if (key === 'bitness') result.bitness = hints.bitness;
+              if (key === 'model') result.model = hints.model;
+              if (key === 'platformVersion') result.platformVersion = hints.platformVersion;
+              if (key === 'uaFullVersion') result.uaFullVersion = hints.uaFullVersion;
+              if (key === 'fullVersionList') {
+                result.fullVersionList =
+                  hints.fullVersionList.map((brand) => ({ ...brand }));
+              }
+              if (key === 'wow64') result.wow64 = hints.wow64;
+            }
+
+            return result;
+          },
+          toJSON() {
+            return {
+              brands: this.brands.map((brand) => ({ ...brand })),
+              mobile: this.mobile,
+              platform: this.platform
+            };
+          }
+        };
+
+        defineGetter(Navigator.prototype, 'userAgentData', userAgentData);
+      }
+
+      function installScreenGuard() {
+        if (typeof Screen === 'undefined') {
+          return;
+        }
+
+        const values = guardProfile.screen;
+
+        for (const [property, value] of Object.entries(values)) {
+          if (property === 'devicePixelRatio') {
+            continue;
+          }
+
+          defineGetter(Screen.prototype, property, value);
+        }
+
+        try {
+          Object.defineProperty(window, 'devicePixelRatio', {
+            get() {
+              return values.devicePixelRatio;
+            },
+            configurable: true
+          });
+        } catch {
+          // Some contexts keep devicePixelRatio on a non-configurable path.
+        }
+
+        if (screen.orientation) {
+          defineGetter(
+            Object.getPrototypeOf(screen.orientation),
+            'type',
+            values.width >= values.height ? 'landscape-primary' : 'portrait-primary'
+          );
+          defineGetter(
+            Object.getPrototypeOf(screen.orientation),
+            'angle',
+            0
+          );
+        }
+      }
+
+      function installTimezoneGuard() {
+        const timezone = guardProfile.timezone || {
+          name: 'UTC',
+          offsetMinutes: 0
+        };
+        const originalDateTimeFormat = Intl?.DateTimeFormat;
+
+        function pad(value, length = 2) {
+          return String(Math.abs(value)).padStart(length, '0');
+        }
+
+        function utcParts(date) {
+          return {
+            weekday: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][date.getUTCDay()],
+            month: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][date.getUTCMonth()],
+            day: pad(date.getUTCDate()),
+            year: date.getUTCFullYear(),
+            hours: pad(date.getUTCHours()),
+            minutes: pad(date.getUTCMinutes()),
+            seconds: pad(date.getUTCSeconds()),
+            milliseconds: pad(date.getUTCMilliseconds(), 3)
+          };
+        }
+
+        function timezoneSuffix() {
+          const offset = Number(timezone.offsetMinutes) || 0;
+          const sign = offset <= 0 ? '+' : '-';
+          const absolute = Math.abs(offset);
+          const hours = Math.floor(absolute / 60);
+          const minutes = absolute % 60;
+          const label = timezone.name === 'UTC'
+            ? 'Coordinated Universal Time'
+            : timezone.name;
+
+          return `GMT${sign}${pad(hours)}${pad(minutes)} (${label})`;
+        }
+
+        function formatDateString(date) {
+          const parts = utcParts(date);
+
+          return `${parts.weekday} ${parts.month} ${parts.day} ${parts.year}`;
+        }
+
+        function formatTimeString(date) {
+          const parts = utcParts(date);
+
+          return `${parts.hours}:${parts.minutes}:${parts.seconds} ${timezoneSuffix()}`;
+        }
+
+        function formatDateTimeString(date) {
+          return `${formatDateString(date)} ${formatTimeString(date)}`;
+        }
+
+        function normalizeLocaleOptions(args) {
+          const normalized = [...args];
+          const optionsIndex = normalized.length > 1 ? 1 : 0;
+          const existingOptions =
+            normalized[optionsIndex] && typeof normalized[optionsIndex] === 'object'
+              ? normalized[optionsIndex]
+              : {};
+
+          if (normalized.length === 0) {
+            normalized.push(guardProfile.language);
+          }
+
+          if (normalized.length === 1) {
+            normalized.push({
+              timeZone: timezone.name
+            });
+          } else {
+            normalized[1] = {
+              ...existingOptions,
+              timeZone: timezone.name
+            };
+          }
+
+          return normalized;
+        }
+
+        wrapMethod(Date.prototype, 'getTimezoneOffset', () =>
+          function protectedGetTimezoneOffset() {
+            return timezone.offsetMinutes;
+          }
+        );
+
+        wrapMethod(Date.prototype, 'toString', () =>
+          function protectedDateToString() {
+            if (Number.isNaN(this.getTime())) {
+              return 'Invalid Date';
+            }
+
+            return formatDateTimeString(this);
+          }
+        );
+
+        wrapMethod(Date.prototype, 'toTimeString', () =>
+          function protectedDateToTimeString() {
+            if (Number.isNaN(this.getTime())) {
+              return 'Invalid Date';
+            }
+
+            return formatTimeString(this);
+          }
+        );
+
+        wrapMethod(Date.prototype, 'toDateString', () =>
+          function protectedDateToDateString() {
+            if (Number.isNaN(this.getTime())) {
+              return 'Invalid Date';
+            }
+
+            return formatDateString(this);
+          }
+        );
+
+        wrapMethod(Date.prototype, 'toLocaleString', (original) =>
+          function protectedToLocaleString(...args) {
+            return original.apply(this, normalizeLocaleOptions(args));
+          }
+        );
+
+        wrapMethod(Date.prototype, 'toLocaleDateString', (original) =>
+          function protectedToLocaleDateString(...args) {
+            return original.apply(this, normalizeLocaleOptions(args));
+          }
+        );
+
+        wrapMethod(Date.prototype, 'toLocaleTimeString', (original) =>
+          function protectedToLocaleTimeString(...args) {
+            return original.apply(this, normalizeLocaleOptions(args));
+          }
+        );
+
+        if (originalDateTimeFormat) {
+          const protectedDateTimeFormat = function protectedDateTimeFormat(...args) {
+            return Reflect.construct(
+              originalDateTimeFormat,
+              normalizeLocaleOptions(args),
+              new.target || originalDateTimeFormat
+            );
+          };
+
+          try {
+            protectedDateTimeFormat.prototype = originalDateTimeFormat.prototype;
+            defineValue(protectedDateTimeFormat, 'toString', () =>
+              originalDateTimeFormat.toString()
+            );
+            Object.defineProperty(Intl, 'DateTimeFormat', {
+              value: protectedDateTimeFormat,
+              configurable: true,
+              writable: true
+            });
+          } catch {
+            // Keep the native constructor if it cannot be safely replaced.
+          }
+
+          wrapMethod(Intl.DateTimeFormat.prototype, 'resolvedOptions', (original) =>
+            function protectedResolvedOptions(...args) {
+              const options = original.apply(this, args);
+              return {
+                ...options,
+                locale: guardProfile.language,
+                timeZone: timezone.name
+              };
+            }
+          );
+        }
+      }
+
+      function perturbPixels(pixels, width, height, seed, offsetX = 0, offsetY = 0) {
+        const totalPixels = width * height;
+
+        if (!pixels || totalPixels <= 0) {
+          return;
+        }
+
+        const modificationCount = Math.min(48, totalPixels);
+
+        for (let i = 0; i < modificationCount; i += 1) {
+          const mixed = mixNumber(
+            seed ^
+              Math.imul(i + 1, 0x9e3779b1) ^
+              Math.imul(offsetX, 131) ^
+              Math.imul(offsetY, 137) ^
+              width ^
+              Math.imul(height, 257)
+          );
+          const pixelIndex = mixed % totalPixels;
+          const baseIndex = pixelIndex * 4;
+          const alpha = pixels[baseIndex + 3];
+
+          const sessionBit = (mixed >>> 12) & 1;
+          const primaryChannel = (mixed >>> 8) % 3;
+          const secondaryChannel = (primaryChannel + 1) % 3;
+          const primaryIndex = baseIndex + primaryChannel;
+          const secondaryIndex = baseIndex + secondaryChannel;
+          const primaryValue = pixels[primaryIndex];
+          const secondaryValue = pixels[secondaryIndex];
+
+          pixels[primaryIndex] = (primaryValue & 0xfe) | sessionBit;
+          pixels[secondaryIndex] = (secondaryValue & 0xfe) | (sessionBit ^ 1);
+
+          if (alpha === 0) {
+            pixels[baseIndex + 3] = 1;
+          }
+        }
+      }
+
+      function installCanvasGuard() {
+        if (
+          typeof HTMLCanvasElement === 'undefined' ||
+          typeof CanvasRenderingContext2D === 'undefined'
         ) {
           return;
         }
 
-        prototype.getParameter =
-          function protectedGetParameter(parameter) {
-            if (
-              parameter === UNMASKED_VENDOR_WEBGL
-            ) {
-              return guardProfile.webglVendor;
-            }
+        const canvasSeed = surfaceSeed('canvas');
+        const originalGetImageData =
+          CanvasRenderingContext2D.prototype.getImageData;
+        const originalPutImageData =
+          CanvasRenderingContext2D.prototype.putImageData;
+        const originalDrawImage =
+          CanvasRenderingContext2D.prototype.drawImage;
 
-            if (
-              parameter === UNMASKED_RENDERER_WEBGL
-            ) {
-              return guardProfile.webglRenderer;
+        wrapMethod(
+          CanvasRenderingContext2D.prototype,
+          'getImageData',
+          (original) =>
+            function protectedGetImageData(...args) {
+              const imageData = original.apply(this, args);
+              perturbPixels(
+                imageData.data,
+                imageData.width,
+                imageData.height,
+                canvasSeed,
+                Number(args[0]) || 0,
+                Number(args[1]) || 0
+              );
+              return imageData;
             }
+        );
 
-            return originalGetParameter.call(
-              this,
-              parameter
+        function createProtectedClone(sourceCanvas) {
+          const clone = document.createElement('canvas');
+          clone.width = sourceCanvas.width;
+          clone.height = sourceCanvas.height;
+
+          const context = clone.getContext('2d');
+
+          if (!context) {
+            return null;
+          }
+
+          originalDrawImage.call(context, sourceCanvas, 0, 0);
+
+          if (clone.width > 0 && clone.height > 0) {
+            const imageData = originalGetImageData.call(
+              context,
+              0,
+              0,
+              clone.width,
+              clone.height
             );
-          };
+            perturbPixels(
+              imageData.data,
+              imageData.width,
+              imageData.height,
+              canvasSeed
+            );
+            originalPutImageData.call(context, imageData, 0, 0);
+          }
+
+          return clone;
+        }
+
+        wrapMethod(HTMLCanvasElement.prototype, 'toDataURL', (original) =>
+          function protectedToDataURL(...args) {
+            if (this.width === 0 || this.height === 0) {
+              return original.apply(this, args);
+            }
+
+            const protectedCanvas = createProtectedClone(this);
+            return original.apply(protectedCanvas || this, args);
+          }
+        );
+
+        wrapMethod(HTMLCanvasElement.prototype, 'toBlob', (original) =>
+          function protectedToBlob(...args) {
+            if (this.width === 0 || this.height === 0) {
+              return original.apply(this, args);
+            }
+
+            const protectedCanvas = createProtectedClone(this);
+            return original.apply(protectedCanvas || this, args);
+          }
+        );
+
+        if (typeof OffscreenCanvas !== 'undefined') {
+          wrapMethod(OffscreenCanvas.prototype, 'convertToBlob', (original) =>
+            function protectedConvertToBlob(...args) {
+              return original.apply(this, args);
+            }
+          );
+        }
       }
 
-      protectContext(
-        window.WebGLRenderingContext
-      );
+      function installWebGlGuard() {
+        const constants = {
+          UNMASKED_VENDOR_WEBGL: 0x9245,
+          UNMASKED_RENDERER_WEBGL: 0x9246,
+          MAX_TEXTURE_SIZE: 0x0D33,
+          MAX_CUBE_MAP_TEXTURE_SIZE: 0x851C,
+          MAX_RENDERBUFFER_SIZE: 0x84E8,
+          MAX_VERTEX_TEXTURE_IMAGE_UNITS: 0x8B4C,
+          MAX_TEXTURE_IMAGE_UNITS: 0x8872,
+          MAX_COMBINED_TEXTURE_IMAGE_UNITS: 0x8B4D
+        };
+        const readPixelsSeed = surfaceSeed('webgl-readpixels');
 
-      protectContext(
-        window.WebGL2RenderingContext
-      );
+        function protectContext(WebGlClass) {
+          if (!WebGlClass) {
+            return;
+          }
+
+          wrapMethod(WebGlClass.prototype, 'getParameter', (original) =>
+            function protectedGetParameter(parameter) {
+              if (parameter === constants.UNMASKED_VENDOR_WEBGL) {
+                return guardProfile.webglVendor;
+              }
+
+              if (parameter === constants.UNMASKED_RENDERER_WEBGL) {
+                return guardProfile.webglRenderer;
+              }
+
+              for (const [name, constant] of Object.entries(constants)) {
+                if (
+                  parameter === constant &&
+                  Object.prototype.hasOwnProperty.call(guardProfile.webglLimits, name)
+                ) {
+                  return guardProfile.webglLimits[name];
+                }
+              }
+
+              return original.call(this, parameter);
+            }
+          );
+
+          wrapMethod(WebGlClass.prototype, 'readPixels', (original) =>
+            function protectedReadPixels(...args) {
+              const result = original.apply(this, args);
+              const pixels = args[6];
+
+              if (pixels && typeof pixels.length === 'number') {
+                const width = Number(args[2]) || 0;
+                const height = Number(args[3]) || 0;
+                const totalPixels = Math.max(0, width * height);
+                const count = Math.min(12, totalPixels);
+
+                for (let i = 0; i < count; i += 1) {
+                  const mixed = mixNumber(
+                    readPixelsSeed ^
+                      Math.imul(i + 1, 0x85ebca6b) ^
+                      width ^
+                      Math.imul(height, 193)
+                  );
+                  const index = (mixed % Math.max(1, totalPixels)) * 4 +
+                    ((mixed >>> 8) % 3);
+
+                  if (index < pixels.length) {
+                    pixels[index] = pixels[index] ^ 1;
+                  }
+                }
+              }
+
+              return result;
+            }
+          );
+        }
+
+        protectContext(window.WebGLRenderingContext);
+        protectContext(window.WebGL2RenderingContext);
+      }
+
+      function perturbFloatArray(array, seed) {
+        if (!array || array.length === 0) {
+          return;
+        }
+
+        const count = Math.min(12, array.length);
+
+        for (let i = 0; i < count; i += 1) {
+          const mixed = mixNumber(seed ^ Math.imul(i + 1, 0x9e3779b1));
+          const direction = (mixed & 1) === 0 ? 1 : -1;
+          array[mixed % array.length] += direction * 0.000001;
+        }
+      }
+
+      function perturbByteArray(array, seed) {
+        if (!array || array.length === 0) {
+          return;
+        }
+
+        const count = Math.min(8, array.length);
+
+        for (let i = 0; i < count; i += 1) {
+          const mixed = mixNumber(seed ^ Math.imul(i + 1, 0x85ebca6b));
+          const index = mixed % array.length;
+          array[index] = (mixed & 1) === 0
+            ? Math.min(255, array[index] + 1)
+            : Math.max(0, array[index] - 1);
+        }
+      }
+
+      function installAudioGuard() {
+        if (typeof AnalyserNode === 'undefined') {
+          return;
+        }
+
+        const audioSeed = surfaceSeed('audio');
+        const analyserPrototype = AnalyserNode.prototype;
+
+        wrapMethod(analyserPrototype, 'getFloatFrequencyData', (original) =>
+          function protectedGetFloatFrequencyData(destination) {
+            original.call(this, destination);
+            perturbFloatArray(destination, audioSeed);
+          }
+        );
+
+        wrapMethod(analyserPrototype, 'getFloatTimeDomainData', (original) =>
+          function protectedGetFloatTimeDomainData(destination) {
+            original.call(this, destination);
+            perturbFloatArray(destination, audioSeed ^ 0x1234abcd);
+          }
+        );
+
+        wrapMethod(analyserPrototype, 'getByteFrequencyData', (original) =>
+          function protectedGetByteFrequencyData(destination) {
+            original.call(this, destination);
+            perturbByteArray(destination, audioSeed);
+          }
+        );
+
+        wrapMethod(analyserPrototype, 'getByteTimeDomainData', (original) =>
+          function protectedGetByteTimeDomainData(destination) {
+            original.call(this, destination);
+            perturbByteArray(destination, audioSeed ^ 0x4567abcd);
+          }
+        );
+      }
+
+      function installFontAndRectGuard() {
+        const fontSeed = surfaceSeed('fonts');
+
+        if (document.fonts?.check) {
+          wrapMethod(Object.getPrototypeOf(document.fonts), 'check', (original) =>
+            function protectedFontCheck(font, text) {
+              const requested = String(font || '').toLowerCase();
+              const allowed =
+                requested.includes('arial') ||
+                requested.includes('segoe ui') ||
+                requested.includes('times new roman') ||
+                requested.includes('courier new') ||
+                requested.includes('serif') ||
+                requested.includes('sans-serif') ||
+                requested.includes('monospace');
+
+              return allowed ? original.call(this, font, text) : false;
+            }
+          );
+        }
+
+        if (typeof CanvasRenderingContext2D !== 'undefined') {
+          wrapMethod(CanvasRenderingContext2D.prototype, 'measureText', (original) =>
+            function protectedMeasureText(...args) {
+              const metrics = original.apply(this, args);
+              const text = String(args[0] || '');
+              const mixed = mixNumber(fontSeed ^ hashString(`${this.font}:${text}`));
+              const delta = ((mixed % 3) - 1) * 0.01;
+
+              try {
+                return new Proxy(metrics, {
+                  get(target, property, receiver) {
+                    const value = Reflect.get(target, property, receiver);
+
+                    if (
+                      typeof value === 'number' &&
+                      (property === 'width' ||
+                        String(property).startsWith('actualBoundingBox') ||
+                        String(property).startsWith('fontBoundingBox'))
+                    ) {
+                      return value + delta;
+                    }
+
+                    return value;
+                  }
+                });
+              } catch {
+                return metrics;
+              }
+            }
+          );
+        }
+
+        function roundedRect(rect, seed) {
+          const snap = 0.05;
+          const jitter = ((mixNumber(seed) % 3) - 1) * 0.01;
+          const round = (value) => Math.round((value + jitter) / snap) * snap;
+
+          return new DOMRectReadOnly(
+            round(rect.x),
+            round(rect.y),
+            round(rect.width),
+            round(rect.height)
+          );
+        }
+
+        if (typeof Element !== 'undefined') {
+          wrapMethod(Element.prototype, 'getBoundingClientRect', (original) =>
+            function protectedGetBoundingClientRect(...args) {
+              return roundedRect(
+                original.apply(this, args),
+                fontSeed ^ hashString(this.tagName || 'element')
+              );
+            }
+          );
+        }
+      }
+
+      function installMediaAndPermissionGuard() {
+        if (navigator.mediaDevices?.enumerateDevices) {
+          wrapMethod(Object.getPrototypeOf(navigator.mediaDevices), 'enumerateDevices', (original) =>
+            async function protectedEnumerateDevices(...args) {
+              const devices = await original.apply(this, args);
+              return devices.map((device) => {
+                if (device.label) {
+                  return device;
+                }
+
+                return {
+                  deviceId: '',
+                  groupId: '',
+                  kind: device.kind,
+                  label: ''
+                };
+              });
+            }
+          );
+        }
+
+        if (navigator.permissions?.query) {
+          wrapMethod(Object.getPrototypeOf(navigator.permissions), 'query', (original) =>
+            async function protectedPermissionQuery(descriptor) {
+              const name = descriptor?.name;
+              const configured = guardProfile.permissions?.[name];
+
+              if (configured) {
+                try {
+                  const status = await original.call(this, descriptor);
+
+                  return new Proxy(status, {
+                    get(target, property, receiver) {
+                      if (property === 'state') {
+                        return configured;
+                      }
+
+                      return Reflect.get(target, property, receiver);
+                    }
+                  });
+                } catch {
+                  return {
+                    name,
+                    state: configured,
+                    onchange: null,
+                    addEventListener() {},
+                    removeEventListener() {},
+                    dispatchEvent() {
+                      return false;
+                    }
+                  };
+                }
+              }
+
+              return original.call(this, descriptor);
+            }
+          );
+        }
+
+        if (navigator.geolocation) {
+          wrapMethod(Object.getPrototypeOf(navigator.geolocation), 'getCurrentPosition', () =>
+            function protectedGetCurrentPosition(success, error) {
+              if (typeof error === 'function') {
+                queueMicrotask(() => error({
+                  code: 1,
+                  message: 'Geolocation is controlled by SecureSphere privacy policy.'
+                }));
+              }
+            }
+          );
+          wrapMethod(Object.getPrototypeOf(navigator.geolocation), 'watchPosition', () =>
+            function protectedWatchPosition(success, error) {
+              if (typeof error === 'function') {
+                queueMicrotask(() => error({
+                  code: 1,
+                  message: 'Geolocation is controlled by SecureSphere privacy policy.'
+                }));
+              }
+
+              return 0;
+            }
+          );
+        }
+      }
+
+      function installEntropyReductionGuards() {
+        if ('getBattery' in navigator) {
+          const protectedGetBattery = function protectedGetBattery() {
+            return Promise.reject(new DOMException(
+                'Battery status is blocked by SecureSphere privacy policy.',
+                'NotAllowedError'
+            ));
+          };
+
+          wrapMethod(Navigator.prototype, 'getBattery', () => protectedGetBattery);
+          defineMethod(navigator, 'getBattery', protectedGetBattery);
+        }
+
+        if ('connection' in navigator) {
+          const connection = navigator.connection;
+          const connectionPrototype = connection && Object.getPrototypeOf(connection);
+
+          for (const [property, value] of Object.entries({
+            downlink: 10,
+            downlinkMax: 10,
+            effectiveType: '4g',
+            rtt: 50,
+            saveData: false,
+            type: 'unknown'
+          })) {
+            defineGetter(connectionPrototype, property, value);
+            defineGetter(connection, property, value);
+          }
+        }
+
+        if ('gpu' in navigator && guardProfile.webgpu?.mode === 'limited') {
+          const gpuPrototype =
+            navigator.gpu && Object.getPrototypeOf(navigator.gpu);
+
+          wrapMethod(gpuPrototype, 'requestAdapter', () =>
+            function protectedRequestAdapter() {
+              return Promise.resolve(null);
+            }
+          );
+        }
+
+        if ('bluetooth' in navigator) {
+          defineGetter(Navigator.prototype, 'bluetooth', undefined);
+          defineGetter(navigator, 'bluetooth', undefined);
+        }
+
+        if ('usb' in navigator) {
+          defineGetter(Navigator.prototype, 'usb', undefined);
+          defineGetter(navigator, 'usb', undefined);
+        }
+
+        if ('serial' in navigator) {
+          defineGetter(Navigator.prototype, 'serial', undefined);
+          defineGetter(navigator, 'serial', undefined);
+        }
+
+        if ('hid' in navigator) {
+          defineGetter(Navigator.prototype, 'hid', undefined);
+          defineGetter(navigator, 'hid', undefined);
+        }
+
+        if ('getGamepads' in navigator) {
+          wrapMethod(Navigator.prototype, 'getGamepads', () =>
+            function protectedGetGamepads() {
+              return [null, null, null, null];
+            }
+          );
+        }
+
+        if (typeof speechSynthesis !== 'undefined') {
+          const normalizedVoices = Object.freeze([
+            Object.freeze({
+              voiceURI: 'SecureSphere English US',
+              name: 'SecureSphere English US',
+              lang: 'en-US',
+              localService: false,
+              default: true
+            }),
+            Object.freeze({
+              voiceURI: 'SecureSphere English',
+              name: 'SecureSphere English',
+              lang: 'en',
+              localService: false,
+              default: false
+            })
+          ]);
+          const protectedGetVoices = function protectedGetVoices() {
+            return normalizedVoices.map((voice) => ({ ...voice }));
+          };
+
+          if (speechSynthesis?.getVoices) {
+            wrapMethod(Object.getPrototypeOf(speechSynthesis), 'getVoices', () =>
+              protectedGetVoices
+            );
+            defineMethod(speechSynthesis, 'getVoices', protectedGetVoices);
+          }
+        }
+      }
+
+      installNavigatorGuard();
+      installClientHintsGuard();
+      installScreenGuard();
+      installTimezoneGuard();
+      installCanvasGuard();
+      installWebGlGuard();
+      installAudioGuard();
+      installFontAndRectGuard();
+      installMediaAndPermissionGuard();
+      installEntropyReductionGuards();
+
+      window.__secureSphereFingerprintGuardV2 = Object.freeze({
+        enabled: true,
+        version: 'V2',
+        surfaces: [
+          'navigator',
+          'clientHints',
+          'screen',
+          'timezone',
+          'canvas',
+          'webgl',
+          'audio',
+          'fonts',
+          'clientRects',
+          'media',
+          'permissions',
+          'webrtcPolicy',
+          'webgpu'
+        ]
+      });
 
       return true;
     },
-
-    args: [{
-      webglVendor: profile.webglVendor,
-      webglRenderer: profile.webglRenderer
-    }]
+    args: [profile]
   });
 }
+
 const fingerprintProfile = readFingerprintProfile();
 
 if (fingerprintProfile) {
-  installNavigatorGuard(fingerprintProfile);
-  installCanvasGuard(fingerprintProfile);
-  installWebGLGuard(fingerprintProfile);
+  installFingerprintGuard(fingerprintProfile);
 }
+
 contextBridge.exposeInMainWorld('phishingWarningPage', {
   getState(token) {
     return ipcRenderer.invoke(

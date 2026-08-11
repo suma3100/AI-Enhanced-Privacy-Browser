@@ -432,7 +432,9 @@ function renderPrivacyState(state) {
 
   trackerStatus.textContent = state.settings.trackerBlocking ? 'Enabled' : 'Disabled';
   torStatus.textContent = state.tor.message;
-  fingerprintStatus.textContent = state.settings.fingerprintProtection ? 'Enabled' : 'Disabled';
+  fingerprintStatus.textContent = state.settings.fingerprintProtection
+    ? `${state.fingerprinting.version} enabled - ${state.fingerprinting.activeProtections.length} surfaces`
+    : 'Disabled';
   phishingStatus.textContent = state.settings.phishingProtection ? 'Enabled' : 'Disabled';
   blockedCount.textContent = String(state.tracker.blockedCount);
 
@@ -446,6 +448,13 @@ async function toggleSetting(key, checked) {
   renderPrivacyState(state);
 
   if (key === 'torMode') {
+    const tab = activeTab();
+    if (tab) {
+      tab.webview.reload();
+    }
+  }
+
+  if (key === 'fingerprintProtection') {
     const tab = activeTab();
     if (tab) {
       tab.webview.reload();

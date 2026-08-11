@@ -3,6 +3,9 @@ const { createFingerprintProfile } = require('./profile');
 const {
   createFingerprintPreloadArguments
 } = require('./runtimeConfig');
+const {
+  validateFingerprintProfile
+} = require('./consistencyValidator');
 
 const FINGERPRINT_GUARD_NAME =
   'SecureSphere Fingerprint Guard';
@@ -50,21 +53,66 @@ function createFingerprintGuard() {
     },
 
     getStatus() {
+      const validationIssues =
+        validateFingerprintProfile(profile);
+
       return {
         name: FINGERPRINT_GUARD_NAME,
         version: FINGERPRINT_GUARD_VERSION,
         enabled,
         implementation: 'custom',
+        profile: {
+          userAgent: profile.userAgent,
+          platform: profile.platform,
+          language: profile.language,
+          languages: [...profile.languages],
+          hardwareConcurrency: profile.hardwareConcurrency,
+          deviceMemory: profile.deviceMemory,
+          webglVendor: profile.webglVendor,
+          webglRenderer: profile.webglRenderer,
+          timezone: profile.timezone.name
+        },
 
         protectedSurfaces: [
           ...PROTECTION_SURFACES
         ],
 
         implementedProtections: [
-          'navigator'
+          'navigator',
+          'clientHints',
+          'headers',
+          'screen',
+          'timezone',
+          'canvas',
+          'webgl',
+          'audio',
+          'fonts',
+          'clientRects',
+          'media',
+          'permissions',
+          'webrtc',
+          'webgpu'
         ],
 
-        activeProtections: []
+        activeProtections: enabled
+          ? [
+              'navigator',
+              'clientHints',
+              'headers',
+              'screen',
+              'timezone',
+              'canvas',
+              'webgl',
+              'audio',
+              'fonts',
+              'clientRects',
+              'media',
+              'permissions',
+              'webrtc',
+              'webgpu'
+            ]
+          : [],
+        validationIssues
       };
     }
   };

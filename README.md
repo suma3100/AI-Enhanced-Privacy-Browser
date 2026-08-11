@@ -169,6 +169,12 @@ Tor service logic test:
 npm run test:tor
 ```
 
+Fingerprint Guard V2 tests:
+
+```powershell
+npm run test:fingerprint
+```
+
 Direct Python inference test:
 
 ```powershell
@@ -203,6 +209,13 @@ Tracker demo:
 2. Click `Run Tracker Blocking Test`.
 3. The test runs locally against a known third-party DoubleClick URL and does not depend on an external test website.
 
+Fingerprint demo:
+
+1. Open the browser with `npm start`.
+2. Open the Privacy Center.
+3. Click `Run Fingerprint Self-Test`.
+4. SecureSphere opens `privabrowse://fingerprint-test/`, a local self-test page with no external dependencies.
+
 ## Existing Privacy Features
 
 Tracker blocking:
@@ -220,11 +233,34 @@ Tor mode:
 - verifies the active Electron route with `session.resolveProxy("https://check.torproject.org/")`;
 - falls back gracefully if Tor is not running.
 
-Fingerprinting resistance:
+## SecureSphere Fingerprint Guard V2
 
-- spoofs selected navigator values;
-- reduces plugins and MIME exposure;
-- adds basic canvas/audio/WebGL mitigations.
+Browser fingerprinting lets sites combine small browser, hardware, rendering, media, and network details into a stable identifier. SecureSphere Fingerprint Guard V2 reduces that risk with one coherent custom profile instead of unrelated per-API spoofing.
+
+Architecture:
+
+- V2 is the default implementation behind the existing Fingerprint Guard toggle.
+- Guest pages receive protection from the sandboxed `src/browserPreloadV2.js` preload through `contextBridge.executeInMainWorld()`.
+- The main process normalizes HTTP `User-Agent`, `Accept-Language`, DNT, GPC, and Client Hint headers so they agree with JavaScript-visible values.
+- The profile uses the actual Electron Chromium major version and normalizes minor/build information.
+- A session secret is generated at browser startup. Guards derive deterministic per-origin, per-surface seeds so the same site is stable during one session while new sessions can differ.
+
+Protected and reduced surfaces:
+
+- Navigator identity, `navigator.userAgentData`, Client Hints, language, platform, CPU, memory, DNT, and GPC.
+- Canvas export/readback through deterministic sparse perturbation on copied data, verified against actual exported bytes across reload, origin, session changes, and iframe realms.
+- WebGL 1 and WebGL 2 vendor/renderer normalization, selected capability normalization, and `readPixels` readback perturbation.
+- WebGPU adapter access is limited because full adapter spoofing is engine-level.
+- Audio Analyzer readout arrays receive stable sparse noise; `AudioBuffer.getChannelData()` remains native and writable.
+- Fonts, font checks, canvas text measurement, ClientRects, display metadata, timezone/Intl/Date strings, media-device labels, permissions, geolocation, Battery, Network Information, speech voices, Gamepads, WebBluetooth, WebUSB, Serial, and HID are blocked, normalized, reduced, or permission controlled where safely configurable.
+- WebRTC is configured with Chromium's non-proxied UDP restriction to reduce local IP leakage.
+
+Limitations:
+
+- TLS JA3/JA4, HTTP/2, QUIC/HTTP/3, TCP/IP/JA4T, DNS resolver identity, IPv6 routing behavior, and full WebGPU adapter fingerprints are browser-engine, OS, proxy, or network-stack surfaces. They are documented honestly rather than reported as JavaScript-level passes.
+- Tracker/content-filter detection can reveal that protection is active by observing blocked requests.
+
+BrowserLeaks and TraceReveal are external validation/reference tools only. SecureSphere does not require them for fingerprint protection, and the local self-test does not copy BrowserLeaks source, UI, text, branding, CSS, or assets.
 
 Security hardening:
 

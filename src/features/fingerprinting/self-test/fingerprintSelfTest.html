@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:;"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SecureSphere Fingerprint Guard</title>
+    <link rel="stylesheet" href="./fingerprintSelfTest.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">SecureSphere Fingerprint Guard</p>
+          <h1>Local Privacy Self-Test</h1>
+        </div>
+        <div class="actions">
+          <button id="runFullTest">Run Full Self-Test</button>
+          <button id="runAgain">Run Again</button>
+          <button id="copyReport">Copy Report</button>
+        </div>
+      </header>
+
+      <section class="summary-grid">
+        <article>
+          <span>Protection Status</span>
+          <strong id="summaryStatus">Ready</strong>
+        </article>
+        <article>
+          <span>Protected Surfaces</span>
+          <strong id="summaryProtected">0</strong>
+        </article>
+        <article>
+          <span>Limited Surfaces</span>
+          <strong id="summaryLimited">0</strong>
+        </article>
+        <article>
+          <span>Current Session Profile</span>
+          <strong id="summaryProfile">Chromium</strong>
+        </article>
+      </section>
+
+      <section id="results" class="result-grid"></section>
+    </main>
+
+    <script src="./fingerprintSelfTest.js"></script>
+  </body>
+</html>

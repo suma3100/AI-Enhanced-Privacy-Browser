@@ -1,4 +1,5 @@
 const path = require('path');
+const fs = require('fs');
 const { app, BrowserWindow, ipcMain, net, protocol, shell, session } = require('electron');
 
 const {
@@ -11,11 +12,14 @@ const {
   createSettingsStore
 } = require('./core/settings/settingsStore');
 const {
-  createFingerprintProtection
-} = require('./features/fingerprinting/fingerprintProtection');
-const {
   createFingerprintGuard
 } = require('./features/fingerprinting/guard/fingerprintGuard');
+const {
+  createFingerprintFramePreloadSource
+} = require('./features/fingerprinting/guard/runtimeConfig');
+const {
+  createCdpCanvasGuardScript
+} = require('./features/fingerprinting/guard/cdpCanvasGuard');
 const { createPhishingService } = require('./features/phishing/phishingService')
 const { isInternalUrl, isSafeHttpUrl, normalizeAddressInput } = require('./utils/urlUtils');
 
@@ -23,12 +27,12 @@ let mainWindow;
 let settingsStore;
 let filterEngine;
 let torService;
-let fingerprintProtection;
 let fingerprintGuard;
 let phishingService;
-const USE_FINGERPRINT_GUARD_V2 =
-  process.env.SECURESPHERE_FINGERPRINT_V2 === '1';
 const configuredSessions = new Set();
+const fingerprintFramePreloads = new WeakMap();
+const fingerprintDocumentStartScripts = new WeakMap();
+let fingerprintFramePreloadPath = null;
 const ALLOWED_SETTING_KEYS = new Set([
   'trackerBlocking',
   'torMode',
@@ -68,7 +72,18 @@ app.commandLine.appendSwitch('disable-component-update');
 app.commandLine.appendSwitch('disable-hyperlink-auditing');
 app.commandLine.appendSwitch('no-pings');
 app.commandLine.appendSwitch('force-webrtc-ip-handling-policy', 'disable_non_proxied_udp');
-app.commandLine.appendSwitch('disable-features', 'InterestFeedContentSuggestions,AutofillServerCommunication,OptimizationHints');
+app.commandLine.appendSwitch(
+  'disable-features',
+  [
+    'InterestFeedContentSuggestions',
+    'AutofillServerCommunication',
+    'OptimizationHints',
+    'WebGPU',
+    'WebGPUService',
+    'BatteryStatus',
+    'NetworkInformation'
+  ].join(',')
+);
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -97,9 +112,8 @@ function getPublicState() {
     settings: settingsStore.getAll(),
     tracker: filterEngine.getStats(),
     tor: torService.getStatus(),
-    fingerprinting: USE_FINGERPRINT_GUARD_V2
-  ? fingerprintGuard.getStatus()
-  : fingerprintProtection.getStatus(),    phishing: phishingService.getStatus()
+    fingerprinting: fingerprintGuard.getStatus(),
+    phishing: phishingService.getStatus()
   };
 }
 
@@ -128,16 +142,18 @@ function configureHeaders(targetSession) {
       'Sec-GPC': '1'
     };
 
-    if (
-  settingsStore.get('fingerprintProtection') &&
-  !USE_FINGERPRINT_GUARD_V2
-) {
-  requestHeaders['User-Agent'] =
-    fingerprintProtection.getGenericUserAgent();
+    if (settingsStore.get('fingerprintProtection')) {
+      const profile = fingerprintGuard.getProfile();
 
-  requestHeaders['Accept-Language'] =
-    'en-US,en;q=0.9';
-}
+      requestHeaders['User-Agent'] = profile.userAgent;
+      requestHeaders['Accept-Language'] = profile.acceptLanguage;
+      requestHeaders['Sec-CH-UA'] = profile.clientHints.brands
+        .map((brand) => `"${brand.brand}";v="${brand.version}"`)
+        .join(', ');
+      requestHeaders['Sec-CH-UA-Mobile'] = '?0';
+      requestHeaders['Sec-CH-UA-Platform'] =
+        `"${profile.clientHints.platform}"`;
+    }
 
     delete requestHeaders.Referer;
     delete requestHeaders.referer;
@@ -165,6 +181,172 @@ function configureBrowserSession(targetSession) {
       console.warn('Could not apply Tor settings to session:', error.message);
     });
   }
+
+  syncFingerprintFramePreload(targetSession);
+}
+
+function syncFingerprintFramePreload(targetSession) {
+  if (
+    !targetSession ||
+    typeof targetSession.registerPreloadScript !== 'function'
+  ) {
+    return;
+  }
+
+  const existingId = fingerprintFramePreloads.get(targetSession);
+  const shouldEnable =
+    Boolean(settingsStore?.get('fingerprintProtection')) &&
+    Boolean(fingerprintGuard?.isEnabled());
+
+  if (shouldEnable && !existingId) {
+    const filePath = ensureFingerprintFramePreloadFile();
+    const id = targetSession.registerPreloadScript({
+      type: 'frame',
+      id: 'securesphere-fingerprint-guard-v2-frame',
+      filePath
+    });
+
+    fingerprintFramePreloads.set(targetSession, id);
+    return;
+  }
+
+  if (!shouldEnable && existingId) {
+    targetSession.unregisterPreloadScript(existingId);
+    fingerprintFramePreloads.delete(targetSession);
+  }
+}
+
+function ensureFingerprintFramePreloadFile() {
+  if (fingerprintFramePreloadPath) {
+    return fingerprintFramePreloadPath;
+  }
+
+  const source = fs.readFileSync(
+    path.join(__dirname, 'browserPreloadV2.js'),
+    'utf8'
+  );
+  const framePreloadSource = createFingerprintFramePreloadSource(
+    fingerprintGuard.getProfile(),
+    source
+  );
+  const directory = path.join(
+    app.getPath('userData'),
+    'fingerprint-guard-v2'
+  );
+
+  fs.mkdirSync(directory, { recursive: true });
+  fingerprintFramePreloadPath = path.join(
+    directory,
+    'frame-preload.generated.js'
+  );
+  fs.writeFileSync(fingerprintFramePreloadPath, framePreloadSource, 'utf8');
+
+  return fingerprintFramePreloadPath;
+}
+
+function deleteFingerprintFramePreloadFile() {
+  if (!fingerprintFramePreloadPath) {
+    return;
+  }
+
+  try {
+    fs.unlinkSync(fingerprintFramePreloadPath);
+  } catch {
+    // Best-effort cleanup; the file is overwritten with a fresh session
+    // profile on the next SecureSphere start.
+  }
+
+  fingerprintFramePreloadPath = null;
+}
+
+function syncFingerprintFramePreloads() {
+  for (const configuredSession of configuredSessions) {
+    syncFingerprintFramePreload(configuredSession);
+  }
+
+  const hasRegisteredPreload = [...configuredSessions].some((configuredSession) =>
+    fingerprintFramePreloads.has(configuredSession)
+  );
+
+  if (!hasRegisteredPreload) {
+    deleteFingerprintFramePreloadFile();
+  }
+}
+
+async function installFingerprintDocumentStartGuard(contents) {
+  if (
+    !contents ||
+    contents.isDestroyed() ||
+    !settingsStore?.get('fingerprintProtection') ||
+    !fingerprintGuard?.isEnabled()
+  ) {
+    return;
+  }
+
+  if (fingerprintDocumentStartScripts.has(contents)) {
+    return;
+  }
+
+  fingerprintDocumentStartScripts.set(contents, 'pending');
+
+  try {
+    const source = createCdpCanvasGuardScript(fingerprintGuard.getProfile());
+
+    if (!contents.debugger.isAttached()) {
+      contents.debugger.attach('1.3');
+    }
+
+    contents.debugger.on('message', (event, method, params, sessionId) => {
+      if (method !== 'Target.attachedToTarget' || !params?.sessionId) {
+        return;
+      }
+
+      const targetSessionId = params.sessionId || sessionId;
+
+      Promise.all([
+        contents.debugger.sendCommand('Page.enable', {}, targetSessionId),
+        contents.debugger.sendCommand(
+          'Page.addScriptToEvaluateOnNewDocument',
+          { source },
+          targetSessionId
+        )
+      ])
+        .catch((error) => {
+          console.warn(
+            'Could not install Fingerprint Guard Canvas script in child target:',
+            error.message
+          );
+        })
+        .finally(() => {
+          contents.debugger
+            .sendCommand('Runtime.runIfWaitingForDebugger', {}, targetSessionId)
+            .catch(() => {});
+        });
+    });
+
+    await contents.debugger.sendCommand('Target.setAutoAttach', {
+      autoAttach: true,
+      waitForDebuggerOnStart: true,
+      flatten: true
+    });
+    await contents.debugger.sendCommand('Page.enable');
+    const result = await contents.debugger.sendCommand(
+      'Page.addScriptToEvaluateOnNewDocument',
+      { source }
+    );
+
+    fingerprintDocumentStartScripts.set(contents, result.identifier);
+
+    contents.once('destroyed', () => {
+      fingerprintDocumentStartScripts.delete(contents);
+    });
+  } catch (error) {
+    fingerprintDocumentStartScripts.delete(contents);
+    console.warn(
+      'Could not install Fingerprint Guard document-start Canvas script:',
+      error.message
+    );
+  }
 }
 
 async function applyTorToConfiguredSessions() {
@@ -174,6 +356,8 @@ async function applyTorToConfiguredSessions() {
 }
 
 function hardenWebContents(contents) {
+  installFingerprintDocumentStartGuard(contents);
+
   contents.setWindowOpenHandler(({ url }) => {
     debugPhishing('[phishing:main] window-open intercepted', {
       url: redactUrlForLog(url),
@@ -212,6 +396,12 @@ const phishingWarningDir = path.join(
   'phishing',
   'ui'
 );
+const fingerprintTestDir = path.join(
+  __dirname,
+  'features',
+  'fingerprinting',
+  'self-test'
+);
     if (parsed.hostname === 'welcome') {
       return net.fetch(`file://${path.join(rendererDir, 'welcome.html')}`);    }
 
@@ -228,6 +418,20 @@ const phishingWarningDir = path.join(
         return net.fetch(`file://${path.join(phishingWarningDir, assetName)}`);      }
     }
 
+    if (parsed.hostname === 'fingerprint-test') {
+      const assetMap = new Map([
+        ['/', 'fingerprintSelfTest.html'],
+        ['/index.html', 'fingerprintSelfTest.html'],
+        ['/fingerprintSelfTest.css', 'fingerprintSelfTest.css'],
+        ['/fingerprintSelfTest.js', 'fingerprintSelfTest.js']
+      ]);
+      const assetName = assetMap.get(parsed.pathname);
+
+      if (assetName) {
+        return net.fetch(`file://${path.join(fingerprintTestDir, assetName)}`);
+      }
+    }
+
     if (parsed.hostname === 'demo-phishing-warning') {
       return new Response('Demo phishing warning route is handled by the browser UI.', { status: 404 });
     }
@@ -242,11 +446,6 @@ function registerWebContentsHardening() {
     configureBrowserSession(contents.session);
 
     contents.on('will-attach-webview', (attachEvent, webPreferences, params) => {
-      const legacyPreload = path.join(
-  __dirname,
-  'browserPreload.js'
-);
-
 const fingerprintGuardV2Preload = path.join(
   __dirname,
   'browserPreloadV2.js'
@@ -259,13 +458,14 @@ webPreferences.webSecurity = true;
 webPreferences.allowRunningInsecureContent = false;
 webPreferences.spellcheck = false;
 
-if (USE_FINGERPRINT_GUARD_V2) {
+if (settingsStore.get('fingerprintProtection')) {
   webPreferences.preload = fingerprintGuardV2Preload;
 
   webPreferences.additionalArguments =
     fingerprintGuard.getPreloadArguments();
 } else {
-  webPreferences.preload = legacyPreload;
+  webPreferences.preload = fingerprintGuardV2Preload;
+  webPreferences.additionalArguments = [];
 }
 
       params.allowpopups = 'false';
@@ -323,16 +523,9 @@ function registerIpc() {
     }
 
     if (key === 'fingerprintProtection') {
-  const enabled = Boolean(value);
-
-  if (USE_FINGERPRINT_GUARD_V2) {
-    fingerprintGuard.setEnabled(enabled);
-    fingerprintProtection.setEnabled(false);
-  } else {
-    fingerprintProtection.setEnabled(enabled);
-    fingerprintGuard.setEnabled(false);
-  }
-}
+      fingerprintGuard.setEnabled(Boolean(value));
+      syncFingerprintFramePreloads();
+    }
 
     if (key === 'phishingProtection') {
       phishingService.setEnabled(Boolean(value));
@@ -429,17 +622,10 @@ function registerIpc() {
   });
 
   ipcMain.handle('privacy:get-fingerprint-config', () => {
-  if (USE_FINGERPRINT_GUARD_V2) {
     return {
-      enabled: false,
-      genericUserAgent: null
+      enabled: settingsStore.get('fingerprintProtection'),
+      guard: fingerprintGuard.getStatus()
     };
-  }
-
-  return {
-    enabled: settingsStore.get('fingerprintProtection'),
-    genericUserAgent: fingerprintProtection.getGenericUserAgent()
-  };
 });
 
   ipcMain.handle('browser:open-external', async (event, url) => {
@@ -526,7 +712,6 @@ app.whenReady().then(async () => {
     }
   });
   torService = createTorService(getBrowserSession(), settingsStore);
-  fingerprintProtection = createFingerprintProtection(settingsStore);
   fingerprintGuard = createFingerprintGuard();
   phishingService = createPhishingService({
     projectRoot: path.resolve(__dirname, '..'),
@@ -540,11 +725,8 @@ app.whenReady().then(async () => {
   await filterEngine.initialize();
   await torService.apply(settingsStore.get('torMode'));
   configureBrowserSession(getBrowserSession());
-  fingerprintProtection.setEnabled(settingsStore.get('fingerprintProtection'));
-  fingerprintGuard.setEnabled(
-  USE_FINGERPRINT_GUARD_V2 &&
-  settingsStore.get('fingerprintProtection')
-);
+  fingerprintGuard.setEnabled(settingsStore.get('fingerprintProtection'));
+  syncFingerprintFramePreloads();
 
   createWindow();
 
@@ -559,4 +741,8 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit();
   }
+});
+
+app.on('before-quit', () => {
+  deleteFingerprintFramePreloadFile();
 });

@@ -80,7 +80,7 @@
 
           <label class="toggle-card">
             <span>
-              <strong>Fingerprinting Protection</strong>
+              <strong>SecureSphere Fingerprint Guard</strong>
               <small id="fingerprintStatus">Loading...</small>
             </span>
             <input id="fingerprintToggle" type="checkbox" />
@@ -105,11 +105,11 @@
             <h2>Demo Tests</h2>
             <button id="torTestButton" class="wide-button">Tor IP Check</button>
             <button id="retryTorButton" class="wide-button">Retry Tor Detection</button>
-            <button class="wide-button" data-test-url="https://browserleaks.com/javascript">Fingerprint Check</button>
+            <button class="wide-button" data-test-url="privabrowse://fingerprint-test/">Run Fingerprint Self-Test</button>
             <button id="trackerTestButton" class="wide-button">Run Tracker Blocking Test</button>
             <button id="refreshFiltersButton" class="wide-button">Refresh Filter Lists</button>
             <button id="clearDataButton" class="wide-button danger">Clear Browser Data</button>
-            <p id="demoTestStatus" class="panel-note">Demo checks run locally unless they open a fingerprint page.</p>
+            <p id="demoTestStatus" class="panel-note">Demo checks run locally unless they open a network validation page.</p>
           </section>
 
           <p id="lastBlocked" class="panel-note">No tracker blocked yet.</p>
