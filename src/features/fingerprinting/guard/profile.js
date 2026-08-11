@@ -1,3 +1,5 @@
+const crypto = require('crypto');
+
 const DEFAULT_PROFILE = Object.freeze({
   platform: 'Win32',
   language: 'en-US',
@@ -8,10 +10,18 @@ const DEFAULT_PROFILE = Object.freeze({
   pixelDepth: 24
 });
 
+function createSessionSeed() {
+  return crypto.randomBytes(16).toString('hex');
+}
+
 function createFingerprintProfile() {
   return {
     ...DEFAULT_PROFILE,
-    languages: [...DEFAULT_PROFILE.languages]
+    languages: [...DEFAULT_PROFILE.languages],
+
+    // Generated once when SecureSphere starts.
+    // Later guards derive site-specific deterministic noise from it.
+    sessionSeed: createSessionSeed()
   };
 }
 

@@ -257,10 +257,17 @@ function wireWebview(tab) {
   });
 
   tab.webview.addEventListener('did-stop-loading', () => {
-    loadingBar.classList.remove('active');
-    updateNavButtons();
-  });
+  loadingBar.classList.remove('active');
 
+  const currentTitle = tab.webview.getTitle();
+
+  tab.title =
+    currentTitle ||
+    titleFromUrl(tab.url);
+
+  renderTabs();
+  updateNavButtons();
+});
   tab.webview.addEventListener('did-navigate', (event) => {
     tab.url = event.url;
     tab.redirectAuthorization = null;

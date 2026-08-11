@@ -93,11 +93,222 @@ function installNavigatorGuard(profile) {
     args: [profile]
   });
 }
+function installCanvasGuard(profile) {
+  contextBridge.executeInMainWorld({
+    func: (guardProfile) => {
+      'use strict';
 
+      if (
+        typeof HTMLCanvasElement === 'undefined' ||
+        typeof CanvasRenderingContext2D === 'undefined'
+      ) {
+        return false;
+      }
+
+      const originalGetImageData =
+        CanvasRenderingContext2D.prototype.getImageData;
+
+      const originalPutImageData =
+        CanvasRenderingContext2D.prototype.putImageData;
+
+      const originalDrawImage =
+        CanvasRenderingContext2D.prototype.drawImage;
+
+      const originalToDataURL =
+        HTMLCanvasElement.prototype.toDataURL;
+
+      const originalToBlob =
+        HTMLCanvasElement.prototype.toBlob;
+
+      function hashString(value) {
+        let hash = 2166136261;
+
+        for (let i = 0; i < value.length; i += 1) {
+          hash ^= value.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+
+        return hash >>> 0;
+      }
+
+      function mixNumber(value) {
+        let mixed = value >>> 0;
+
+        mixed ^= mixed >>> 16;
+        mixed = Math.imul(mixed, 0x7feb352d);
+        mixed ^= mixed >>> 15;
+        mixed = Math.imul(mixed, 0x846ca68b);
+        mixed ^= mixed >>> 16;
+
+        return mixed >>> 0;
+      }
+
+      const siteSeed = hashString(
+        `${guardProfile.sessionSeed}:${location.origin}`
+      );
+
+      function perturbPixels(
+  pixels,
+  width,
+  height,
+  offsetX = 0,
+  offsetY = 0
+) {
+  const totalPixels = width * height;
+
+  if (totalPixels <= 0) {
+    return;
+  }
+
+  const modificationCount =
+    Math.min(16, totalPixels);
+
+  for (
+    let i = 0;
+    i < modificationCount;
+    i += 1
+  ) {
+    const mixed = mixNumber(
+      siteSeed ^
+      Math.imul(i + 1, 0x9e3779b1) ^
+      Math.imul(offsetX, 131) ^
+      Math.imul(offsetY, 137) ^
+      width ^
+      Math.imul(height, 257)
+    );
+
+    const pixelIndex =
+      mixed % totalPixels;
+
+    const channel =
+      (mixed >>> 8) % 3;
+
+    const index =
+      (pixelIndex * 4) + channel;
+
+    pixels[index] ^= 1;
+  }
+}
+
+      CanvasRenderingContext2D.prototype.getImageData =
+        function protectedGetImageData(...args) {
+          const imageData =
+            originalGetImageData.apply(this, args);
+
+          const x = Number(args[0]) || 0;
+          const y = Number(args[1]) || 0;
+
+          perturbPixels(
+            imageData.data,
+            imageData.width,
+            imageData.height,
+            x,
+            y
+          );
+
+          return imageData;
+        };
+
+      function createProtectedClone(sourceCanvas) {
+        const clone = document.createElement('canvas');
+
+        clone.width = sourceCanvas.width;
+        clone.height = sourceCanvas.height;
+
+        const context = clone.getContext('2d');
+
+        if (!context) {
+          return null;
+        }
+
+        originalDrawImage.call(
+          context,
+          sourceCanvas,
+          0,
+          0
+        );
+
+        if (clone.width === 0 || clone.height === 0) {
+          return clone;
+        }
+
+        const imageData = originalGetImageData.call(
+          context,
+          0,
+          0,
+          clone.width,
+          clone.height
+        );
+
+        perturbPixels(
+          imageData.data,
+          imageData.width,
+          imageData.height
+        );
+
+        originalPutImageData.call(
+          context,
+          imageData,
+          0,
+          0
+        );
+
+        return clone;
+      }
+
+      HTMLCanvasElement.prototype.toDataURL =
+        function protectedToDataURL(...args) {
+          if (this.width === 0 || this.height === 0) {
+            return originalToDataURL.apply(this, args);
+          }
+
+          const protectedCanvas =
+            createProtectedClone(this);
+
+          if (!protectedCanvas) {
+            return originalToDataURL.apply(this, args);
+          }
+
+          return originalToDataURL.apply(
+            protectedCanvas,
+            args
+          );
+        };
+
+      if (typeof originalToBlob === 'function') {
+        HTMLCanvasElement.prototype.toBlob =
+          function protectedToBlob(...args) {
+            if (this.width === 0 || this.height === 0) {
+              return originalToBlob.apply(this, args);
+            }
+
+            const protectedCanvas =
+              createProtectedClone(this);
+
+            if (!protectedCanvas) {
+              return originalToBlob.apply(this, args);
+            }
+
+            return originalToBlob.apply(
+              protectedCanvas,
+              args
+            );
+          };
+      }
+
+      return true;
+    },
+
+    args: [{
+      sessionSeed: profile.sessionSeed
+    }]
+  });
+}
 const fingerprintProfile = readFingerprintProfile();
 
 if (fingerprintProfile) {
   installNavigatorGuard(fingerprintProfile);
+  installCanvasGuard(fingerprintProfile);
 }
 contextBridge.exposeInMainWorld('phishingWarningPage', {
   getState(token) {

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+
+  <title>SecureSphere Canvas Guard Test</title>
+
+  <style>
+    body {
+      background: white;
+      color: black;
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+
+    h2 {
+      color: black;
+    }
+
+    p {
+      color: black;
+      font-size: 18px;
+      margin: 10px 0;
+    }
+
+    canvas {
+      border: 1px solid #999;
+      margin-top: 20px;
+      background: white;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h2>SecureSphere Canvas Guard Self-Test</h2>
+
+  <p id="method"></p>
+  <p id="hash1"></p>
+  <p id="hash2"></p>
+  <p id="stable"></p>
+
+  <canvas
+    id="testCanvas"
+    width="300"
+    height="80">
+  </canvas>
+
+  <script>
+    function hashString(value) {
+      let hash = 2166136261;
+
+      for (let i = 0; i < value.length; i += 1) {
+        hash ^= value.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+
+      return (hash >>> 0).toString(16);
+    }
+
+    const canvas =
+      document.getElementById('testCanvas');
+
+    const ctx =
+      canvas.getContext('2d');
+
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = '18px Arial';
+
+    ctx.fillStyle = '#f60';
+    ctx.fillRect(120, 5, 70, 25);
+
+    ctx.fillStyle = '#069';
+    ctx.fillText(
+      'SecureSphere Canvas Test',
+      5,
+      30
+    );
+
+    ctx.fillStyle =
+      'rgba(102, 204, 0, 0.7)';
+
+    ctx.fillText(
+      'Fingerprint Guard V2',
+      8,
+      55
+    );
+
+    const first =
+      canvas.toDataURL();
+
+    const second =
+      canvas.toDataURL();
+
+    const firstHash =
+      hashString(first);
+
+    const secondHash =
+      hashString(second);
+
+    document.getElementById(
+      'method'
+    ).textContent =
+      'toDataURL method: ' +
+      HTMLCanvasElement.prototype
+        .toDataURL.name;
+
+    document.getElementById(
+      'hash1'
+    ).textContent =
+      'First hash: ' +
+      firstHash;
+
+    document.getElementById(
+      'hash2'
+    ).textContent =
+      'Second hash: ' +
+      secondHash;
+
+    document.getElementById(
+      'stable'
+    ).textContent =
+      'Stable in this page: ' +
+      (
+        firstHash === secondHash
+          ? 'YES'
+          : 'NO'
+      );
+  </script>
+
+</body>
+</html>
