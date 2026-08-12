@@ -5,6 +5,7 @@ function createCdpCanvasGuardScript(profile, options = {}) {
     webglVendor: profile.webglVendor,
     webglRenderer: profile.webglRenderer,
     webglLimits: profile.webglLimits,
+    fonts: profile.fonts,
     diagnostics: Boolean(options.diagnostics)
   };
 
@@ -90,6 +91,25 @@ function createCdpCanvasGuardScript(profile, options = {}) {
       });
     } catch {
       // Preserve native behavior if a descriptor is locked.
+    }
+  }
+
+  function defineMethod(object, name, method) {
+    if (!object) {
+      return false;
+    }
+
+    try {
+      defineValue(method, '__secureSphereCanvasWrapped', true);
+      Object.defineProperty(object, name, {
+        value: method,
+        configurable: true,
+        enumerable: false,
+        writable: true
+      });
+      return true;
+    } catch {
+      return false;
     }
   }
 
@@ -293,6 +313,177 @@ function createCdpCanvasGuardScript(profile, options = {}) {
       toDataURLName: HTMLCanvasElement.prototype.toDataURL.name,
       hasOffscreenCanvas: typeof OffscreenCanvas !== 'undefined'
     });
+  }
+
+  function installFontAccessGuard() {
+    const blockedLocalFontAccess = async function protectedQueryLocalFonts() {
+      throw new DOMException(
+        'Local font enumeration is blocked by SecureSphere privacy policy.',
+        'NotAllowedError'
+      );
+    };
+
+    if ('queryLocalFonts' in window) {
+      defineMethod(window, 'queryLocalFonts', blockedLocalFontAccess);
+    }
+
+    if ('queryLocalFonts' in self) {
+      defineMethod(self, 'queryLocalFonts', blockedLocalFontAccess);
+    }
+
+    record({
+      type: 'font-access-install',
+      installed: true,
+      queryLocalFonts: 'queryLocalFonts' in window,
+      localFontsEnabled: guardProfile.fonts?.localFontsEnabled !== false
+    });
+  }
+
+  function installFontMetricGuard() {
+    const fontProfile = guardProfile.fonts || {
+      commonFamilies: ['Arial', 'Times New Roman', 'Courier New', 'Segoe UI'],
+      genericFamilies: ['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui']
+    };
+    const commonFamilies = new Set(
+      (fontProfile.commonFamilies || []).map((family) => family.toLowerCase())
+    );
+    const genericFamilies = new Set(
+      (fontProfile.genericFamilies || []).map((family) => family.toLowerCase())
+    );
+
+    function splitFontFamilies(fontFamily) {
+      return String(fontFamily || '')
+        .split(',')
+        .map((family) => family.trim().replace(/^["']|["']$/g, ''))
+        .filter(Boolean);
+    }
+
+    function normalizeFontFamilyForProbe(fontFamily) {
+      const normalizedFamilies = splitFontFamilies(fontFamily)
+        .filter((family) => {
+          const lower = family.toLowerCase();
+
+          return commonFamilies.has(lower) || genericFamilies.has(lower);
+        });
+
+      return normalizedFamilies.length > 0
+        ? normalizedFamilies.join(', ')
+        : 'sans-serif';
+    }
+
+    function isFontProbeElement(element) {
+      if (!element || typeof getComputedStyle !== 'function') {
+        return false;
+      }
+
+      const style = getComputedStyle(element);
+      const fontSize = Number.parseFloat(style.fontSize) || 0;
+      const id = String(element.id || '');
+      const position = style.position;
+      const left = Number.parseFloat(style.left) || 0;
+      const top = Number.parseFloat(style.top) || 0;
+
+      return (
+        /^div_/i.test(id) ||
+        (
+          fontSize >= 512 &&
+          (
+            /^span_|^div_/i.test(id) ||
+            ((position === 'absolute' || position === 'fixed') &&
+              (left <= -1000 || top <= -1000))
+          )
+        )
+      );
+    }
+
+    function cloneForSanitizedFontMeasurement(element) {
+      const clone = element.cloneNode(true);
+      const originalStyle = getComputedStyle(element);
+      const sanitizedFamily = normalizeFontFamilyForProbe(
+        originalStyle.fontFamily
+      );
+
+      clone.style.cssText = element.style.cssText;
+      clone.style.setProperty('font-family', sanitizedFamily, 'important');
+      clone.style.setProperty('position', 'absolute', 'important');
+      clone.style.setProperty('left', '-10000px', 'important');
+      clone.style.setProperty('top', '-10000px', 'important');
+      clone.style.setProperty('visibility', 'hidden', 'important');
+      clone.style.setProperty('pointer-events', 'none', 'important');
+
+      for (const descendant of clone.querySelectorAll('*')) {
+        descendant.style.setProperty(
+          'font-family',
+          sanitizedFamily,
+          'important'
+        );
+      }
+
+      return clone;
+    }
+
+    function installFontMetricGetter(property) {
+      const descriptor = Object.getOwnPropertyDescriptor(
+        HTMLElement.prototype,
+        property
+      );
+
+      if (!descriptor || typeof descriptor.get !== 'function') {
+        return;
+      }
+
+      try {
+        Object.defineProperty(HTMLElement.prototype, property, {
+          get() {
+            if (!isFontProbeElement(this)) {
+              return descriptor.get.call(this);
+            }
+
+            const parent =
+              this.ownerDocument?.body ||
+              this.ownerDocument?.documentElement;
+
+            if (!parent) {
+              return descriptor.get.call(this);
+            }
+
+            const clone = cloneForSanitizedFontMeasurement(this);
+
+            try {
+              parent.appendChild(clone);
+              const value = descriptor.get.call(clone);
+
+              record({
+                type: 'font-metric-normalized',
+                property,
+                id: this.id || '',
+                fontFamily: getComputedStyle(this).fontFamily,
+                normalizedValue: value
+              });
+
+              return value;
+            } finally {
+              clone.remove();
+            }
+          },
+          configurable: true,
+          enumerable: descriptor.enumerable
+        });
+      } catch {
+        // Preserve native behavior if Chromium locks the descriptor.
+      }
+    }
+
+    for (const property of [
+      'offsetWidth',
+      'offsetHeight',
+      'clientWidth',
+      'clientHeight',
+      'scrollWidth',
+      'scrollHeight'
+    ]) {
+      installFontMetricGetter(property);
+    }
   }
 
   function installWebGlGuard() {
@@ -554,6 +745,8 @@ function createCdpCanvasGuardScript(profile, options = {}) {
 
   installCanvasGuard();
   installWebGlGuard();
+  installFontAccessGuard();
+  installFontMetricGuard();
 })();
 `;
 }

@@ -24,6 +24,10 @@ const {
   createMockNativeProfile,
   normalizeMockWebGlProfile
 } = require('../src/features/fingerprinting/guard/webglProfile');
+const {
+  createMockNativeFontEnvironment,
+  normalizeMockFontEnvironment
+} = require('../src/features/fingerprinting/guard/fontProfile');
 
 function decodeProfileArgument(argument) {
   assert.ok(argument.startsWith(PROFILE_ARGUMENT_PREFIX));
@@ -188,6 +192,37 @@ function testWebGlMockNormalization() {
   assert.ok(!protectedA.webgl2Extensions.includes('EXT_disjoint_timer_query_webgl2'));
 }
 
+function testFontMockNormalization() {
+  const nativeA = createMockNativeFontEnvironment([
+    'Arial',
+    'Times New Roman',
+    'Courier New',
+    'Segoe UI',
+    'Calibri',
+    'Agency FB',
+    'Jokerman'
+  ]);
+  const nativeB = createMockNativeFontEnvironment([
+    'Arial',
+    'Times New Roman',
+    'Courier New',
+    'Segoe UI',
+    'Bahnschrift',
+    'Vivaldi',
+    'Yu Gothic'
+  ]);
+
+  assert.notDeepEqual(nativeA, nativeB);
+
+  const protectedA = normalizeMockFontEnvironment(nativeA);
+  const protectedB = normalizeMockFontEnvironment(nativeB);
+
+  assert.deepEqual(protectedA, protectedB);
+  assert.equal(protectedA.localFontsEnabled, false);
+  assert.ok(!protectedA.families.includes('Agency FB'));
+  assert.ok(!protectedA.families.includes('Vivaldi'));
+}
+
 function run() {
   testProfileConsistency();
   testSeedDerivation();
@@ -195,6 +230,7 @@ function run() {
   testGuardEnableDisable();
   testPreloadSemantics();
   testWebGlMockNormalization();
+  testFontMockNormalization();
 
   console.log('Fingerprint Guard V2 tests passed.');
 }

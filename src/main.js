@@ -291,6 +291,36 @@ async function installFingerprintDocumentStartGuard(contents) {
 
   try {
     const source = createCdpCanvasGuardScript(fingerprintGuard.getProfile());
+    const fontProfile = fingerprintGuard.getProfile().fonts || {};
+
+    async function applyLocalFontPolicy(targetSessionId) {
+      if (fontProfile.localFontsEnabled !== false) {
+        return;
+      }
+
+      try {
+        await contents.debugger.sendCommand(
+          'DOM.enable',
+          {},
+          targetSessionId
+        );
+        await contents.debugger.sendCommand(
+          'CSS.enable',
+          {},
+          targetSessionId
+        );
+        await contents.debugger.sendCommand(
+          'CSS.setLocalFontsEnabled',
+          { enabled: false },
+          targetSessionId
+        );
+      } catch (error) {
+        console.warn(
+          'Could not apply Fingerprint Guard local-font CDP policy:',
+          error.message
+        );
+      }
+    }
 
     if (!contents.debugger.isAttached()) {
       contents.debugger.attach('1.3');
@@ -304,16 +334,17 @@ async function installFingerprintDocumentStartGuard(contents) {
       const targetSessionId = params.sessionId || sessionId;
 
       Promise.all([
-        contents.debugger.sendCommand('Page.enable', {}, targetSessionId),
-        contents.debugger.sendCommand(
-          'Page.addScriptToEvaluateOnNewDocument',
-          { source },
-          targetSessionId
-        )
+        applyLocalFontPolicy(targetSessionId),
+        contents.debugger.sendCommand('Page.enable', {}, targetSessionId)
+          .then(() => contents.debugger.sendCommand(
+            'Page.addScriptToEvaluateOnNewDocument',
+            { source },
+            targetSessionId
+          ))
       ])
         .catch((error) => {
           console.warn(
-            'Could not install Fingerprint Guard Canvas script in child target:',
+            'Could not install Fingerprint Guard document-start script in child target:',
             error.message
           );
         })
@@ -329,6 +360,7 @@ async function installFingerprintDocumentStartGuard(contents) {
       waitForDebuggerOnStart: true,
       flatten: true
     });
+    await applyLocalFontPolicy();
     await contents.debugger.sendCommand('Page.enable');
     const result = await contents.debugger.sendCommand(
       'Page.addScriptToEvaluateOnNewDocument',

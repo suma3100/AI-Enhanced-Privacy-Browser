@@ -172,9 +172,17 @@ npm run test:tor
 Fingerprint Guard V2 tests:
 
 ```powershell
+npm.cmd run lint:syntax
 npm.cmd run test:fingerprint
+npm.cmd run test:fingerprint:electron
+npm.cmd run test:fingerprint:browserleaks
 npm.cmd run test:fingerprint:webgl
+npm.cmd run test:fingerprint:fonts
+npm.cmd run test:fingerprint:audio
+npm.cmd run test:fingerprint:external
 ```
+
+`npm.cmd run test:fingerprint:fonts:strict` is available as the hard BrowserLeaks font-isolation check. It currently fails because stock Electron 37 / Chromium 138 still exposes installed CSS font metrics through ordinary layout; the normal fonts command validates the supported LIMITED behavior.
 
 Direct Python inference test:
 
@@ -253,12 +261,14 @@ Protected and reduced surfaces:
 - WebGL 1 and WebGL 2 vendor/renderer normalization, coherent capability/extension/shader precision normalization, and `readPixels` readback perturbation.
 - WebGPU adapter access is limited because full adapter spoofing is engine-level.
 - Audio Analyzer readout arrays receive stable sparse noise; `AudioBuffer.getChannelData()` remains native and writable.
-- Fonts, font checks, canvas text measurement, ClientRects, display metadata, timezone/Intl/Date strings, media-device labels, permissions, geolocation, Battery, Network Information, speech voices, Gamepads, WebBluetooth, WebUSB, Serial, and HID are blocked, normalized, reduced, or permission controlled where safely configurable.
+- Fonts are LIMITED: explicit Local Font Access enumeration is blocked, remote WOFF/WOFF2 web fonts continue working, and selected large font-probe metrics are normalized, but real BrowserLeaks still reports the host installed-font metric dictionary in stock Electron/Chromium.
+- ClientRects, display metadata, timezone/Intl/Date strings, media-device labels, permissions, geolocation, Battery, Network Information, speech voices, Gamepads, WebBluetooth, WebUSB, Serial, and HID are blocked, normalized, reduced, or permission controlled where safely configurable.
 - WebRTC is configured with Chromium's non-proxied UDP restriction to reduce local IP leakage.
 
 Limitations:
 
 - TLS JA3/JA4, HTTP/2, QUIC/HTTP/3, TCP/IP/JA4T, DNS resolver identity, IPv6 routing behavior, and full WebGPU adapter fingerprints are browser-engine, OS, proxy, or network-stack surfaces. They are documented honestly rather than reported as JavaScript-level passes.
+- Full CSS installed-font matching isolation would require a deeper Blink/Chromium font sandbox, standardized local font namespace, or Chromium fork.
 - Tracker/content-filter detection can reveal that protection is active by observing blocked requests.
 
 BrowserLeaks and TraceReveal are external validation/reference tools only. SecureSphere does not require them for fingerprint protection, and the local self-test does not copy BrowserLeaks source, UI, text, branding, CSS, or assets.

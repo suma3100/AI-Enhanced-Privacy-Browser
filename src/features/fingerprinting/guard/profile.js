@@ -3,6 +3,10 @@ const {
   DEFAULT_WEBGL_PROFILE,
   cloneWebGlProfile
 } = require('./webglProfile');
+const {
+  SECURESPHERE_FONT_PROFILE,
+  cloneFontProfile
+} = require('./fontProfile');
 
 const DEFAULT_PROFILE = Object.freeze({
   osName: 'Windows',
@@ -37,6 +41,7 @@ const DEFAULT_PROFILE = Object.freeze({
   webglVendor: DEFAULT_WEBGL_PROFILE.vendor,
   webglRenderer: DEFAULT_WEBGL_PROFILE.renderer,
   webglLimits: DEFAULT_WEBGL_PROFILE.numericLimits,
+  fonts: SECURESPHERE_FONT_PROFILE,
   webgpu: Object.freeze({
     mode: 'limited'
   }),
@@ -101,6 +106,7 @@ function createFingerprintProfile() {
     screen: { ...DEFAULT_PROFILE.screen },
     timezone: { ...DEFAULT_PROFILE.timezone },
     permissions: { ...DEFAULT_PROFILE.permissions },
+    fonts: cloneFontProfile(DEFAULT_PROFILE.fonts),
     webgpu: { ...DEFAULT_PROFILE.webgpu },
     webgl: cloneWebGlProfile(DEFAULT_PROFILE.webgl),
     webglLimits: { ...DEFAULT_PROFILE.webglLimits },

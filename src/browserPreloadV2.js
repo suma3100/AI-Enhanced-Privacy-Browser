@@ -299,6 +299,121 @@ function installFingerprintGuard(profile) {
             0
           );
         }
+
+        if (typeof window.matchMedia === 'function') {
+          const originalMatchMedia = window.matchMedia;
+
+          function evaluateScreenMediaQuery(query, nativeMatches) {
+            const text = String(query || '').toLowerCase();
+            let matched = nativeMatches;
+            const checks = [
+              ['device-width', values.width],
+              ['width', values.width],
+              ['device-height', values.height],
+              ['height', values.height]
+            ];
+
+            for (const [name, profileValue] of checks) {
+              const minMatch = text.match(
+                new RegExp(`min-${name}\\s*:\\s*(\\d+(?:\\.\\d+)?)px`)
+              );
+              const maxMatch = text.match(
+                new RegExp(`max-${name}\\s*:\\s*(\\d+(?:\\.\\d+)?)px`)
+              );
+              const exactMatch = text.match(
+                new RegExp(`(^|\\()\\s*${name}\\s*:\\s*(\\d+(?:\\.\\d+)?)px`)
+              );
+
+              if (minMatch) {
+                matched = profileValue >= Number(minMatch[1]);
+              }
+
+              if (maxMatch) {
+                matched = profileValue <= Number(maxMatch[1]);
+              }
+
+              if (exactMatch) {
+                matched = profileValue === Number(exactMatch[2]);
+              }
+            }
+
+            const dppxMatch = text.match(
+              /(?:^|\()\s*(?:min-|max-)?resolution\s*:\s*(\d+(?:\.\d+)?)dppx/
+            );
+            const dpiMatch = text.match(
+              /(?:^|\()\s*(?:min-|max-)?resolution\s*:\s*(\d+(?:\.\d+)?)dpi/
+            );
+
+            if (dppxMatch) {
+              const expected = Number(dppxMatch[1]);
+
+              if (text.includes('min-resolution')) {
+                matched = values.devicePixelRatio >= expected;
+              } else if (text.includes('max-resolution')) {
+                matched = values.devicePixelRatio <= expected;
+              } else {
+                matched = values.devicePixelRatio === expected;
+              }
+            }
+
+            if (dpiMatch) {
+              const expected = Number(dpiMatch[1]);
+              const dpi = values.devicePixelRatio * 96;
+
+              if (text.includes('min-resolution')) {
+                matched = dpi >= expected;
+              } else if (text.includes('max-resolution')) {
+                matched = dpi <= expected;
+              } else {
+                matched = dpi === expected;
+              }
+            }
+
+            return matched;
+          }
+
+          try {
+            Object.defineProperty(window, 'matchMedia', {
+              value(query) {
+                const nativeList = originalMatchMedia.call(window, query);
+                const matches = evaluateScreenMediaQuery(query, nativeList.matches);
+
+                return new Proxy(nativeList, {
+  get(target, property) {
+    if (property === 'matches') {
+      return matches;
+    }
+
+    const value = Reflect.get(
+      target,
+      property,
+      target
+    );
+
+    if (typeof value === 'function') {
+      return value.bind(target);
+    }
+
+    return value;
+  },
+
+  set(target, property, value) {
+    return Reflect.set(
+      target,
+      property,
+      value,
+      target
+    );
+  }
+});
+              },
+              configurable: true,
+              writable: true
+            });
+          } catch {
+            // Keep native media queries when the method cannot be replaced.
+          }
+        }
       }
 
       function installTimezoneGuard() {
@@ -434,41 +549,85 @@ function installFingerprintGuard(profile) {
           }
         );
 
-        if (originalDateTimeFormat) {
-          const protectedDateTimeFormat = function protectedDateTimeFormat(...args) {
-            return Reflect.construct(
-              originalDateTimeFormat,
-              normalizeLocaleOptions(args),
-              new.target || originalDateTimeFormat
-            );
-          };
+             if (originalDateTimeFormat) {
+          const NativeDateTimeFormat = originalDateTimeFormat;
 
-          try {
-            protectedDateTimeFormat.prototype = originalDateTimeFormat.prototype;
-            defineValue(protectedDateTimeFormat, 'toString', () =>
-              originalDateTimeFormat.toString()
-            );
-            Object.defineProperty(Intl, 'DateTimeFormat', {
-              value: protectedDateTimeFormat,
-              configurable: true,
-              writable: true
-            });
-          } catch {
-            // Keep the native constructor if it cannot be safely replaced.
-          }
+          const ProtectedDateTimeFormat = new Proxy(
+            NativeDateTimeFormat,
+            {
+              apply(target, thisArg, args) {
+                return Reflect.apply(
+                  target,
+                  thisArg,
+                  normalizeLocaleOptions(args)
+                );
+              },
 
-          wrapMethod(Intl.DateTimeFormat.prototype, 'resolvedOptions', (original) =>
-            function protectedResolvedOptions(...args) {
-              const options = original.apply(this, args);
-              return {
-                ...options,
-                locale: guardProfile.language,
-                timeZone: timezone.name
-              };
+              construct(target, args, newTarget) {
+                return Reflect.construct(
+                  target,
+                  normalizeLocaleOptions(args),
+                  newTarget
+                );
+              }
             }
           );
+
+          const dateTimeFormatDescriptor =
+            Object.getOwnPropertyDescriptor(
+              Intl,
+              'DateTimeFormat'
+            );
+
+          try {
+            Object.defineProperty(
+              Intl,
+              'DateTimeFormat',
+              {
+                ...dateTimeFormatDescriptor,
+                value: ProtectedDateTimeFormat
+              }
+            );
+          } catch {
+            // Preserve the native constructor if Chromium rejects replacement.
+          }
+
+          const nativeResolvedOptions =
+            NativeDateTimeFormat.prototype.resolvedOptions;
+
+          const resolvedOptionsDescriptor =
+            Object.getOwnPropertyDescriptor(
+              NativeDateTimeFormat.prototype,
+              'resolvedOptions'
+            );
+
+          try {
+            Object.defineProperty(
+              NativeDateTimeFormat.prototype,
+              'resolvedOptions',
+              {
+                ...resolvedOptionsDescriptor,
+
+                value: function protectedResolvedOptions(...args) {
+                  const options = Reflect.apply(
+                    nativeResolvedOptions,
+                    this,
+                    args
+                  );
+
+                  return {
+                    ...options,
+                    timeZone: timezone.name
+                  };
+                }
+              }
+            );
+          } catch {
+            // Preserve native resolvedOptions if it cannot be replaced.
+          }
         }
       }
+
 
       function perturbPixels(pixels, width, height, seed, offsetX = 0, offsetY = 0) {
         const totalPixels = width * height;
@@ -993,52 +1152,208 @@ function installFingerprintGuard(profile) {
 
       function installFontAndRectGuard() {
         const fontSeed = surfaceSeed('fonts');
+        const fontProfile = guardProfile.fonts || {
+          commonFamilies: ['Arial', 'Times New Roman', 'Courier New', 'Segoe UI'],
+          genericFamilies: ['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui'],
+          blockedProbeFamilies: []
+        };
+        const commonFamilies = new Set(
+          (fontProfile.commonFamilies || []).map((family) => family.toLowerCase())
+        );
+        const genericFamilies = new Set(
+          (fontProfile.genericFamilies || []).map((family) => family.toLowerCase())
+        );
+        const blockedProbeFamilies = new Set(
+          (fontProfile.blockedProbeFamilies || []).map((family) => family.toLowerCase())
+        );
+
+        function fontRequestMentions(font, familySet) {
+          const requested = String(font || '').toLowerCase();
+
+          for (const family of familySet) {
+            if (requested.includes(family)) {
+              return true;
+            }
+          }
+
+          return false;
+        }
+
+        function splitFontFamilies(fontFamily) {
+          return String(fontFamily || '')
+            .split(',')
+            .map((family) => family.trim().replace(/^["']|["']$/g, ''))
+            .filter(Boolean);
+        }
+
+        function normalizeFontFamilyForProbe(fontFamily) {
+          const normalizedFamilies = splitFontFamilies(fontFamily)
+            .filter((family) => {
+              const lower = family.toLowerCase();
+
+              return commonFamilies.has(lower) || genericFamilies.has(lower);
+            });
+
+          return normalizedFamilies.length > 0
+            ? normalizedFamilies.join(', ')
+            : 'sans-serif';
+        }
+
+        function isFontProbeElement(element) {
+          if (!element || typeof getComputedStyle !== 'function') {
+            return false;
+          }
+
+          const style = getComputedStyle(element);
+          const fontSize = Number.parseFloat(style.fontSize) || 0;
+          const id = String(element.id || '');
+          const position = style.position;
+          const left = Number.parseFloat(style.left) || 0;
+          const top = Number.parseFloat(style.top) || 0;
+
+          return (
+            /^div_/i.test(id) ||
+            (
+              fontSize >= 512 &&
+            (
+              /^span_|^div_/i.test(id) ||
+              ((position === 'absolute' || position === 'fixed') &&
+                (left <= -1000 || top <= -1000))
+            )
+            )
+          );
+        }
+
+        function cloneForSanitizedFontMeasurement(element) {
+          const clone = element.cloneNode(true);
+          const originalStyle = getComputedStyle(element);
+          const sanitizedFamily = normalizeFontFamilyForProbe(
+            originalStyle.fontFamily
+          );
+
+          clone.style.cssText = element.style.cssText;
+          clone.style.setProperty('font-family', sanitizedFamily, 'important');
+          clone.style.setProperty('position', 'absolute', 'important');
+          clone.style.setProperty('left', '-10000px', 'important');
+          clone.style.setProperty('top', '-10000px', 'important');
+          clone.style.setProperty('visibility', 'hidden', 'important');
+          clone.style.setProperty('pointer-events', 'none', 'important');
+
+          for (const descendant of clone.querySelectorAll('*')) {
+            descendant.style.setProperty(
+              'font-family',
+              sanitizedFamily,
+              'important'
+            );
+          }
+
+          return clone;
+        }
+
+        function installFontMetricGetter(property) {
+          const descriptor = Object.getOwnPropertyDescriptor(
+            HTMLElement.prototype,
+            property
+          );
+
+          if (!descriptor || typeof descriptor.get !== 'function') {
+            return;
+          }
+
+          try {
+            Object.defineProperty(HTMLElement.prototype, property, {
+              get() {
+                if (!isFontProbeElement(this)) {
+                  return descriptor.get.call(this);
+                }
+
+                const parent =
+                  this.ownerDocument?.body ||
+                  this.ownerDocument?.documentElement;
+
+                if (!parent) {
+                  return descriptor.get.call(this);
+                }
+
+                const clone = cloneForSanitizedFontMeasurement(this);
+
+                try {
+                  parent.appendChild(clone);
+                  return descriptor.get.call(clone);
+                } finally {
+                  clone.remove();
+                }
+              },
+              configurable: true,
+              enumerable: descriptor.enumerable
+            });
+          } catch {
+            // Preserve native layout metrics if Chromium locks the descriptor.
+          }
+        }
+
+        const blockedLocalFontAccess = async function protectedQueryLocalFonts() {
+          throw new DOMException(
+            'Local font enumeration is blocked by SecureSphere privacy policy.',
+            'NotAllowedError'
+          );
+        };
+
+        if ('queryLocalFonts' in window) {
+          defineMethod(window, 'queryLocalFonts', blockedLocalFontAccess);
+        }
+
+        if ('queryLocalFonts' in self) {
+          defineMethod(self, 'queryLocalFonts', blockedLocalFontAccess);
+        }
 
         if (document.fonts?.check) {
           wrapMethod(Object.getPrototypeOf(document.fonts), 'check', (original) =>
             function protectedFontCheck(font, text) {
-              const requested = String(font || '').toLowerCase();
-              const allowed =
-                requested.includes('arial') ||
-                requested.includes('segoe ui') ||
-                requested.includes('times new roman') ||
-                requested.includes('courier new') ||
-                requested.includes('serif') ||
-                requested.includes('sans-serif') ||
-                requested.includes('monospace');
+              if (fontRequestMentions(font, blockedProbeFamilies)) {
+                return false;
+              }
 
-              return allowed ? original.call(this, font, text) : false;
+              if (
+                fontRequestMentions(font, commonFamilies) ||
+                fontRequestMentions(font, genericFamilies)
+              ) {
+                return original.call(this, font, text);
+              }
+
+              return original.call(this, font, text);
             }
           );
+        }
+
+        for (const property of [
+          'offsetWidth',
+          'offsetHeight',
+          'clientWidth',
+          'clientHeight',
+          'scrollWidth',
+          'scrollHeight'
+        ]) {
+          installFontMetricGetter(property);
         }
 
         if (typeof CanvasRenderingContext2D !== 'undefined') {
           wrapMethod(CanvasRenderingContext2D.prototype, 'measureText', (original) =>
             function protectedMeasureText(...args) {
-              const metrics = original.apply(this, args);
-              const text = String(args[0] || '');
-              const mixed = mixNumber(fontSeed ^ hashString(`${this.font}:${text}`));
-              const delta = ((mixed % 3) - 1) * 0.01;
+              if (!fontRequestMentions(this.font, blockedProbeFamilies)) {
+                return original.apply(this, args);
+              }
+
+              const previousFont = this.font;
 
               try {
-                return new Proxy(metrics, {
-                  get(target, property, receiver) {
-                    const value = Reflect.get(target, property, receiver);
-
-                    if (
-                      typeof value === 'number' &&
-                      (property === 'width' ||
-                        String(property).startsWith('actualBoundingBox') ||
-                        String(property).startsWith('fontBoundingBox'))
-                    ) {
-                      return value + delta;
-                    }
-
-                    return value;
-                  }
-                });
-              } catch {
-                return metrics;
+                this.font = previousFont.replace(
+                  /(["'])?[^"',]+(["'])?/,
+                  'Arial'
+                );
+                return original.apply(this, args);
+              } finally {
+                this.font = previousFont;
               }
             }
           );
@@ -1074,18 +1389,16 @@ function installFingerprintGuard(profile) {
           wrapMethod(Object.getPrototypeOf(navigator.mediaDevices), 'enumerateDevices', (original) =>
             async function protectedEnumerateDevices(...args) {
               const devices = await original.apply(this, args);
-              return devices.map((device) => {
-                if (device.label) {
-                  return device;
-                }
+              const kinds = [...new Set(
+                devices.map((device) => device.kind)
+              )];
 
-                return {
-                  deviceId: '',
-                  groupId: '',
-                  kind: device.kind,
-                  label: ''
-                };
-              });
+              return kinds.map((kind) => ({
+                deviceId: '',
+                groupId: '',
+                kind,
+                label: ''
+              }));
             }
           );
         }
@@ -1195,24 +1508,27 @@ function installFingerprintGuard(profile) {
           );
         }
 
-        if ('bluetooth' in navigator) {
-          defineGetter(Navigator.prototype, 'bluetooth', undefined);
-          defineGetter(navigator, 'bluetooth', undefined);
+        function hideNavigatorProperty(property) {
+          try {
+            delete Navigator.prototype[property];
+          } catch {
+            // Fall back to undefined getter below.
+          }
+
+          try {
+            delete navigator[property];
+          } catch {
+            // Fall back to undefined getter below.
+          }
+
+          if (property in navigator) {
+            defineGetter(Navigator.prototype, property, undefined);
+            defineGetter(navigator, property, undefined);
+          }
         }
 
-        if ('usb' in navigator) {
-          defineGetter(Navigator.prototype, 'usb', undefined);
-          defineGetter(navigator, 'usb', undefined);
-        }
-
-        if ('serial' in navigator) {
-          defineGetter(Navigator.prototype, 'serial', undefined);
-          defineGetter(navigator, 'serial', undefined);
-        }
-
-        if ('hid' in navigator) {
-          defineGetter(Navigator.prototype, 'hid', undefined);
-          defineGetter(navigator, 'hid', undefined);
+        for (const property of ['bluetooth', 'usb', 'serial', 'hid']) {
+          hideNavigatorProperty(property);
         }
 
         if ('getGamepads' in navigator) {

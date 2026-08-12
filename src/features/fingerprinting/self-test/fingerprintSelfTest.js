@@ -23,6 +23,7 @@ function hashString(value) {
 function badgeClass(status) {
   return status.toLowerCase().replace(/\s+/g, '-')
     .replace('permission-controlled', 'permission')
+    .replace('not-protected-at-this-layer', 'not-protected')
     .replace('not-applicable', 'na');
 }
 
@@ -224,7 +225,7 @@ async function buildReport() {
   return [
     {
       name: 'Browser Identity',
-      status: 'Normalized',
+      status: 'NORMALIZED',
       description: 'Navigator identity is normalized to one coherent Chromium on Windows profile.',
       values: [
         `userAgent=${navigator.userAgent}`,
@@ -235,7 +236,7 @@ async function buildReport() {
     },
     {
       name: 'Hardware',
-      status: 'Normalized',
+      status: 'NORMALIZED',
       description: 'High-entropy CPU and memory values are rounded to common Chromium buckets.',
       values: [
         `hardwareConcurrency=${navigator.hardwareConcurrency}`,
@@ -245,7 +246,7 @@ async function buildReport() {
     },
     {
       name: 'Display',
-      status: 'Normalized',
+      status: 'NORMALIZED',
       description: 'Screen metadata is normalized while the viewport remains usable.',
       values: [
         `screen=${screen.width}x${screen.height}`,
@@ -260,8 +261,8 @@ async function buildReport() {
         window.__secureSphereFingerprintGuardV2 &&
         canvasHashA.exportHash === canvasHashB.exportHash &&
         canvasHashA.readbackHash === canvasHashB.readbackHash
-          ? 'Randomized'
-          : 'Limited',
+          ? 'RANDOMIZED'
+          : 'LIMITED',
       description: 'Canvas export and readback bytes are tested directly for stable current-session protection. Cross-session and per-origin output changes are covered by the Electron smoke test.',
       values: [
         `protectionInstalled=${Boolean(window.__secureSphereFingerprintGuardV2)}`,
@@ -277,7 +278,7 @@ async function buildReport() {
     },
     {
       name: 'WebGL',
-      status: webgl1.available || webgl2.available ? 'Normalized' : 'Not Applicable',
+      status: webgl1.available || webgl2.available ? 'NORMALIZED' : 'NOT APPLICABLE',
       description: 'WebGL vendor, renderer, capability limits, and readPixels output are reduced.',
       values: [
         `webgl1=${webgl1.vendor || 'unavailable'} / ${webgl1.renderer || 'unavailable'}`,
@@ -287,7 +288,7 @@ async function buildReport() {
     },
     {
       name: 'WebGPU',
-      status: 'Limited',
+      status: 'LIMITED',
       description: 'WebGPU adapter access is limited because full adapter-object spoofing is engine-level.',
       values: [
         `navigator.gpu=${'gpu' in navigator ? 'visible' : 'hidden'}`,
@@ -297,8 +298,8 @@ async function buildReport() {
     {
       name: 'Audio',
       status: audio.available && audio.analyserMethod.includes('protected')
-        ? 'Randomized'
-        : 'Limited',
+        ? 'RANDOMIZED'
+        : 'LIMITED',
       description: 'AnalyserNode readout arrays receive stable sparse noise; AudioBuffer semantics remain native.',
       values: [
         `available=${audio.available}`,
@@ -309,16 +310,17 @@ async function buildReport() {
     },
     {
       name: 'Fonts',
-      status: 'Limited',
-      description: 'Local font checks and canvas text measurement entropy are reduced without blocking normal fonts.',
+      status: 'LIMITED',
+      description: 'Local Font Access is blocked and selected large metric probes are normalized, but real BrowserLeaks still exposes installed CSS font metric entropy in stock Electron.',
       values: [
         `document.fonts=${Boolean(document.fonts)}`,
-        `arial=${document.fonts?.check ? document.fonts.check('12px Arial') : 'unavailable'}`
+        `arial=${document.fonts?.check ? document.fonts.check('12px Arial') : 'unavailable'}`,
+        `queryLocalFonts=${typeof window.queryLocalFonts}`
       ]
     },
     {
       name: 'WebRTC',
-      status: 'Permission Controlled',
+      status: 'PERMISSION CONTROLLED',
       description: 'Chromium is configured to disable non-proxied UDP to reduce local IP leakage.',
       values: [
         `RTCPeerConnection=${typeof RTCPeerConnection}`,
@@ -327,7 +329,7 @@ async function buildReport() {
     },
     {
       name: 'Client Hints',
-      status: highEntropy ? 'Normalized' : 'Not Applicable',
+      status: highEntropy ? 'NORMALIZED' : 'NOT APPLICABLE',
       description: 'JavaScript Client Hints agree with the User-Agent and HTTP Client Hint headers.',
       values: [
         `platform=${navigator.userAgentData?.platform || 'unavailable'}`,
@@ -337,7 +339,7 @@ async function buildReport() {
     },
     {
       name: 'Timezone',
-      status: timezoneReport.coherent ? 'Normalized' : 'Limited',
+      status: timezoneReport.coherent ? 'NORMALIZED' : 'LIMITED',
       description: 'Intl timezone and Date timezone string/locale representations must agree.',
       values: [
         `Intl=${timezoneReport.intlTimeZone}`,
@@ -350,7 +352,7 @@ async function buildReport() {
     },
     {
       name: 'Media',
-      status: 'Permission Controlled',
+      status: 'PERMISSION CONTROLLED',
       description: 'Media device labels remain unavailable before user permission.',
       values: [
         `devices=${devices.length}`,
@@ -359,13 +361,13 @@ async function buildReport() {
     },
     {
       name: 'Permissions',
-      status: 'Permission Controlled',
+      status: 'PERMISSION CONTROLLED',
       description: 'Sensitive APIs are denied or prompted through SecureSphere policy.',
       values: [`geolocation=${geolocationPermission.state}`]
     },
     {
       name: 'Speech Voices',
-      status: speech.normalized ? 'Normalized' : 'Limited',
+      status: speech.normalized ? 'NORMALIZED' : 'LIMITED',
       description: 'SpeechSynthesis voices are reduced to a generic SecureSphere list.',
       values: [
         `available=${speech.available}`,
@@ -377,7 +379,7 @@ async function buildReport() {
     },
     {
       name: 'Battery',
-      status: battery.blocked ? 'Blocked' : 'Limited',
+      status: battery.blocked ? 'BLOCKED' : 'LIMITED',
       description: 'Battery state must not expose host charge level or discharge timing.',
       values: [
         `available=${battery.available}`,
@@ -387,7 +389,7 @@ async function buildReport() {
     },
     {
       name: 'Network-Layer Privacy',
-      status: 'Limited',
+      status: 'LIMITED',
       description: 'Headers, DNT, GPC, WebRTC policy, and Network Information are controlled; TLS, HTTP/2, QUIC, and TCP fingerprints require engine-level work.',
       values: [
         `DNT=${navigator.doNotTrack}`,
@@ -395,6 +397,26 @@ async function buildReport() {
         `network=${navigator.connection
           ? `${navigator.connection.effectiveType}/${navigator.connection.downlink}/${navigator.connection.rtt}`
           : 'unavailable'}`
+      ]
+    },
+    {
+      name: 'ClientRects / DOM Geometry',
+      status: 'LIMITED',
+      description: 'Selected geometry APIs are rounded or normalized for known probes; true layout geometry remains exposed for compatibility.',
+      values: [
+        `getBoundingClientRect=${Element.prototype.getBoundingClientRect.name}`,
+        `getClientRects=${Element.prototype.getClientRects.name}`,
+        `offsetWidth=${Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth') ? 'available' : 'unavailable'}`
+      ]
+    },
+    {
+      name: 'TLS / HTTP2 / QUIC / DNS',
+      status: 'NOT PROTECTED AT THIS LAYER',
+      description: 'Transport and resolver fingerprints require Chromium network-stack, proxy, Tor, or OS-level control.',
+      values: [
+        'TLS/JA3/JA4=network stack',
+        'HTTP2/QUIC=Chromium transport',
+        'DNS identity=resolver path'
       ]
     }
   ];
@@ -410,9 +432,11 @@ async function run() {
   }
 
   const protectedCount = lastReport.filter((item) =>
-    ['Protected', 'Normalized', 'Randomized', 'Permission Controlled'].includes(item.status)
+    ['PROTECTED', 'NORMALIZED', 'RANDOMIZED', 'PERMISSION CONTROLLED', 'BLOCKED'].includes(item.status)
   ).length;
-  const limitedCount = lastReport.filter((item) => item.status === 'Limited').length;
+  const limitedCount = lastReport.filter((item) =>
+    ['LIMITED', 'NOT PROTECTED AT THIS LAYER'].includes(item.status)
+  ).length;
 
   summaryStatus.textContent = 'Complete';
   summaryProtected.textContent = String(protectedCount);

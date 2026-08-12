@@ -66,6 +66,24 @@ function validateFingerprintProfile(profile) {
     issues.push(...webglIssues);
   }
 
+  if (profile.fonts) {
+    const fontIssues = validateFontProfile(profile.fonts);
+    issues.push(...fontIssues);
+  }
+
+  if (profile.webgpu?.mode !== 'limited') {
+    issues.push('WebGPU profile must remain limited unless adapter entropy is normalized.');
+  }
+
+  if (profile.permissions) {
+    const permissionIssues = validatePermissions(profile.permissions);
+    issues.push(...permissionIssues);
+  }
+
+  if (profile.hardwareConcurrency < 2 || profile.hardwareConcurrency > 8) {
+    issues.push('hardwareConcurrency must stay in a common desktop bucket.');
+  }
+
   return issues;
 }
 
@@ -139,7 +157,71 @@ function validateWebGlProfile(webgl) {
   return issues;
 }
 
+function validateFontProfile(fonts) {
+  const issues = [];
+  const common = new Set(fonts.commonFamilies || []);
+  const generics = new Set(fonts.genericFamilies || []);
+
+  if (fonts.localFontsEnabled !== false) {
+    issues.push('Font profile must disable local-font lookup policy where CDP supports it.');
+  }
+
+  for (const requiredFamily of [
+    'Arial',
+    'Times New Roman',
+    'Courier New',
+    'Segoe UI'
+  ]) {
+    if (!common.has(requiredFamily)) {
+      issues.push(`Font profile missing common Windows family: ${requiredFamily}.`);
+    }
+  }
+
+  for (const requiredGeneric of [
+    'serif',
+    'sans-serif',
+    'monospace',
+    'system-ui'
+  ]) {
+    if (!generics.has(requiredGeneric)) {
+      issues.push(`Font profile missing generic family: ${requiredGeneric}.`);
+    }
+  }
+
+  for (const rareFamily of fonts.blockedProbeFamilies || []) {
+    if (common.has(rareFamily)) {
+      issues.push(`Rare/custom font must not be exposed as common: ${rareFamily}.`);
+    }
+  }
+
+  return issues;
+}
+
+function validatePermissions(permissions) {
+  const issues = [];
+
+  if (permissions.geolocation !== 'denied') {
+    issues.push('Geolocation permission must be denied by default.');
+  }
+
+  for (const permission of ['notifications', 'midi']) {
+    if (permissions[permission] !== 'denied') {
+      issues.push(`${permission} permission must be denied by default.`);
+    }
+  }
+
+  for (const permission of ['camera', 'microphone']) {
+    if (!['prompt', 'denied'].includes(permissions[permission])) {
+      issues.push(`${permission} permission must be prompt or denied.`);
+    }
+  }
+
+  return issues;
+}
+
 module.exports = {
   validateFingerprintProfile,
-  validateWebGlProfile
+  validateWebGlProfile,
+  validateFontProfile,
+  validatePermissions
 };

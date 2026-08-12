@@ -144,15 +144,70 @@ function setAddress(value) {
   addressInput.value = value || '';
 }
 
+function canWebviewGoBack(webview) {
+  try {
+    return typeof webview?.canGoBack === 'function'
+      ? webview.canGoBack()
+      : false;
+  } catch {
+    return false;
+  }
+}
+
+function canWebviewGoForward(webview) {
+  try {
+    return typeof webview?.canGoForward === 'function'
+      ? webview.canGoForward()
+      : false;
+  } catch {
+    return false;
+  }
+}
+
 function updateNavButtons() {
   const tab = activeTab();
 
-  if (!tab) {
+  if (!tab || !tab.webview) {
+    backBtn.disabled = true;
+    forwardBtn.disabled = true;
     return;
   }
 
-  backButton.disabled = !tab.webview.canGoBack();
-  forwardButton.disabled = !tab.webview.canGoForward();
+  backBtn.disabled = !canWebviewGoBack(tab.webview);
+  forwardBtn.disabled = !canWebviewGoForward(tab.webview);
+}
+
+function canWebviewGoBack(webview) {
+  try {
+    return typeof webview?.canGoBack === 'function'
+      ? webview.canGoBack()
+      : false;
+  } catch {
+    return false;
+  }
+}
+
+function canWebviewGoForward(webview) {
+  try {
+    return typeof webview?.canGoForward === 'function'
+      ? webview.canGoForward()
+      : false;
+  } catch {
+    return false;
+  }
+}
+
+function updateNavButtons() {
+  const tab = activeTab();
+
+  if (!tab || !tab.webview) {
+    backButton.disabled = true;
+    forwardButton.disabled = true;
+    return;
+  }
+
+  backButton.disabled = !canWebviewGoBack(tab.webview);
+  forwardButton.disabled = !canWebviewGoForward(tab.webview);
 }
 
 function titleFromUrl(url) {
@@ -220,33 +275,55 @@ function closeTab(id) {
 }
 
 function wireWebview(tab) {
+  tab.webview.addEventListener('dom-ready', () => {
+    updateNavButtons();
+  });
+
   tab.webview.addEventListener('will-navigate', (event) => {
     logPhishingNavigation('will-navigate', {
       eventUrl: redactUrl(event.url),
       allowedUrl: redactUrl(tab.allowedUrl)
     });
 
-    if (urlsEquivalent(event.url, tab.allowedUrl) || event.url.startsWith('privabrowse://')) {
+    if (
+      urlsEquivalent(event.url, tab.allowedUrl) ||
+      event.url.startsWith('privabrowse://')
+    ) {
       tab.allowedUrl = '';
-      logPhishingNavigation('will-navigate allowed without second check', {
-        eventUrl: redactUrl(event.url)
-      });
+
+      logPhishingNavigation(
+        'will-navigate allowed without second check',
+        {
+          eventUrl: redactUrl(event.url)
+        }
+      );
+
       return;
     }
 
     if (isAuthorizedRedirect(tab, event.url)) {
       tab.allowedUrl = event.url;
-      logPhishingNavigation('same-site redirect allowed without second check', {
-        eventUrl: redactUrl(event.url),
-        registeredDomain: registeredDomainFor(event.url)
-      });
+
+      logPhishingNavigation(
+        'same-site redirect allowed without second check',
+        {
+          eventUrl: redactUrl(event.url),
+          registeredDomain: registeredDomainFor(event.url)
+        }
+      );
+
       return;
     }
 
     event.preventDefault();
-    logPhishingNavigation('will-navigate intercepted for phishing check', {
-      eventUrl: redactUrl(event.url)
-    });
+
+    logPhishingNavigation(
+      'will-navigate intercepted for phishing check',
+      {
+        eventUrl: redactUrl(event.url)
+      }
+    );
+
     navigateTo(event.url, { tab });
   });
 
@@ -257,43 +334,83 @@ function wireWebview(tab) {
   });
 
   tab.webview.addEventListener('did-stop-loading', () => {
-  loadingBar.classList.remove('active');
+    loadingBar.classList.remove('active');
 
-  const currentTitle = tab.webview.getTitle();
+    let currentTitle = '';
 
-  tab.title =
-    currentTitle ||
-    titleFromUrl(tab.url);
+    try {
+      if (typeof tab.webview.getTitle === 'function') {
+        currentTitle = tab.webview.getTitle();
+      }
+    } catch {
+      currentTitle = '';
+    }
 
-  renderTabs();
-  updateNavButtons();
-});
+    tab.title =
+      currentTitle ||
+      titleFromUrl(tab.url);
+
+    renderTabs();
+    updateNavButtons();
+  });
+
   tab.webview.addEventListener('did-navigate', (event) => {
     tab.url = event.url;
     tab.redirectAuthorization = null;
-    setAddress(event.url);
+
+    if (tab.id === tabManager.activeId) {
+      setAddress(event.url);
+    }
+
     updateNavButtons();
   });
 
   tab.webview.addEventListener('did-navigate-in-page', (event) => {
-    tab.url = event.url;
+  tab.url = event.url;
+
+  if (tab.id === tabManager.activeId) {
     setAddress(event.url);
-  });
+  }
 
-  tab.webview.addEventListener('page-title-updated', (event) => {
-    tab.title = event.title || titleFromUrl(tab.url);
-    renderTabs();
-  });
+  updateNavButtons();
+});
 
-  tab.webview.addEventListener('did-fail-load', (event) => {
-    if (event.errorCode === -3) {
-      return;
+  tab.webview.addEventListener(
+    'page-title-updated',
+    (event) => {
+      tab.title =
+        event.title ||
+        titleFromUrl(tab.url);
+
+      renderTabs();
     }
+  );
 
-    loadingBar.classList.remove('active');
-    tab.title = 'Load failed';
-    renderTabs();
-  });
+  tab.webview.addEventListener(
+    'did-fail-load',
+    (event) => {
+      // -3 means ERR_ABORTED. This often happens during
+      // redirects/navigation and is not a real page failure.
+      if (event.errorCode === -3) {
+        return;
+      }
+
+      loadingBar.classList.remove('active');
+      tab.title = 'Load failed';
+
+      renderTabs();
+      updateNavButtons();
+
+      console.error(
+        '[webview] Page failed to load',
+        {
+          errorCode: event.errorCode,
+          errorDescription: event.errorDescription,
+          validatedURL: redactUrl(event.validatedURL)
+        }
+      );
+    }
+  );
 }
 
 function createTab(url = HOME_URL, isPrivate = false) {
@@ -303,7 +420,6 @@ function createTab(url = HOME_URL, isPrivate = false) {
   if (isPrivate) {
     webview.setAttribute('partition', `temporary:private-${Date.now()}`);
   }
-  webview.setAttribute('allowpopups', 'false');
 
   const tab = {
     url,
@@ -467,9 +583,40 @@ addressForm.addEventListener('submit', (event) => {
   navigateTo(addressInput.value);
 });
 
-backButton.addEventListener('click', () => activeTab()?.webview.goBack());
-forwardButton.addEventListener('click', () => activeTab()?.webview.goForward());
-reloadButton.addEventListener('click', () => activeTab()?.webview.reload());
+backButton.addEventListener('click', () => {
+  const tab = activeTab();
+
+  if (
+    tab &&
+    canWebviewGoBack(tab.webview) &&
+    typeof tab.webview.goBack === 'function'
+  ) {
+    tab.webview.goBack();
+  }
+});
+
+forwardButton.addEventListener('click', () => {
+  const tab = activeTab();
+
+  if (
+    tab &&
+    canWebviewGoForward(tab.webview) &&
+    typeof tab.webview.goForward === 'function'
+  ) {
+    tab.webview.goForward();
+  }
+});
+
+reloadButton.addEventListener('click', () => {
+  const tab = activeTab();
+
+  if (
+    tab &&
+    typeof tab.webview.reload === 'function'
+  ) {
+    tab.webview.reload();
+  }
+});
 homeButton.addEventListener('click', () => {
   const tab = activeTab();
 

@@ -155,6 +155,10 @@ button:hover {
   color: var(--limited);
 }
 
+.not-protected {
+  color: var(--warn);
+}
+
 .na {
   color: var(--muted);
 }
