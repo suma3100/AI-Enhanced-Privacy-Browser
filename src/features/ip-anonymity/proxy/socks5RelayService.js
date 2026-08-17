@@ -1,0 +1,371 @@
+const net = require('net');
+const {
+  normalizeRelayConfig,
+  isRelayConfigured
+} = require('./relayConfig');
+
+const RELAY_TEST_URL = 'https://example.com/';
+
+function createLocalProxyUrl(config) {
+  return `socks5://${config.localHost}:${config.localPort}`;
+}
+
+function checkLocalRelayPort(host, port, timeoutMs = 900) {
+  return new Promise((resolve) => {
+    const socket = new net.Socket();
+    let settled = false;
+
+    function finish(result) {
+      if (settled) {
+        return;
+      }
+
+      settled = true;
+      socket.destroy();
+      resolve(result);
+    }
+
+    socket.setTimeout(timeoutMs);
+
+    socket.once('connect', () => {
+      console.log(`[relay] Local SOCKS5 endpoint ${host}:${port}: open`);
+
+      finish({
+        available: true,
+        host,
+        port
+      });
+    });
+
+    socket.once('timeout', () => {
+      console.log(`[relay] Local SOCKS5 endpoint ${host}:${port}: timeout`);
+
+      finish({
+        available: false,
+        host,
+        port,
+        error: 'timeout'
+      });
+    });
+
+    socket.once('error', (error) => {
+      console.log(
+        `[relay] Local SOCKS5 endpoint ${host}:${port}: ${
+          error.code || error.message
+        }`
+      );
+
+      finish({
+        available: false,
+        host,
+        port,
+        error: error.code || error.message
+      });
+    });
+
+    socket.connect(port, host);
+  });
+}
+
+function proxyResolutionMatches(resolveProxyResult, config) {
+  const value = String(resolveProxyResult || '').toLowerCase();
+
+  return (
+    value.includes('socks') &&
+    value.includes(config.localHost.toLowerCase()) &&
+    value.includes(String(config.localPort))
+  );
+}
+
+async function closeConnectionsIfPossible(sessionToUpdate) {
+  if (typeof sessionToUpdate.closeAllConnections === 'function') {
+    await sessionToUpdate.closeAllConnections();
+  }
+}
+
+async function verifySessionProxy(sessionToCheck, config) {
+  const resolveProxyResult =
+    await sessionToCheck.resolveProxy(RELAY_TEST_URL);
+
+  const active = proxyResolutionMatches(
+    resolveProxyResult,
+    config
+  );
+
+  console.log(
+    `[relay] resolveProxy(${RELAY_TEST_URL}) => ${resolveProxyResult}`
+  );
+
+  console.log(`[relay] Proxy active: ${active}`);
+
+  return {
+    active,
+    resolveProxyResult
+  };
+}
+
+function createSocks5RelayService(targetSession, relayConfig = {}) {
+  const config = normalizeRelayConfig(relayConfig);
+  const configured = isRelayConfigured(config);
+
+  let status = {
+    enabled: false,
+    configured,
+    available: false,
+    connected: false,
+
+    remoteHost: config.host,
+    remotePort: config.port,
+
+    localHost: config.localHost,
+    localPort: config.localPort,
+
+    proxyUrl: '',
+    resolveProxyResult: '',
+
+    message: configured
+      ? 'SecureSphere relay is configured but disabled.'
+      : 'SecureSphere relay is not configured.'
+  };
+
+  async function setDirect(sessionToUpdate) {
+    await sessionToUpdate.setProxy({
+      mode: 'direct'
+    });
+
+    await sessionToUpdate.forceReloadProxyConfig();
+    await closeConnectionsIfPossible(sessionToUpdate);
+  }
+
+  async function setRelayProxy(sessionToUpdate) {
+    const proxyUrl = createLocalProxyUrl(config);
+
+    console.log(
+      `[relay] Applying local SOCKS5 proxy ${proxyUrl}`
+    );
+
+    await sessionToUpdate.setProxy({
+      proxyRules: proxyUrl,
+      proxyBypassRules: '<local>'
+    });
+
+    await sessionToUpdate.forceReloadProxyConfig();
+    await closeConnectionsIfPossible(sessionToUpdate);
+
+    return proxyUrl;
+  }
+
+  async function checkAvailability() {
+    if (!configured) {
+      return {
+        available: false,
+        configured: false,
+        connected: false,
+        message: 'SecureSphere relay is not configured.'
+      };
+    }
+
+    const localCheck = await checkLocalRelayPort(
+      config.localHost,
+      config.localPort
+    );
+
+    return {
+      configured: true,
+      available: localCheck.available,
+      connected: status.connected,
+
+      remoteHost: config.host,
+      remotePort: config.port,
+
+      localHost: config.localHost,
+      localPort: config.localPort,
+
+      check: localCheck,
+
+      message: localCheck.available
+        ? `Local SecureSphere relay client detected at ${config.localHost}:${config.localPort}.`
+        : `Local SecureSphere relay client is not running at ${config.localHost}:${config.localPort}.`
+    };
+  }
+
+  async function apply(enable) {
+    status.enabled = Boolean(enable);
+
+    if (!status.enabled) {
+      await setDirect(targetSession);
+
+      status.available = false;
+      status.connected = false;
+      status.proxyUrl = '';
+      status.resolveProxyResult = '';
+      status.message = 'SecureSphere relay disabled.';
+
+      return { ...status };
+    }
+
+    if (!configured) {
+      await setDirect(targetSession);
+
+      status.enabled = false;
+      status.available = false;
+      status.connected = false;
+      status.message = 'SecureSphere relay is not configured.';
+
+      return { ...status };
+    }
+
+    const localCheck = await checkLocalRelayPort(
+      config.localHost,
+      config.localPort
+    );
+
+    if (!localCheck.available) {
+      await setDirect(targetSession);
+
+      status.enabled = false;
+      status.available = false;
+      status.connected = false;
+      status.proxyUrl = '';
+      status.message =
+        `Local SecureSphere relay client is unavailable at ` +
+        `${config.localHost}:${config.localPort}.`;
+
+      return { ...status };
+    }
+
+    try {
+      const proxyUrl = await setRelayProxy(targetSession);
+
+      const verification = await verifySessionProxy(
+        targetSession,
+        config
+      );
+
+      if (!verification.active) {
+        await setDirect(targetSession);
+
+        status.enabled = false;
+        status.available = true;
+        status.connected = false;
+        status.proxyUrl = proxyUrl;
+        status.resolveProxyResult =
+          verification.resolveProxyResult;
+
+        status.message =
+          'SecureSphere relay was detected, but Electron is not routing through it.';
+
+        return { ...status };
+      }
+
+      status.available = true;
+      status.connected = true;
+      status.proxyUrl = proxyUrl;
+      status.resolveProxyResult =
+        verification.resolveProxyResult;
+
+      status.message =
+        `SecureSphere relay connected through ` +
+        `${config.localHost}:${config.localPort}.`;
+
+      return { ...status };
+    } catch (error) {
+      console.warn(
+        '[relay] Error applying relay:',
+        error
+      );
+
+      await setDirect(targetSession);
+
+      status.enabled = false;
+      status.connected = false;
+      status.message =
+        `SecureSphere relay error: ${error.message}`;
+
+      return { ...status };
+    }
+  }
+
+  async function applyToSession(sessionToUpdate) {
+    if (!status.enabled || !status.connected) {
+      await setDirect(sessionToUpdate);
+      return { ...status };
+    }
+
+    await setRelayProxy(sessionToUpdate);
+
+    const verification = await verifySessionProxy(
+      sessionToUpdate,
+      config
+    );
+
+    if (!verification.active) {
+      await setDirect(sessionToUpdate);
+
+      status.enabled = false;
+      status.connected = false;
+      status.resolveProxyResult =
+        verification.resolveProxyResult;
+
+      status.message =
+        'SecureSphere relay proxy configuration could not be verified.';
+    }
+
+    return { ...status };
+  }
+
+  async function verifyRouting() {
+    if (!status.enabled || !status.connected) {
+      return {
+        active: false,
+        message: status.message,
+        status: { ...status }
+      };
+    }
+
+    const verification = await verifySessionProxy(
+      targetSession,
+      config
+    );
+
+    status.connected = verification.active;
+    status.resolveProxyResult =
+      verification.resolveProxyResult;
+
+    if (!verification.active) {
+      status.message =
+        'SecureSphere relay routing is no longer active.';
+    }
+
+    return {
+      active: verification.active,
+      message: status.message,
+      status: { ...status }
+    };
+  }
+
+  function getStatus() {
+    return { ...status };
+  }
+
+  function getConfig() {
+    return { ...config };
+  }
+
+  return {
+    apply,
+    applyToSession,
+    checkAvailability,
+    verifyRouting,
+    getStatus,
+    getConfig
+  };
+}
+
+module.exports = {
+  createSocks5RelayService,
+  checkLocalRelayPort,
+  createLocalProxyUrl,
+  proxyResolutionMatches,
+  RELAY_TEST_URL
+};

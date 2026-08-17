@@ -22,28 +22,40 @@ function createIpPrivacyManager({
   };
 
   async function setDirect() {
-    if (torService) {
-      await torService.apply(false);
-    } else {
-      await targetSession.setProxy({ mode: 'direct' });
-      await targetSession.forceReloadProxyConfig();
-
-      if (typeof targetSession.closeAllConnections === 'function') {
-        await targetSession.closeAllConnections();
-      }
-    }
-
-    settingsStore.set('ipPrivacyMode', IP_PRIVACY_MODES.DIRECT);
-
-    status = {
-      mode: IP_PRIVACY_MODES.DIRECT,
-      active: false,
-      backend: 'direct',
-      message: 'IP Privacy: Direct connection'
-    };
-
-    return { ...status };
+  if (relayService) {
+    await relayService.apply(false);
   }
+
+  if (torService) {
+    await torService.apply(false);
+  } else {
+    await targetSession.setProxy({
+      mode: 'direct'
+    });
+
+    await targetSession.forceReloadProxyConfig();
+
+    if (
+      typeof targetSession.closeAllConnections === 'function'
+    ) {
+      await targetSession.closeAllConnections();
+    }
+  }
+
+  settingsStore.set(
+    'ipPrivacyMode',
+    IP_PRIVACY_MODES.DIRECT
+  );
+
+  status = {
+    mode: IP_PRIVACY_MODES.DIRECT,
+    active: false,
+    backend: 'direct',
+    message: 'IP Privacy: Direct connection'
+  };
+
+  return { ...status };
+}
 
   async function setTor() {
     if (!torService) {
@@ -52,6 +64,9 @@ function createIpPrivacyManager({
         error: 'Tor service is unavailable.'
       };
     }
+    if (relayService) {
+  await relayService.apply(false);
+}
 
     const torStatus = await torService.apply(true);
 
@@ -83,31 +98,64 @@ function createIpPrivacyManager({
   }
 
   async function setRelay() {
-    if (!relayService) {
-      status = {
-        mode: IP_PRIVACY_MODES.DIRECT,
-        active: false,
-        backend: 'direct',
-        message: 'IP privacy relay is not configured yet.'
-      };
+  if (!relayService) {
+    settingsStore.set(
+      'ipPrivacyMode',
+      IP_PRIVACY_MODES.DIRECT
+    );
 
-      settingsStore.set('ipPrivacyMode', IP_PRIVACY_MODES.DIRECT);
+    status = {
+      mode: IP_PRIVACY_MODES.DIRECT,
+      active: false,
+      backend: 'direct',
+      message: 'IP privacy relay service is unavailable.'
+    };
 
-      return {
-        ...status,
-        relayAvailable: false
-      };
-    }
-
-    // Relay activation will be connected here after
-    // socks5RelayService.js is implemented.
     return {
       ...status,
-      relayAvailable: true,
-      message: 'Relay service is available but not activated yet.'
+      relayAvailable: false
     };
   }
 
+  // Make sure Tor is disabled before enabling relay mode.
+  if (torService) {
+    await torService.apply(false);
+  }
+
+  const relayStatus = await relayService.apply(true);
+
+  if (!relayStatus.connected) {
+    settingsStore.set(
+      'ipPrivacyMode',
+      IP_PRIVACY_MODES.DIRECT
+    );
+
+    status = {
+      mode: IP_PRIVACY_MODES.DIRECT,
+      active: false,
+      backend: 'direct',
+      message: relayStatus.message,
+      relay: relayStatus
+    };
+
+    return { ...status };
+  }
+
+  settingsStore.set(
+    'ipPrivacyMode',
+    IP_PRIVACY_MODES.RELAY
+  );
+
+  status = {
+    mode: IP_PRIVACY_MODES.RELAY,
+    active: true,
+    backend: 'relay',
+    message: relayStatus.message,
+    relay: relayStatus
+  };
+
+  return { ...status };
+}
   async function applyMode(mode) {
     const requestedMode = String(mode || '').toLowerCase();
 
