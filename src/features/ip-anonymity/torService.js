@@ -96,7 +96,7 @@ async function verifySessionProxy(sessionToCheck, port) {
   };
 }
 
-function createTorService(targetSession, settingsStore) {
+function createTorService(targetSession, settingsStore, runtimeManager = null) {
   let status = {
     enabled: Boolean(settingsStore.get('torMode')),
     available: false,
@@ -107,7 +107,8 @@ function createTorService(targetSession, settingsStore) {
     proxy: '',
     checkedPorts: TOR_PORTS,
     resolveProxyResult: '',
-    message: 'Tor Disabled'
+    message: 'Tor Disabled',
+    runtime: runtimeManager ? runtimeManager.getStatus() : null
   };
 
   async function setDirect(sessionToUpdate) {
@@ -158,6 +159,10 @@ function createTorService(targetSession, settingsStore) {
     console.log(`[tor] Tor mode ${status.enabled ? 'enabled' : 'disabled'}.`);
 
     if (!status.enabled) {
+      if (runtimeManager) {
+        await runtimeManager.stop();
+      }
+
       await setDirect(targetSession);
       status.available = false;
       status.connected = false;
@@ -166,7 +171,13 @@ function createTorService(targetSession, settingsStore) {
       status.proxy = '';
       status.resolveProxyResult = '';
       status.message = 'Tor Disabled';
+      status.runtime = runtimeManager ? runtimeManager.getStatus() : null;
       return { ...status };
+    }
+
+    if (runtimeManager) {
+      const runtimeStatus = await runtimeManager.start();
+      status.runtime = runtimeStatus;
     }
 
     const detection = await detectTorProxy();
@@ -174,6 +185,7 @@ function createTorService(targetSession, settingsStore) {
     if (!detection.available) {
       await setDirect(targetSession);
       updateUnavailable(detection);
+      status.runtime = runtimeManager ? runtimeManager.getStatus() : null;
       return { ...status };
     }
 
@@ -198,6 +210,7 @@ function createTorService(targetSession, settingsStore) {
       }
 
       updateConnected(detection, verification);
+      status.runtime = runtimeManager ? runtimeManager.getStatus() : null;
       return { ...status };
     } catch (error) {
       console.warn('[tor] Error applying proxy:', error);
@@ -211,6 +224,7 @@ function createTorService(targetSession, settingsStore) {
       status.proxy = detection.proxyUrl;
       status.message = `Tor proxy error: ${error.message}`;
       status.checks = detection.checks;
+      status.runtime = runtimeManager ? runtimeManager.getStatus() : null;
       settingsStore.set('torMode', false);
       return { ...status };
     }
@@ -248,7 +262,8 @@ function createTorService(targetSession, settingsStore) {
           proxyActive: false,
           message: createUnavailableMessage(),
           checkedPorts: TOR_PORTS,
-          checks: detection.checks
+          checks: detection.checks,
+          runtime: runtimeManager ? runtimeManager.getStatus() : null
         };
       }
 
@@ -266,6 +281,7 @@ function createTorService(targetSession, settingsStore) {
         checkedPorts: TOR_PORTS,
         checks: detection.checks,
         resolveProxyResult: verification.resolveProxyResult,
+        runtime: runtimeManager ? runtimeManager.getStatus() : null,
         message: status.enabled
           ? verification.active
             ? `Tor Connected (${detection.host}:${detection.port})`
@@ -297,7 +313,10 @@ function createTorService(targetSession, settingsStore) {
       };
     },
     getStatus() {
-      return { ...status };
+      return {
+        ...status,
+        runtime: runtimeManager ? runtimeManager.getStatus() : status.runtime
+      };
     }
   };
 }

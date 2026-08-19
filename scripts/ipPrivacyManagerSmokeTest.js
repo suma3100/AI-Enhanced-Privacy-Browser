@@ -4,10 +4,20 @@ const {
   createIpPrivacyManager,
   IP_PRIVACY_MODES
 } = require('../src/features/ip-anonymity/ipPrivacyManager');
+const {
+  validateRelayConfig
+} = require('../src/features/ip-anonymity/proxy/relayConfig');
+const {
+  createLocalRelayClient
+} = require('../src/features/ip-anonymity/proxy/localRelayClient');
+const {
+  createTorRuntimeManager
+} = require('../src/features/ip-anonymity/tor/torRuntimeManager');
 
 function createMockSettingsStore() {
   const state = {
-    ipPrivacyMode: IP_PRIVACY_MODES.DIRECT
+    ipPrivacyMode: IP_PRIVACY_MODES.DIRECT,
+    torMode: false
   };
 
   return {
@@ -26,9 +36,18 @@ async function run() {
   const settingsStore = createMockSettingsStore();
 
   const targetSession = {
-    async setProxy() {},
-    async forceReloadProxyConfig() {},
-    async closeAllConnections() {}
+    proxyConfigs: [],
+    reloads: 0,
+    closes: 0,
+    async setProxy(config) {
+      this.proxyConfigs.push(config);
+    },
+    async forceReloadProxyConfig() {
+      this.reloads += 1;
+    },
+    async closeAllConnections() {
+      this.closes += 1;
+    }
   };
 
   const torCalls = [];
@@ -45,6 +64,13 @@ async function run() {
           ? 'Tor Connected'
           : 'Tor Disabled'
       };
+    },
+    async applyToSession(sessionToUpdate) {
+      sessionToUpdate.appliedTor = true;
+      return { connected: true };
+    },
+    getStatus() {
+      return { connected: false };
     }
   };
 
@@ -59,6 +85,13 @@ async function run() {
           ? 'SecureSphere Relay Connected'
           : 'SecureSphere Relay Disabled'
       };
+    },
+    async applyToSession(sessionToUpdate) {
+      sessionToUpdate.appliedRelay = true;
+      return { connected: true };
+    },
+    getStatus() {
+      return { connected: false };
     }
   };
 
@@ -92,6 +125,11 @@ async function run() {
 
   assert.deepStrictEqual(torCalls, [false]);
   assert.deepStrictEqual(relayCalls, [true]);
+  assert.strictEqual(settingsStore.get('torMode'), false);
+
+  const relaySession = {};
+  await manager.applyToSession(relaySession);
+  assert.strictEqual(relaySession.appliedRelay, true);
 
   // TOR
   torCalls.length = 0;
@@ -107,6 +145,11 @@ async function run() {
 
   assert.deepStrictEqual(relayCalls, [false]);
   assert.deepStrictEqual(torCalls, [true]);
+  assert.strictEqual(settingsStore.get('torMode'), true);
+
+  const torSession = {};
+  await manager.applyToSession(torSession);
+  assert.strictEqual(torSession.appliedTor, true);
 
   // RELAY FAILURE → DIRECT
   const failingRelayService = {
@@ -137,6 +180,78 @@ async function run() {
   assert.strictEqual(
     settingsStore.get('ipPrivacyMode'),
     'direct'
+  );
+  assert.strictEqual(settingsStore.get('torMode'), false);
+
+  const invalidModes = ['vpn', '', null, undefined];
+
+  for (const mode of invalidModes) {
+    await assert.rejects(
+      () => manager.applyMode(mode),
+      /Unsupported IP privacy mode/
+    );
+  }
+
+  const legacySettingsStore = createMockSettingsStore();
+  legacySettingsStore.set('torMode', true);
+
+  const legacyManager = createIpPrivacyManager({
+    targetSession,
+    settingsStore: legacySettingsStore,
+    torService,
+    relayService
+  });
+
+  assert.strictEqual(
+    legacyManager.getStatus().mode,
+    IP_PRIVACY_MODES.TOR
+  );
+
+  assert.strictEqual(
+    validateRelayConfig({
+      enabled: true,
+      host: '',
+      port: 9443,
+      authToken: ''
+    }).valid,
+    false
+  );
+
+  assert.strictEqual(
+    validateRelayConfig({
+      enabled: true,
+      host: 'relay.example.test',
+      port: 9443,
+      localHost: '127.0.0.1',
+      localPort: 1088,
+      authToken: '012345678901234567890123'
+    }).valid,
+    true
+  );
+
+  const localRelayClient = createLocalRelayClient({
+    host: 'relay.example.test',
+    port: 9443,
+    localHost: '127.0.0.1',
+    localPort: 0,
+    connectionTimeoutMs: 500,
+    authToken: '012345678901234567890123',
+    tlsServerName: '',
+    rejectUnauthorized: true
+  });
+
+  await localRelayClient.start();
+  assert.strictEqual(localRelayClient.getStatus().running, true);
+  await localRelayClient.stop();
+  assert.strictEqual(localRelayClient.getStatus().running, false);
+
+  const torRuntimeManager = createTorRuntimeManager({
+    torPath: 'Z:\\missing\\tor.exe'
+  });
+
+  assert.strictEqual(
+    torRuntimeManager.detectRuntime().available,
+    false
   );
 
   console.log(

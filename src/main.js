@@ -9,6 +9,24 @@ const {
   createTorService
 } = require('./features/ip-anonymity/torService');
 const {
+  createIpPrivacyManager,
+  IP_PRIVACY_MODES
+} = require('./features/ip-anonymity/ipPrivacyManager');
+
+const {
+  createSocks5RelayService
+} = require('./features/ip-anonymity/proxy/socks5RelayService');
+
+const {
+  configFromEnvironment
+} = require('./features/ip-anonymity/proxy/relayConfig');
+const {
+  createIpCheckService
+} = require('./features/ip-anonymity/checks/ipCheckService');
+const {
+  createTorRuntimeManager
+} = require('./features/ip-anonymity/tor/torRuntimeManager');
+const {
   createSettingsStore
 } = require('./core/settings/settingsStore');
 const {
@@ -27,6 +45,10 @@ let mainWindow;
 let settingsStore;
 let filterEngine;
 let torService;
+let relayService;
+let ipPrivacyManager;
+let ipCheckService;
+let torRuntimeManager;
 let fingerprintGuard;
 let phishingService;
 const configuredSessions = new Set();
@@ -36,6 +58,7 @@ let fingerprintFramePreloadPath = null;
 const ALLOWED_SETTING_KEYS = new Set([
   'trackerBlocking',
   'torMode',
+  'ipPrivacyMode',
   'fingerprintProtection',
   'phishingProtection'
 ]);
@@ -108,10 +131,30 @@ function getBrowserSession() {
 }
 
 function getPublicState() {
+  const torStatus = torService
+    ? torService.getStatus()
+    : {
+        enabled: false,
+        connected: false,
+        message: 'Tor initializing'
+      };
+
   return {
     settings: settingsStore.getAll(),
     tracker: filterEngine.getStats(),
-    tor: torService.getStatus(),
+
+    ipPrivacy: ipPrivacyManager
+      ? ipPrivacyManager.getStatus()
+      : {
+          mode: IP_PRIVACY_MODES.DIRECT,
+          active: false,
+          backend: 'direct',
+          message: 'IP Privacy initializing'
+        },
+
+    // Legacy Tor status retained for current UI compatibility.
+    tor: torStatus,
+
     fingerprinting: fingerprintGuard.getStatus(),
     phishing: phishingService.getStatus()
   };
@@ -176,11 +219,14 @@ function configureBrowserSession(targetSession) {
     filterEngine.attach(targetSession);
   }
 
-  if (torService) {
-    torService.applyToSession(targetSession).catch((error) => {
-      console.warn('Could not apply Tor settings to session:', error.message);
-    });
-  }
+ if (ipPrivacyManager) {
+  ipPrivacyManager.applyToSession(targetSession).catch((error) => {
+    console.warn(
+      'Could not apply IP privacy settings to session:',
+      error.message
+    );
+  });
+}
 
   syncFingerprintFramePreload(targetSession);
 }
@@ -381,9 +427,9 @@ async function installFingerprintDocumentStartGuard(contents) {
   }
 }
 
-async function applyTorToConfiguredSessions() {
+async function applyIpPrivacyToConfiguredSessions() {
   for (const configuredSession of configuredSessions) {
-    await torService.applyToSession(configuredSession);
+    await ipPrivacyManager.applyToSession(configuredSession);
   }
 }
 
@@ -543,11 +589,22 @@ function registerIpc() {
       throw new Error('Unsupported setting key');
     }
 
+    if (key === 'ipPrivacyMode') {
+      await ipPrivacyManager.applyMode(value);
+      await applyIpPrivacyToConfiguredSessions();
+      emitState();
+      return getPublicState();
+    }
+
     settingsStore.set(key, Boolean(value));
 
     if (key === 'torMode') {
-      await torService.apply(Boolean(value));
-      await applyTorToConfiguredSessions();
+      const requestedMode = Boolean(value)
+        ? IP_PRIVACY_MODES.TOR
+        : IP_PRIVACY_MODES.DIRECT;
+
+      await ipPrivacyManager.applyMode(requestedMode);
+      await applyIpPrivacyToConfiguredSessions();
     }
 
     if (key === 'trackerBlocking') {
@@ -634,10 +691,45 @@ function registerIpc() {
     return torService.checkAvailability();
   });
 
-  ipcMain.handle('privacy:retry-tor', async () => {
-    await torService.apply(settingsStore.get('torMode'));
-    await applyTorToConfiguredSessions();
+  ipcMain.handle('privacy:get-ip-privacy-state', async () => {
+    return ipPrivacyManager.getStatus();
+  });
+
+  ipcMain.handle('privacy:set-ip-privacy-mode', async (event, mode) => {
+    const result = await ipPrivacyManager.applyMode(mode);
+
+    await applyIpPrivacyToConfiguredSessions();
     emitState();
+
+    return {
+      ...getPublicState(),
+      ipPrivacyResult: result
+    };
+  });
+
+  ipcMain.handle('privacy:verify-ip-privacy', async () => {
+    return ipPrivacyManager.verifyRouting();
+  });
+
+  ipcMain.handle('privacy:retry-ip-privacy', async () => {
+    await ipPrivacyManager.retry();
+    await applyIpPrivacyToConfiguredSessions();
+
+    emitState();
+
+    return getPublicState();
+  });
+
+  ipcMain.handle('privacy:retry-tor', async () => {
+    const requestedMode = settingsStore.get('torMode')
+      ? IP_PRIVACY_MODES.TOR
+      : IP_PRIVACY_MODES.DIRECT;
+
+    await ipPrivacyManager.applyMode(requestedMode);
+    await applyIpPrivacyToConfiguredSessions();
+
+    emitState();
+
     return getPublicState();
   });
 
@@ -743,7 +835,36 @@ app.whenReady().then(async () => {
       emitState();
     }
   });
-  torService = createTorService(getBrowserSession(), settingsStore);
+  torRuntimeManager = createTorRuntimeManager({
+    appRoot: path.resolve(__dirname, '..'),
+    dataDirectory: path.join(app.getPath('userData'), 'tor-runtime')
+  });
+
+  torService = createTorService(
+    getBrowserSession(),
+    settingsStore,
+    torRuntimeManager
+  );
+
+  relayService = createSocks5RelayService(
+    getBrowserSession(),
+    configFromEnvironment(process.env)
+  );
+
+  ipPrivacyManager = createIpPrivacyManager({
+    targetSession: getBrowserSession(),
+    settingsStore,
+    torService,
+    relayService
+  });
+
+  ipCheckService = createIpCheckService({
+    getStatus: () => ipPrivacyManager.getStatus(),
+    fetchImpl: (url, options) => net.fetch(url, options)
+  });
+
+  ipPrivacyManager.setIpCheckService?.(ipCheckService);
+
   fingerprintGuard = createFingerprintGuard();
   phishingService = createPhishingService({
     projectRoot: path.resolve(__dirname, '..'),
@@ -755,7 +876,14 @@ app.whenReady().then(async () => {
   registerIpc();
 
   await filterEngine.initialize();
-  await torService.apply(settingsStore.get('torMode'));
+
+  const savedIpPrivacyMode =
+    settingsStore.get('torMode')
+      ? IP_PRIVACY_MODES.TOR
+      : settingsStore.get('ipPrivacyMode') || IP_PRIVACY_MODES.DIRECT;
+
+  await ipPrivacyManager.applyMode(savedIpPrivacyMode);
+
   configureBrowserSession(getBrowserSession());
   fingerprintGuard.setEnabled(settingsStore.get('fingerprintProtection'));
   syncFingerprintFramePreloads();
@@ -777,4 +905,6 @@ app.on('window-all-closed', () => {
 
 app.on('before-quit', () => {
   deleteFingerprintFramePreloadFile();
+  relayService?.stopClient?.().catch(() => {});
+  torRuntimeManager?.stop?.().catch(() => {});
 });

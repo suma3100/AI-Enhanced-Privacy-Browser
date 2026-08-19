@@ -12,7 +12,7 @@ const closePrivacyPanelButton = document.querySelector('#closePrivacyPanelButton
 const privacyPanel = document.querySelector('#privacyPanel');
 const loadingBar = document.querySelector('#loadingBar');
 const trackerToggle = document.querySelector('#trackerToggle');
-const torToggle = document.querySelector('#torToggle');
+const ipPrivacyModeSelect = document.querySelector('#ipPrivacyModeSelect');
 const fingerprintToggle = document.querySelector('#fingerprintToggle');
 const phishingToggle = document.querySelector('#phishingToggle');
 const trackerStatus = document.querySelector('#trackerStatus');
@@ -542,12 +542,17 @@ async function navigateTo(input, options = {}) {
 
 function renderPrivacyState(state) {
   trackerToggle.checked = state.settings.trackerBlocking;
-  torToggle.checked = state.settings.torMode;
+  const ipPrivacy = state.ipPrivacy || {
+    mode: state.settings.torMode ? 'tor' : 'direct',
+    message: state.tor?.message || 'IP Privacy status unavailable'
+  };
+
+  ipPrivacyModeSelect.value = ipPrivacy.mode || 'direct';
   fingerprintToggle.checked = state.settings.fingerprintProtection;
   phishingToggle.checked = state.settings.phishingProtection;
 
   trackerStatus.textContent = state.settings.trackerBlocking ? 'Enabled' : 'Disabled';
-  torStatus.textContent = state.tor.message;
+  torStatus.textContent = ipPrivacy.message || state.tor.message;
   fingerprintStatus.textContent = state.settings.fingerprintProtection
     ? `${state.fingerprinting.version} enabled - ${state.fingerprinting.activeProtections.length} surfaces`
     : 'Disabled';
@@ -563,7 +568,7 @@ async function toggleSetting(key, checked) {
   const state = await window.secureBrowser.updateSetting(key, checked);
   renderPrivacyState(state);
 
-  if (key === 'torMode') {
+  if (key === 'torMode' || key === 'ipPrivacyMode') {
     const tab = activeTab();
     if (tab) {
       tab.webview.reload();
@@ -629,7 +634,19 @@ privacyPanelButton.addEventListener('click', () => privacyPanel.classList.toggle
 closePrivacyPanelButton.addEventListener('click', () => privacyPanel.classList.remove('open'));
 
 trackerToggle.addEventListener('change', () => toggleSetting('trackerBlocking', trackerToggle.checked));
-torToggle.addEventListener('change', () => toggleSetting('torMode', torToggle.checked));
+ipPrivacyModeSelect.addEventListener('change', async () => {
+  const state = await window.secureBrowser.setIpPrivacyMode(
+    ipPrivacyModeSelect.value
+  );
+
+  renderPrivacyState(state);
+
+  const tab = activeTab();
+
+  if (tab) {
+    tab.webview.reload();
+  }
+});
 fingerprintToggle.addEventListener('change', () =>
   toggleSetting('fingerprintProtection', fingerprintToggle.checked)
 );
@@ -646,25 +663,29 @@ refreshFiltersButton.addEventListener('click', async () => {
 torTestButton.addEventListener('click', async () => {
   torTestButton.disabled = true;
   torTestButton.textContent = 'Verifying...';
-  const result = await window.secureBrowser.verifyTorRouting();
-  demoTestStatus.textContent = result.message;
+  const result = await window.secureBrowser.verifyIpPrivacy();
+  const publicIp = result.ip?.publicIp
+    ? ` Public IP: ${result.ip.publicIp}.`
+    : '';
 
-  if (result.active) {
+  demoTestStatus.textContent = `${result.message}${publicIp}`;
+
+  if (result.backend === 'tor' && result.active) {
     navigateTo('https://check.torproject.org/');
   }
 
   torTestButton.disabled = false;
-  torTestButton.textContent = 'Tor IP Check';
+  torTestButton.textContent = 'IP Privacy Check';
 });
 
 retryTorButton.addEventListener('click', async () => {
   retryTorButton.disabled = true;
   retryTorButton.textContent = 'Retrying...';
-  const state = await window.secureBrowser.retryTorDetection();
+  const state = await window.secureBrowser.retryIpPrivacy();
   renderPrivacyState(state);
-  demoTestStatus.textContent = state.tor.message;
+  demoTestStatus.textContent = state.ipPrivacy.message;
   retryTorButton.disabled = false;
-  retryTorButton.textContent = 'Retry Tor Detection';
+  retryTorButton.textContent = 'Retry IP Privacy';
 });
 
 trackerTestButton.addEventListener('click', async () => {

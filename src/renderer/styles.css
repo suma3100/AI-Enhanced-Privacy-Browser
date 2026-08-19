@@ -376,6 +376,20 @@ button:hover {
   accent-color: var(--accent);
 }
 
+.ip-privacy-card {
+  align-items: stretch;
+}
+
+.mode-select {
+  min-width: 142px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28);
+  color: var(--text);
+  padding: 0 10px;
+}
+
 .stat-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

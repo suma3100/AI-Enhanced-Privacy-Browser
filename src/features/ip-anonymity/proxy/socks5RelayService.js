@@ -1,8 +1,13 @@
 const net = require('net');
 const {
   normalizeRelayConfig,
-  isRelayConfigured
+  isRelayConfigured,
+  validateRelayConfig
 } = require('./relayConfig');
+const {
+  createLocalRelayClient,
+  checkRemoteRelay
+} = require('./localRelayClient');
 
 const RELAY_TEST_URL = 'https://example.com/';
 
@@ -106,7 +111,9 @@ async function verifySessionProxy(sessionToCheck, config) {
 
 function createSocks5RelayService(targetSession, relayConfig = {}) {
   const config = normalizeRelayConfig(relayConfig);
+  const validation = validateRelayConfig(config);
   const configured = isRelayConfigured(config);
+  const localRelayClient = createLocalRelayClient(config);
 
   let status = {
     enabled: false,
@@ -125,7 +132,7 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
 
     message: configured
       ? 'SecureSphere relay is configured but disabled.'
-      : 'SecureSphere relay is not configured.'
+      : validation.errors[0] || 'SecureSphere relay is not configured.'
   };
 
   async function setDirect(sessionToUpdate) {
@@ -161,7 +168,45 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
         available: false,
         configured: false,
         connected: false,
-        message: 'SecureSphere relay is not configured.'
+        errors: validation.errors,
+        message: validation.errors[0] || 'SecureSphere relay is not configured.'
+      };
+    }
+
+    if (!localRelayClient.getStatus().running) {
+      try {
+        await localRelayClient.start();
+      } catch (error) {
+        return {
+          configured: true,
+          available: false,
+          connected: false,
+          remoteHost: config.host,
+          remotePort: config.port,
+          localHost: config.localHost,
+          localPort: config.localPort,
+          client: localRelayClient.getStatus(),
+          message: `Local SecureSphere relay client failed to start: ${error.message}`
+        };
+      }
+    }
+
+    const remoteCheck = await checkRemoteRelay(config);
+
+    if (!remoteCheck.available) {
+      return {
+        configured: true,
+        available: false,
+        connected: false,
+        remoteHost: config.host,
+        remotePort: config.port,
+        localHost: config.localHost,
+        localPort: config.localPort,
+        remoteCheck,
+        client: localRelayClient.getStatus(),
+        message:
+          `SecureSphere remote relay is unavailable: ` +
+          `${remoteCheck.error || 'health check failed'}.`
       };
     }
 
@@ -182,6 +227,7 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
       localPort: config.localPort,
 
       check: localCheck,
+      client: localRelayClient.getStatus(),
 
       message: localCheck.available
         ? `Local SecureSphere relay client detected at ${config.localHost}:${config.localPort}.`
@@ -193,6 +239,7 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
     status.enabled = Boolean(enable);
 
     if (!status.enabled) {
+      await localRelayClient.stop();
       await setDirect(targetSession);
 
       status.available = false;
@@ -205,12 +252,48 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
     }
 
     if (!configured) {
+      await localRelayClient.stop();
       await setDirect(targetSession);
 
       status.enabled = false;
       status.available = false;
       status.connected = false;
       status.message = 'SecureSphere relay is not configured.';
+      status.errors = validation.errors;
+
+      return { ...status };
+    }
+
+    try {
+      await localRelayClient.start();
+    } catch (error) {
+      await setDirect(targetSession);
+
+      status.enabled = false;
+      status.available = false;
+      status.connected = false;
+      status.proxyUrl = '';
+      status.message =
+        `Local SecureSphere relay client failed to start: ${error.message}`;
+      status.client = localRelayClient.getStatus();
+
+      return { ...status };
+    }
+
+    const remoteCheck = await checkRemoteRelay(config);
+
+    if (!remoteCheck.available) {
+      await setDirect(targetSession);
+      await localRelayClient.stop();
+
+      status.enabled = false;
+      status.available = false;
+      status.connected = false;
+      status.proxyUrl = '';
+      status.remoteCheck = remoteCheck;
+      status.message =
+        `SecureSphere remote relay is unavailable: ` +
+        `${remoteCheck.error || 'health check failed'}.`;
 
       return { ...status };
     }
@@ -222,6 +305,7 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
 
     if (!localCheck.available) {
       await setDirect(targetSession);
+      await localRelayClient.stop();
 
       status.enabled = false;
       status.available = false;
@@ -230,6 +314,7 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
       status.message =
         `Local SecureSphere relay client is unavailable at ` +
         `${config.localHost}:${config.localPort}.`;
+      status.client = localRelayClient.getStatus();
 
       return { ...status };
     }
@@ -263,6 +348,8 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
       status.proxyUrl = proxyUrl;
       status.resolveProxyResult =
         verification.resolveProxyResult;
+      status.client = localRelayClient.getStatus();
+      status.remoteCheck = remoteCheck;
 
       status.message =
         `SecureSphere relay connected through ` +
@@ -276,6 +363,7 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
       );
 
       await setDirect(targetSession);
+      await localRelayClient.stop();
 
       status.enabled = false;
       status.connected = false;
@@ -345,7 +433,10 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
   }
 
   function getStatus() {
-    return { ...status };
+    return {
+      ...status,
+      client: localRelayClient.getStatus()
+    };
   }
 
   function getConfig() {
@@ -357,6 +448,9 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
     applyToSession,
     checkAvailability,
     verifyRouting,
+    startClient: localRelayClient.start,
+    stopClient: localRelayClient.stop,
+    restartClient: localRelayClient.restart,
     getStatus,
     getConfig
   };

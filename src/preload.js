@@ -31,6 +31,18 @@ contextBridge.exposeInMainWorld('secureBrowser', {
   testTorConnection() {
     return ipcRenderer.invoke('privacy:test-tor');
   },
+  getIpPrivacyState() {
+    return ipcRenderer.invoke('privacy:get-ip-privacy-state');
+  },
+  setIpPrivacyMode(mode) {
+    return ipcRenderer.invoke('privacy:set-ip-privacy-mode', mode);
+  },
+  verifyIpPrivacy() {
+    return ipcRenderer.invoke('privacy:verify-ip-privacy');
+  },
+  retryIpPrivacy() {
+    return ipcRenderer.invoke('privacy:retry-ip-privacy');
+  },
   retryTorDetection() {
     return ipcRenderer.invoke('privacy:retry-tor');
   },
