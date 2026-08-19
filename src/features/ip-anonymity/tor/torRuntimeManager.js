@@ -4,14 +4,29 @@ const { spawn } = require('child_process');
 const { checkTorPort, TOR_HOST } = require('../torService');
 
 const DEFAULT_SOCKS_PORT = 9050;
+const RUNTIME_STATES = Object.freeze({
+  STOPPED: 'STOPPED',
+  STARTING: 'STARTING',
+  READY: 'READY',
+  FAILED: 'FAILED'
+});
 
 function defaultRuntimePaths(appRoot = path.resolve(__dirname, '../../../..')) {
   const executable = process.platform === 'win32' ? 'tor.exe' : 'tor';
-
-  return [
+  const resourcesPath = process.resourcesPath || '';
+  const paths = [
     path.join(appRoot, 'vendor', 'tor', process.platform, executable),
     path.join(appRoot, 'resources', 'tor', executable)
   ];
+
+  if (resourcesPath) {
+    paths.push(
+      path.join(resourcesPath, 'tor', executable),
+      path.join(resourcesPath, 'vendor', 'tor', process.platform, executable)
+    );
+  }
+
+  return paths;
 }
 
 function createTorRuntimeManager({
@@ -27,6 +42,8 @@ function createTorRuntimeManager({
     : defaultRuntimePaths(appRoot);
   let child = null;
   let lastError = '';
+  let state = RUNTIME_STATES.STOPPED;
+  let startPromise = null;
 
   function detectRuntime() {
     const runtimePath = candidatePaths.find((candidate) => {
@@ -65,10 +82,24 @@ function createTorRuntimeManager({
       return getStatus();
     }
 
+    if (startPromise) {
+      return startPromise;
+    }
+
+    startPromise = startManagedRuntime().finally(() => {
+      startPromise = null;
+    });
+
+    return startPromise;
+  }
+
+  async function startManagedRuntime() {
+    state = RUNTIME_STATES.STARTING;
     const runtime = detectRuntime();
 
     if (!runtime.available) {
       lastError = 'No bundled Tor runtime configured.';
+      state = RUNTIME_STATES.FAILED;
       return getStatus();
     }
 
@@ -100,6 +131,9 @@ function createTorRuntimeManager({
     child.once('exit', (code, signal) => {
       if (code || signal) {
         lastError = `Managed Tor exited (${code || signal}).`;
+        state = RUNTIME_STATES.FAILED;
+      } else {
+        state = RUNTIME_STATES.STOPPED;
       }
 
       child = null;
@@ -108,8 +142,10 @@ function createTorRuntimeManager({
     try {
       await waitUntilReady();
       lastError = '';
+      state = RUNTIME_STATES.READY;
     } catch (error) {
       lastError = error.message;
+      state = RUNTIME_STATES.FAILED;
     }
 
     return getStatus();
@@ -117,11 +153,13 @@ function createTorRuntimeManager({
 
   async function stop() {
     if (!child) {
+      state = RUNTIME_STATES.STOPPED;
       return getStatus();
     }
 
     const processToStop = child;
     child = null;
+    state = RUNTIME_STATES.STOPPED;
 
     await new Promise((resolve) => {
       processToStop.once('exit', resolve);
@@ -147,9 +185,11 @@ function createTorRuntimeManager({
 
     return {
       managed: true,
+      state,
       runtimeAvailable: runtime.available,
       runtimePath: runtime.path,
       running: Boolean(child && !child.killed),
+      starting: Boolean(startPromise),
       socksHost,
       socksPort,
       error: lastError
@@ -167,5 +207,6 @@ function createTorRuntimeManager({
 
 module.exports = {
   createTorRuntimeManager,
-  defaultRuntimePaths
+  defaultRuntimePaths,
+  RUNTIME_STATES
 };

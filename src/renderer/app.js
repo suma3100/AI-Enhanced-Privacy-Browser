@@ -150,6 +150,19 @@ function logPhishingNavigation(message, payload = {}) {
   }
 }
 
+function logAnonymousView(tab, eventName) {
+  if (!tab?.isAnonymous || !tab.webview) {
+    return;
+  }
+
+  const styles = window.getComputedStyle(tab.webview);
+  console.log(
+    `[anonymous-view] ${eventName} active=${tab.webview.classList.contains('active')} ` +
+    `size=${tab.webview.clientWidth}x${tab.webview.clientHeight} ` +
+    `display=${styles.display} visibility=${styles.visibility} opacity=${styles.opacity}`
+  );
+}
+
 function activeTab() {
   return tabManager.active();
 }
@@ -274,6 +287,7 @@ function activateTab(id) {
 
   for (const tab of tabManager.list()) {
     tab.webview.classList.toggle('active', tab.id === id);
+    logAnonymousView(tab, 'activate');
   }
 
   const tab = activeTab();
@@ -326,6 +340,7 @@ async function retryAnonymousRouting(tab) {
 
 function wireWebview(tab) {
   tab.webview.addEventListener('dom-ready', () => {
+    logAnonymousView(tab, 'dom-ready');
     updateNavButtons();
   });
 
@@ -390,12 +405,14 @@ function wireWebview(tab) {
   });
 
   tab.webview.addEventListener('did-start-loading', () => {
+    logAnonymousView(tab, 'did-start-loading');
     tab.title = 'Loading...';
     loadingBar.classList.add('active');
     renderTabs();
   });
 
   tab.webview.addEventListener('did-stop-loading', () => {
+    logAnonymousView(tab, 'did-stop-loading');
     loadingBar.classList.remove('active');
 
     let currentTitle = '';
@@ -417,6 +434,7 @@ function wireWebview(tab) {
   });
 
   tab.webview.addEventListener('did-navigate', (event) => {
+    logAnonymousView(tab, 'did-navigate');
     tab.url = event.url;
     tab.redirectAuthorization = null;
 
@@ -428,18 +446,27 @@ function wireWebview(tab) {
   });
 
   tab.webview.addEventListener('did-navigate-in-page', (event) => {
-  tab.url = event.url;
+    logAnonymousView(tab, 'did-navigate-in-page');
+    tab.url = event.url;
 
-  if (tab.id === tabManager.activeId) {
-    setAddress(event.url);
-  }
+    if (tab.id === tabManager.activeId) {
+      setAddress(event.url);
+    }
 
-  updateNavButtons();
-});
+    updateNavButtons();
+  });
+
+  tab.webview.addEventListener(
+    'did-finish-load',
+    () => {
+      logAnonymousView(tab, 'did-finish-load');
+    }
+  );
 
   tab.webview.addEventListener(
     'page-title-updated',
     (event) => {
+      logAnonymousView(tab, 'page-title-updated');
       tab.title =
         event.title ||
         titleFromUrl(tab.url);
@@ -451,6 +478,7 @@ function wireWebview(tab) {
   tab.webview.addEventListener(
     'did-fail-load',
     (event) => {
+      logAnonymousView(tab, 'did-fail-load');
       // -3 means ERR_ABORTED. This often happens during
       // redirects/navigation and is not a real page failure.
       if (event.errorCode === -3) {
@@ -696,6 +724,33 @@ function handlePrivacyStateChanged(state) {
 }
 
 function formatIpPrivacyCheckResult(result) {
+  if (result.mode === 'anonymous-tor' || result.backend === 'tor') {
+    const status = result.status || {};
+    const source = status.sourceLabel || 'Tor unavailable';
+    const endpoint = status.host && status.port
+      ? `${status.host}:${status.port}`
+      : 'Unavailable';
+
+    if (result.verified) {
+      return [
+        'Strong Anonymity - VERIFIED',
+        'Route: Tor',
+        `Source: ${source}`,
+        `SOCKS5 endpoint: ${endpoint}`,
+        result.publicIp
+          ? `Tor exit/public IP: ${result.publicIp}`
+          : 'Tor exit/public IP check not run.'
+      ].join('\n');
+    }
+
+    return [
+      'Strong Anonymity - NOT VERIFIED',
+      `Source: ${source}`,
+      `SOCKS5 endpoint: ${endpoint}`,
+      result.message || 'Anonymous external navigation remains blocked.'
+    ].join('\n');
+  }
+
   if (result.mode === 'direct') {
     return [
       'IP Privacy OFF',
@@ -855,7 +910,10 @@ torTestButton.addEventListener('click', async () => {
   torTestButton.textContent = 'Verifying...';
 
   try {
-    const result = await window.secureBrowser.verifyIpPrivacy();
+    const tab = activeTab();
+    const result = tab?.isAnonymous
+      ? await window.secureBrowser.verifyTorRouting()
+      : await window.secureBrowser.verifyIpPrivacy();
     demoTestStatus.textContent = formatIpPrivacyCheckResult(result);
   } catch (error) {
     demoTestStatus.textContent =

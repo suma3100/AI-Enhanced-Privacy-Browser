@@ -959,7 +959,23 @@ function registerIpc() {
   });
 
   ipcMain.handle('privacy:verify-tor-routing', async () => {
-    return torService.verifyRouting();
+    const result = await torService.verifyRouting();
+    const status = result.status || torService.getStatus();
+
+    return {
+      ok: Boolean(result.active),
+      mode: 'anonymous-tor',
+      backend: 'tor',
+      active: Boolean(result.active),
+      verified: Boolean(result.active),
+      proxyActive: Boolean(result.active),
+      publicIp: '',
+      ipCheckEndpoint: '',
+      latencyMs: status.lastEnsureMs || 0,
+      errors: result.active ? [] : [result.message],
+      message: result.message,
+      status
+    };
   });
 
   ipcMain.handle('privacy:prepare-anonymous-tab', async () => {

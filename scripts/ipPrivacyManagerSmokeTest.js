@@ -367,7 +367,9 @@ async function run() {
   };
   const torSettings = createMockSettingsStore();
   const torRuntime = {
+    starts: 0,
     async start() {
+      this.starts += 1;
       return {
         running: true,
         socksHost: '127.0.0.1',
@@ -417,6 +419,144 @@ async function run() {
   result = await torService.ensure();
   assert.strictEqual(result.connected, true);
   assert.strictEqual(torSession.proxyConfigs.length, 1);
+  assert.strictEqual(torRuntime.starts, 1);
+
+  const fallbackSession = {
+    proxyConfigs: [],
+    async setProxy(config) {
+      this.proxyConfigs.push(config);
+    },
+    async forceReloadProxyConfig() {},
+    async closeAllConnections() {},
+    async resolveProxy() {
+      return 'SOCKS5 127.0.0.1:9150';
+    }
+  };
+  const fallbackRuntime = {
+    async start() {
+      return {
+        running: false,
+        socksHost: '127.0.0.1',
+        socksPort: 19050
+      };
+    },
+    async stop() {
+      return { running: false };
+    },
+    getStatus() {
+      return { running: false };
+    }
+  };
+  const fallbackTorService = createTorService(
+    fallbackSession,
+    createMockSettingsStore(),
+    fallbackRuntime,
+    {
+      failClosedOnUnavailable: true,
+      detectTorProxy: async () => ({
+        available: true,
+        host: '127.0.0.1',
+        port: 9150,
+        proxyUrl: 'socks5://127.0.0.1:9150',
+        checks: []
+      })
+    }
+  );
+
+  result = await fallbackTorService.apply(true);
+  assert.strictEqual(result.connected, true);
+  assert.strictEqual(result.source, TOR_SOURCES.DEVELOPMENT_FALLBACK);
+  assert.strictEqual(result.port, 9150);
+
+  const noTorSession = {
+    proxyConfigs: [],
+    async setProxy(config) {
+      this.proxyConfigs.push(config);
+    },
+    async forceReloadProxyConfig() {},
+    async closeAllConnections() {},
+    async resolveProxy() {
+      return 'DIRECT';
+    }
+  };
+  const noTorService = createTorService(
+    noTorSession,
+    createMockSettingsStore(),
+    fallbackRuntime,
+    {
+      failClosedOnUnavailable: true,
+      detectTorProxy: async () => ({
+        available: false,
+        host: '127.0.0.1',
+        port: null,
+        proxyUrl: '',
+        checks: []
+      })
+    }
+  );
+
+  result = await noTorService.apply(true);
+  assert.strictEqual(result.connected, false);
+  assert.strictEqual(result.failClosed, true);
+  assert.strictEqual(result.source, TOR_SOURCES.UNAVAILABLE);
+  assert.strictEqual(
+    noTorSession.proxyConfigs.at(-1).proxyRules,
+    'socks5://127.0.0.1:9'
+  );
+
+  const sharedSession = {
+    proxyConfigs: [],
+    async setProxy(config) {
+      this.proxyConfigs.push(config);
+    },
+    async forceReloadProxyConfig() {},
+    async closeAllConnections() {},
+    async resolveProxy() {
+      return 'SOCKS5 127.0.0.1:19051';
+    }
+  };
+  let sharedStarts = 0;
+  const sharedRuntime = {
+    async start() {
+      sharedStarts += 1;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      return {
+        running: true,
+        socksHost: '127.0.0.1',
+        socksPort: 19051
+      };
+    },
+    async stop() {
+      return { running: false };
+    },
+    getStatus() {
+      return {
+        running: sharedStarts > 0,
+        socksHost: '127.0.0.1',
+        socksPort: 19051
+      };
+    }
+  };
+  const sharedTorService = createTorService(
+    sharedSession,
+    createMockSettingsStore(),
+    sharedRuntime,
+    {
+      failClosedOnUnavailable: true,
+      checkManagedPort: async (port) => ({
+        port,
+        available: true
+      })
+    }
+  );
+
+  const sharedResults = await Promise.all([
+    sharedTorService.ensure(),
+    sharedTorService.ensure(),
+    sharedTorService.ensure()
+  ]);
+  assert.strictEqual(sharedStarts, 1);
+  assert.strictEqual(sharedResults.every((item) => item.connected), true);
 
   console.log(
     'IP Privacy Manager smoke test passed.'

@@ -26,7 +26,7 @@ function createUnavailableMessage() {
 
 function createSourceLabel(source) {
   if (source === TOR_SOURCES.MANAGED) {
-    return 'Managed Tor runtime';
+    return 'SecureSphere Embedded Tor';
   }
 
   if (source === TOR_SOURCES.DEVELOPMENT_FALLBACK) {
@@ -133,6 +133,7 @@ function createTorService(
   const detectFallbackProxy = options.detectTorProxy || detectTorProxy;
   const checkManagedPort = options.checkManagedPort || checkTorPort;
   const appliedSessions = new WeakMap();
+  let ensurePromise = null;
   let status = {
     enabled: Boolean(settingsStore.get('torMode')),
     state: TOR_STATES.STOPPED,
@@ -398,14 +399,22 @@ function createTorService(
     const startedAt = Date.now();
 
     if (status.state === TOR_STATES.READY && status.connected && status.proxyUrl) {
-      await applyToSession(targetSession);
+      if (appliedSessions.get(targetSession) !== status.proxyUrl) {
+        await setTorProxy(targetSession, status.proxyUrl);
+      }
       status.lastEnsureMs = Date.now() - startedAt;
       console.log(`[anonymous] ensure routing: ${status.lastEnsureMs} ms`);
       console.log(`[anonymous] Tor state: ${status.state}`);
       return { ...status };
     }
 
-    const result = await apply(true);
+    if (!ensurePromise) {
+      ensurePromise = apply(true).finally(() => {
+        ensurePromise = null;
+      });
+    }
+
+    const result = await ensurePromise;
     status.lastEnsureMs = Date.now() - startedAt;
     console.log(`[anonymous] ensure routing: ${status.lastEnsureMs} ms`);
     return result;
@@ -419,6 +428,10 @@ function createTorService(
         await setDirect(sessionToUpdate);
       }
 
+      return { ...status };
+    }
+
+    if (appliedSessions.get(sessionToUpdate) === status.proxyUrl) {
       return { ...status };
     }
 

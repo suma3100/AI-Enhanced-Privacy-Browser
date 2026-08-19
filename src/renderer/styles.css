@@ -304,7 +304,7 @@ button:hover {
 }
 
 .browser-view.active {
-  display: flex;
+  display: inline-flex;
 }
 
 .privacy-panel {

@@ -1,4 +1,6 @@
 const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
 const { createTabManager } = require('../src/renderer/components/tabManager');
 const {
   isInternalUrl,
@@ -53,6 +55,15 @@ function planNavigation(url) {
 }
 
 async function run() {
+  const styles = fs.readFileSync(
+    path.join(__dirname, '..', 'src', 'renderer', 'styles.css'),
+    'utf8'
+  );
+  assert.match(
+    styles,
+    /\.browser-view\.active\s*{[^}]*display:\s*inline-flex;/s
+  );
+
   const manager = createTabManager();
   const normalSession = { name: 'normal', proxy: 'relay' };
   const anonymousSession = { name: 'anonymous', proxy: 'tor' };
@@ -125,6 +136,10 @@ async function run() {
   assert.strictEqual(unavailable.tab.url, ANONYMOUS_STATUS_URL);
   assert.strictEqual(unavailable.tab.isAnonymous, true);
   assert.strictEqual(unavailable.tab.partition, ANONYMOUS_PARTITION);
+  assert.strictEqual(
+    canLoadWithoutExternalRouting('privabrowse://demo-phishing-warning/'),
+    true
+  );
 
   const ready = createAnonymousTabModel(manager, async () => ({
     ready: true,
