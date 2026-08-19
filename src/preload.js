@@ -43,6 +43,15 @@ contextBridge.exposeInMainWorld('secureBrowser', {
   retryIpPrivacy() {
     return ipcRenderer.invoke('privacy:retry-ip-privacy');
   },
+  prepareAnonymousTab() {
+    return ipcRenderer.invoke('privacy:prepare-anonymous-tab');
+  },
+  releaseAnonymousTab() {
+    return ipcRenderer.invoke('privacy:release-anonymous-tab');
+  },
+  ensureAnonymousRouting() {
+    return ipcRenderer.invoke('privacy:ensure-anonymous-routing');
+  },
   retryTorDetection() {
     return ipcRenderer.invoke('privacy:retry-tor');
   },

@@ -96,7 +96,14 @@ async function verifySessionProxy(sessionToCheck, port) {
   };
 }
 
-function createTorService(targetSession, settingsStore, runtimeManager = null) {
+function createTorService(
+  targetSession,
+  settingsStore,
+  runtimeManager = null,
+  options = {}
+) {
+  const failClosedOnUnavailable = Boolean(options.failClosedOnUnavailable);
+  const blockedProxyUrl = options.blockedProxyUrl || 'socks5://127.0.0.1:9';
   let status = {
     enabled: Boolean(settingsStore.get('torMode')),
     available: false,
@@ -114,6 +121,16 @@ function createTorService(targetSession, settingsStore, runtimeManager = null) {
   async function setDirect(sessionToUpdate) {
     console.log('[tor] Disabling Tor proxy and returning to direct mode.');
     await sessionToUpdate.setProxy({ mode: 'direct' });
+    await sessionToUpdate.forceReloadProxyConfig();
+    await closeConnectionsIfPossible(sessionToUpdate);
+  }
+
+  async function setBlocked(sessionToUpdate) {
+    console.log('[tor] Strong Anonymity unavailable; blocking anonymous session.');
+    await sessionToUpdate.setProxy({
+      proxyRules: blockedProxyUrl,
+      proxyBypassRules: '<local>'
+    });
     await sessionToUpdate.forceReloadProxyConfig();
     await closeConnectionsIfPossible(sessionToUpdate);
   }
@@ -183,8 +200,17 @@ function createTorService(targetSession, settingsStore, runtimeManager = null) {
     const detection = await detectTorProxy();
 
     if (!detection.available) {
-      await setDirect(targetSession);
+      if (failClosedOnUnavailable) {
+        await setBlocked(targetSession);
+      } else {
+        await setDirect(targetSession);
+      }
+
       updateUnavailable(detection);
+      status.failClosed = failClosedOnUnavailable;
+      status.message = failClosedOnUnavailable
+        ? 'Strong Anonymity unavailable. Anonymous navigation is blocked.'
+        : status.message;
       status.runtime = runtimeManager ? runtimeManager.getStatus() : null;
       return { ...status };
     }
@@ -194,16 +220,24 @@ function createTorService(targetSession, settingsStore, runtimeManager = null) {
       const verification = await verifySessionProxy(targetSession, detection.port);
 
       if (!verification.active) {
-        await setDirect(targetSession);
+        if (failClosedOnUnavailable) {
+          await setBlocked(targetSession);
+        } else {
+          await setDirect(targetSession);
+        }
+
         status.enabled = false;
         status.available = true;
         status.connected = false;
+        status.failClosed = failClosedOnUnavailable;
         status.host = detection.host;
         status.port = detection.port;
         status.proxyUrl = detection.proxyUrl;
         status.proxy = detection.proxyUrl;
         status.resolveProxyResult = verification.resolveProxyResult;
-        status.message = `Tor proxy found at ${detection.host}:${detection.port}, but Electron is not routing through it.`;
+        status.message = failClosedOnUnavailable
+          ? 'Strong Anonymity unavailable. Anonymous navigation is blocked because Electron is not routing through Tor.'
+          : `Tor proxy found at ${detection.host}:${detection.port}, but Electron is not routing through it.`;
         status.checks = detection.checks;
         settingsStore.set('torMode', false);
         return { ...status };
@@ -214,15 +248,23 @@ function createTorService(targetSession, settingsStore, runtimeManager = null) {
       return { ...status };
     } catch (error) {
       console.warn('[tor] Error applying proxy:', error);
-      await setDirect(targetSession);
+      if (failClosedOnUnavailable) {
+        await setBlocked(targetSession);
+      } else {
+        await setDirect(targetSession);
+      }
+
       status.enabled = false;
       status.available = true;
       status.connected = false;
+      status.failClosed = failClosedOnUnavailable;
       status.host = detection.host;
       status.port = detection.port;
       status.proxyUrl = detection.proxyUrl;
       status.proxy = detection.proxyUrl;
-      status.message = `Tor proxy error: ${error.message}`;
+      status.message = failClosedOnUnavailable
+        ? `Strong Anonymity unavailable. Anonymous navigation is blocked: ${error.message}`
+        : `Tor proxy error: ${error.message}`;
       status.checks = detection.checks;
       status.runtime = runtimeManager ? runtimeManager.getStatus() : null;
       settingsStore.set('torMode', false);
@@ -234,7 +276,12 @@ function createTorService(targetSession, settingsStore, runtimeManager = null) {
     apply,
     async applyToSession(sessionToUpdate) {
       if (!status.enabled || !status.connected) {
-        await setDirect(sessionToUpdate);
+        if (failClosedOnUnavailable && status.enabled) {
+          await setBlocked(sessionToUpdate);
+        } else {
+          await setDirect(sessionToUpdate);
+        }
+
         return { ...status };
       }
 
@@ -242,11 +289,19 @@ function createTorService(targetSession, settingsStore, runtimeManager = null) {
       const verification = await verifySessionProxy(sessionToUpdate, status.port);
 
       if (!verification.active) {
-        await setDirect(sessionToUpdate);
+        if (failClosedOnUnavailable) {
+          await setBlocked(sessionToUpdate);
+        } else {
+          await setDirect(sessionToUpdate);
+        }
+
         status.enabled = false;
         status.connected = false;
+        status.failClosed = failClosedOnUnavailable;
         status.resolveProxyResult = verification.resolveProxyResult;
-        status.message = `Tor proxy configured, but Electron resolved ${TEST_URL} as ${verification.resolveProxyResult}`;
+        status.message = failClosedOnUnavailable
+          ? 'Strong Anonymity unavailable. Anonymous navigation is blocked because Tor routing could not be verified.'
+          : `Tor proxy configured, but Electron resolved ${TEST_URL} as ${verification.resolveProxyResult}`;
         settingsStore.set('torMode', false);
       }
 

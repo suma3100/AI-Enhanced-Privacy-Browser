@@ -10,6 +10,7 @@ const {
 } = require('./localRelayClient');
 
 const RELAY_TEST_URL = 'https://example.com/';
+const BLOCKED_PROXY_URL = 'socks5://127.0.0.1:9';
 
 function createLocalProxyUrl(config) {
   return `socks5://${config.localHost}:${config.localPort}`;
@@ -144,6 +145,16 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
     await closeConnectionsIfPossible(sessionToUpdate);
   }
 
+  async function setBlocked(sessionToUpdate) {
+    await sessionToUpdate.setProxy({
+      proxyRules: BLOCKED_PROXY_URL,
+      proxyBypassRules: '<local>'
+    });
+
+    await sessionToUpdate.forceReloadProxyConfig();
+    await closeConnectionsIfPossible(sessionToUpdate);
+  }
+
   async function setRelayProxy(sessionToUpdate) {
     const proxyUrl = createLocalProxyUrl(config);
 
@@ -253,12 +264,14 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
 
     if (!configured) {
       await localRelayClient.stop();
-      await setDirect(targetSession);
+      await setBlocked(targetSession);
 
-      status.enabled = false;
+      status.enabled = true;
       status.available = false;
       status.connected = false;
-      status.message = 'SecureSphere relay is not configured.';
+      status.failClosed = true;
+      status.message =
+        'Standard Privacy unavailable. Protected navigation is blocked because SecureSphere relay is not configured.';
       status.errors = validation.errors;
 
       return { ...status };
@@ -267,14 +280,15 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
     try {
       await localRelayClient.start();
     } catch (error) {
-      await setDirect(targetSession);
+      await setBlocked(targetSession);
 
-      status.enabled = false;
+      status.enabled = true;
       status.available = false;
       status.connected = false;
+      status.failClosed = true;
       status.proxyUrl = '';
       status.message =
-        `Local SecureSphere relay client failed to start: ${error.message}`;
+        `Standard Privacy unavailable. Protected navigation is blocked: ${error.message}`;
       status.client = localRelayClient.getStatus();
 
       return { ...status };
@@ -283,16 +297,17 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
     const remoteCheck = await checkRemoteRelay(config);
 
     if (!remoteCheck.available) {
-      await setDirect(targetSession);
+      await setBlocked(targetSession);
       await localRelayClient.stop();
 
-      status.enabled = false;
+      status.enabled = true;
       status.available = false;
       status.connected = false;
+      status.failClosed = true;
       status.proxyUrl = '';
       status.remoteCheck = remoteCheck;
       status.message =
-        `SecureSphere remote relay is unavailable: ` +
+        `Standard Privacy unavailable. Protected navigation is blocked. SecureSphere remote relay is unavailable: ` +
         `${remoteCheck.error || 'health check failed'}.`;
 
       return { ...status };
@@ -304,15 +319,16 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
     );
 
     if (!localCheck.available) {
-      await setDirect(targetSession);
+      await setBlocked(targetSession);
       await localRelayClient.stop();
 
-      status.enabled = false;
+      status.enabled = true;
       status.available = false;
       status.connected = false;
+      status.failClosed = true;
       status.proxyUrl = '';
       status.message =
-        `Local SecureSphere relay client is unavailable at ` +
+        `Standard Privacy unavailable. Protected navigation is blocked. Local SecureSphere relay client is unavailable at ` +
         `${config.localHost}:${config.localPort}.`;
       status.client = localRelayClient.getStatus();
 
@@ -328,23 +344,25 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
       );
 
       if (!verification.active) {
-        await setDirect(targetSession);
+        await setBlocked(targetSession);
 
-        status.enabled = false;
+        status.enabled = true;
         status.available = true;
         status.connected = false;
+        status.failClosed = true;
         status.proxyUrl = proxyUrl;
         status.resolveProxyResult =
           verification.resolveProxyResult;
 
         status.message =
-          'SecureSphere relay was detected, but Electron is not routing through it.';
+          'Standard Privacy unavailable. Protected navigation is blocked because Electron is not routing through the relay.';
 
         return { ...status };
       }
 
       status.available = true;
       status.connected = true;
+      status.failClosed = false;
       status.proxyUrl = proxyUrl;
       status.resolveProxyResult =
         verification.resolveProxyResult;
@@ -362,13 +380,14 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
         error
       );
 
-      await setDirect(targetSession);
+      await setBlocked(targetSession);
       await localRelayClient.stop();
 
-      status.enabled = false;
+      status.enabled = true;
       status.connected = false;
+      status.failClosed = true;
       status.message =
-        `SecureSphere relay error: ${error.message}`;
+        `Standard Privacy unavailable. Protected navigation is blocked: ${error.message}`;
 
       return { ...status };
     }
@@ -376,7 +395,12 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
 
   async function applyToSession(sessionToUpdate) {
     if (!status.enabled || !status.connected) {
-      await setDirect(sessionToUpdate);
+      if (status.enabled) {
+        await setBlocked(sessionToUpdate);
+      } else {
+        await setDirect(sessionToUpdate);
+      }
+
       return { ...status };
     }
 
@@ -388,15 +412,16 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
     );
 
     if (!verification.active) {
-      await setDirect(sessionToUpdate);
+      await setBlocked(sessionToUpdate);
 
-      status.enabled = false;
+      status.enabled = true;
       status.connected = false;
+      status.failClosed = true;
       status.resolveProxyResult =
         verification.resolveProxyResult;
 
       status.message =
-        'SecureSphere relay proxy configuration could not be verified.';
+        'Standard Privacy unavailable. Protected navigation is blocked because relay routing could not be verified.';
     }
 
     return { ...status };
@@ -417,12 +442,13 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
     );
 
     status.connected = verification.active;
+    status.failClosed = !verification.active;
     status.resolveProxyResult =
       verification.resolveProxyResult;
 
     if (!verification.active) {
       status.message =
-        'SecureSphere relay routing is no longer active.';
+        'Standard Privacy unavailable. Protected navigation is blocked because relay routing is no longer active.';
     }
 
     return {

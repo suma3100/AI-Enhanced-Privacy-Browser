@@ -7,6 +7,7 @@ const forwardButton = document.querySelector('#forwardButton');
 const reloadButton = document.querySelector('#reloadButton');
 const homeButton = document.querySelector('#homeButton');
 const newTabButton = document.querySelector('#newTabButton');
+const newAnonymousTabButton = document.querySelector('#newAnonymousTabButton');
 const privacyPanelButton = document.querySelector('#privacyPanelButton');
 const closePrivacyPanelButton = document.querySelector('#closePrivacyPanelButton');
 const privacyPanel = document.querySelector('#privacyPanel');
@@ -23,6 +24,7 @@ const blockedCount = document.querySelector('#blockedCount');
 const lastBlocked = document.querySelector('#lastBlocked');
 const torTestButton = document.querySelector('#torTestButton');
 const retryTorButton = document.querySelector('#retryTorButton');
+const useDirectButton = document.querySelector('#useDirectButton');
 const trackerTestButton = document.querySelector('#trackerTestButton');
 const refreshFiltersButton = document.querySelector('#refreshFiltersButton');
 const clearDataButton = document.querySelector('#clearDataButton');
@@ -30,6 +32,7 @@ const demoTestStatus = document.querySelector('#demoTestStatus');
 
 const HOME_URL = 'privabrowse://welcome/';
 const DEMO_PHISHING_WARNING_URL = 'privabrowse://demo-phishing-warning/';
+const ANONYMOUS_PARTITION = 'securesphere-anonymous';
 const tabManager = window.createTabManager();
 const phishingRouting = window.phishingNavigationRouting || {
   decidePhishingNavigation(result) {
@@ -231,7 +234,11 @@ function renderTabs() {
 
   for (const tab of tabManager.list()) {
     const tabButton = document.createElement('button');
-    tabButton.className = `tab ${tab.id === tabManager.activeId ? 'active' : ''}`;
+    tabButton.className = [
+      'tab',
+      tab.id === tabManager.activeId ? 'active' : '',
+      tab.isAnonymous ? 'anonymous' : ''
+    ].filter(Boolean).join(' ');
     tabButton.type = 'button';
     tabButton.title = tab.url;
     tabButton.innerHTML = `<span>${tab.title}</span><b>x</b>`;
@@ -271,6 +278,14 @@ function closeTab(id) {
   tab.pendingNavigationId = (tab.pendingNavigationId || 0) + 1;
   tab.webview.remove();
   tabManager.close(id);
+
+  if (tab.isAnonymous) {
+    window.secureBrowser.releaseAnonymousTab().catch((error) => {
+      demoTestStatus.textContent =
+        `Could not clean up anonymous session: ${error.message}`;
+    });
+  }
+
   activateTab(tabManager.activeId);
 }
 
@@ -416,15 +431,17 @@ function wireWebview(tab) {
 function createTab(url = HOME_URL, isPrivate = false) {
   const webview = document.createElement('webview');
   webview.className = 'browser-view';
-  webview.src = url;
   if (isPrivate) {
-    webview.setAttribute('partition', `temporary:private-${Date.now()}`);
+    webview.setAttribute('partition', ANONYMOUS_PARTITION);
+    webview.classList.add('anonymous-view');
   }
+  webview.src = url;
 
   const tab = {
     url,
-    title: isPrivate ? 'Private tab' : titleFromUrl(url),
+    title: isPrivate ? 'Anonymous tab' : titleFromUrl(url),
     webview,
+    isAnonymous: isPrivate,
     allowedUrl: url,
     pendingNavigationId: 0,
     closed: false
@@ -434,6 +451,28 @@ function createTab(url = HOME_URL, isPrivate = false) {
   webviewStack.appendChild(webview);
   wireWebview(managedTab);
   activateTab(managedTab.id);
+}
+
+async function createAnonymousTab() {
+  newAnonymousTabButton.disabled = true;
+  demoTestStatus.textContent = 'Preparing Strong Anonymity...';
+
+  try {
+    const result = await window.secureBrowser.prepareAnonymousTab();
+
+    if (!result.ready) {
+      demoTestStatus.textContent = result.message;
+      return;
+    }
+
+    createTab(HOME_URL, true);
+    demoTestStatus.textContent = result.message;
+  } catch (error) {
+    demoTestStatus.textContent =
+      `Strong Anonymity unavailable: ${error.message}`;
+  } finally {
+    newAnonymousTabButton.disabled = false;
+  }
 }
 
 function loadAllowedUrl(tab, url) {
@@ -454,6 +493,37 @@ function showPhishingWarningPage(tab, result) {
   if (result.warningPageUrl) {
     loadAllowedUrl(tab, result.warningPageUrl);
   }
+}
+
+async function ensurePrivacyRouteReady(tab) {
+  if (tab.isAnonymous) {
+    const result = await window.secureBrowser.ensureAnonymousRouting();
+
+    if (!result.ready) {
+      demoTestStatus.textContent = result.message;
+      tab.title = 'Strong Anonymity unavailable';
+      renderTabs();
+      return false;
+    }
+
+    return true;
+  }
+
+  const state = await window.secureBrowser.retryIpPrivacy();
+  const ipPrivacy = state.ipPrivacy || {};
+
+  renderPrivacyState(state);
+
+  if (ipPrivacy.mode === 'relay' && !ipPrivacy.active) {
+    demoTestStatus.textContent =
+      ipPrivacy.message ||
+      'Standard Privacy unavailable. Protected navigation is blocked.';
+    tab.title = 'IP Privacy unavailable';
+    renderTabs();
+    return false;
+  }
+
+  return true;
 }
 
 async function navigateTo(input, options = {}) {
@@ -516,7 +586,9 @@ async function navigateTo(input, options = {}) {
         reason: routing.reason,
         loadUrl: redactUrl(routing.loadUrl)
       });
-      loadAllowedUrl(tab, routing.loadUrl);
+      if (await ensurePrivacyRouteReady(tab)) {
+        loadAllowedUrl(tab, routing.loadUrl);
+      }
       return;
     }
 
@@ -537,17 +609,20 @@ async function navigateTo(input, options = {}) {
     return;
   }
 
-  loadAllowedUrl(tab, url);
+  if (url.startsWith('privabrowse://') || await ensurePrivacyRouteReady(tab)) {
+    loadAllowedUrl(tab, url);
+  }
 }
 
 function renderPrivacyState(state) {
   trackerToggle.checked = state.settings.trackerBlocking;
   const ipPrivacy = state.ipPrivacy || {
-    mode: state.settings.torMode ? 'tor' : 'direct',
+    mode: 'direct',
     message: state.tor?.message || 'IP Privacy status unavailable'
   };
 
-  ipPrivacyModeSelect.value = ipPrivacy.mode || 'direct';
+  ipPrivacyModeSelect.value =
+    ipPrivacy.mode === 'relay' ? 'relay' : 'direct';
   fingerprintToggle.checked = state.settings.fingerprintProtection;
   phishingToggle.checked = state.settings.phishingProtection;
 
@@ -630,6 +705,7 @@ homeButton.addEventListener('click', () => {
   }
 });
 newTabButton.addEventListener('click', () => createTab(HOME_URL));
+newAnonymousTabButton.addEventListener('click', createAnonymousTab);
 privacyPanelButton.addEventListener('click', () => privacyPanel.classList.toggle('open'));
 closePrivacyPanelButton.addEventListener('click', () => privacyPanel.classList.remove('open'));
 
@@ -663,29 +739,44 @@ refreshFiltersButton.addEventListener('click', async () => {
 torTestButton.addEventListener('click', async () => {
   torTestButton.disabled = true;
   torTestButton.textContent = 'Verifying...';
-  const result = await window.secureBrowser.verifyIpPrivacy();
-  const publicIp = result.ip?.publicIp
-    ? ` Public IP: ${result.ip.publicIp}.`
-    : '';
 
-  demoTestStatus.textContent = `${result.message}${publicIp}`;
+  try {
+    const result = await window.secureBrowser.verifyIpPrivacy();
+    const publicIp = result.ip?.publicIp
+      ? ` Public IP: ${result.ip.publicIp}.`
+      : '';
 
-  if (result.backend === 'tor' && result.active) {
-    navigateTo('https://check.torproject.org/');
+    demoTestStatus.textContent = `${result.message}${publicIp}`;
+  } catch (error) {
+    demoTestStatus.textContent =
+      `IP Privacy Check failed: ${error.message}`;
+  } finally {
+    torTestButton.disabled = false;
+    torTestButton.textContent = 'IP Privacy Check';
   }
-
-  torTestButton.disabled = false;
-  torTestButton.textContent = 'IP Privacy Check';
 });
 
 retryTorButton.addEventListener('click', async () => {
   retryTorButton.disabled = true;
   retryTorButton.textContent = 'Retrying...';
-  const state = await window.secureBrowser.retryIpPrivacy();
+
+  try {
+    const state = await window.secureBrowser.retryIpPrivacy();
+    renderPrivacyState(state);
+    demoTestStatus.textContent = state.ipPrivacy.message;
+  } catch (error) {
+    demoTestStatus.textContent = `Retry failed: ${error.message}`;
+  } finally {
+    retryTorButton.disabled = false;
+    retryTorButton.textContent = 'Retry IP Privacy';
+  }
+});
+
+useDirectButton.addEventListener('click', async () => {
+  const state = await window.secureBrowser.setIpPrivacyMode('direct');
   renderPrivacyState(state);
-  demoTestStatus.textContent = state.ipPrivacy.message;
-  retryTorButton.disabled = false;
-  retryTorButton.textContent = 'Retry IP Privacy';
+  demoTestStatus.textContent =
+    'Direct connection selected. Public IP is visible to websites.';
 });
 
 trackerTestButton.addEventListener('click', async () => {

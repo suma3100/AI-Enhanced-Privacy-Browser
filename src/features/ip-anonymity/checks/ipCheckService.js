@@ -21,7 +21,15 @@ async function fetchJson(fetchImpl, url, timeoutMs) {
       throw new Error(`HTTP ${response?.status || 'error'}`);
     }
 
-    return response.json();
+    return await Promise.race([
+      response.json(),
+      new Promise((resolve, reject) => {
+        setTimeout(
+          () => reject(new Error('response body timeout')),
+          timeoutMs
+        );
+      })
+    ]);
   } finally {
     if (timeout) {
       clearTimeout(timeout);

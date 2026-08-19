@@ -63,6 +63,10 @@ const ALLOWED_SETTING_KEYS = new Set([
   'phishingProtection'
 ]);
 const DEBUG_URL_LIMIT = 220;
+const ANONYMOUS_PARTITION = 'securesphere-anonymous';
+const normalConfiguredSessions = new Set();
+let anonymousSession = null;
+let anonymousTabCount = 0;
 
 function truncateForLog(value) {
   const text = String(value || '');
@@ -130,6 +134,20 @@ function getBrowserSession() {
   return session.defaultSession;
 }
 
+function getAnonymousSession() {
+  if (!anonymousSession) {
+    anonymousSession = session.fromPartition(ANONYMOUS_PARTITION, {
+      cache: false
+    });
+  }
+
+  return anonymousSession;
+}
+
+function isAnonymousSession(targetSession) {
+  return targetSession === anonymousSession;
+}
+
 function getPublicState() {
   const torStatus = torService
     ? torService.getStatus()
@@ -154,6 +172,14 @@ function getPublicState() {
 
     // Legacy Tor status retained for current UI compatibility.
     tor: torStatus,
+    anonymous: {
+      partition: ANONYMOUS_PARTITION,
+      openTabs: anonymousTabCount,
+      ready: Boolean(torStatus.connected),
+      message: anonymousTabCount > 0
+        ? torStatus.message
+        : 'Strong Anonymity available through New Anonymous Tab.'
+    },
 
     fingerprinting: fingerprintGuard.getStatus(),
     phishing: phishingService.getStatus()
@@ -206,11 +232,12 @@ function configureHeaders(targetSession) {
   });
 }
 
-function configureBrowserSession(targetSession) {
+function configureBrowserSession(targetSession, options = {}) {
   if (configuredSessions.has(targetSession)) {
     return;
   }
 
+  const anonymous = Boolean(options.anonymous);
   configuredSessions.add(targetSession);
   configurePermissions(targetSession);
   configureHeaders(targetSession);
@@ -219,14 +246,27 @@ function configureBrowserSession(targetSession) {
     filterEngine.attach(targetSession);
   }
 
- if (ipPrivacyManager) {
-  ipPrivacyManager.applyToSession(targetSession).catch((error) => {
-    console.warn(
-      'Could not apply IP privacy settings to session:',
-      error.message
-    );
-  });
-}
+  if (!anonymous) {
+    normalConfiguredSessions.add(targetSession);
+  }
+
+  if (ipPrivacyManager && !anonymous) {
+    ipPrivacyManager.applyToSession(targetSession).catch((error) => {
+      console.warn(
+        'Could not apply IP privacy settings to session:',
+        error.message
+      );
+    });
+  }
+
+  if (torService && anonymous) {
+    torService.applyToSession(targetSession).catch((error) => {
+      console.warn(
+        'Could not apply anonymous Tor settings to session:',
+        error.message
+      );
+    });
+  }
 
   syncFingerprintFramePreload(targetSession);
 }
@@ -428,9 +468,53 @@ async function installFingerprintDocumentStartGuard(contents) {
 }
 
 async function applyIpPrivacyToConfiguredSessions() {
-  for (const configuredSession of configuredSessions) {
+  for (const configuredSession of normalConfiguredSessions) {
     await ipPrivacyManager.applyToSession(configuredSession);
   }
+}
+
+async function clearAnonymousSessionData() {
+  const targetSession = getAnonymousSession();
+
+  await targetSession.clearStorageData();
+  await targetSession.clearCache();
+}
+
+async function ensureAnonymousRouting() {
+  const result = await torService.apply(true);
+
+  if (!result.connected) {
+    await torService.applyToSession(getAnonymousSession());
+
+    return {
+      ready: false,
+      status: result,
+      message:
+        result.message ||
+        'Strong Anonymity unavailable. Anonymous navigation is blocked.'
+    };
+  }
+
+  await torService.applyToSession(getAnonymousSession());
+
+  return {
+    ready: true,
+    status: result,
+    message: result.message
+  };
+}
+
+async function releaseAnonymousTab() {
+  anonymousTabCount = Math.max(0, anonymousTabCount - 1);
+
+  if (anonymousTabCount === 0) {
+    await clearAnonymousSessionData();
+    await torService.apply(false);
+  }
+
+  emitState();
+
+  return getPublicState();
 }
 
 function hardenWebContents(contents) {
@@ -521,7 +605,9 @@ const fingerprintTestDir = path.join(
 function registerWebContentsHardening() {
   app.on('web-contents-created', (event, contents) => {
     hardenWebContents(contents);
-    configureBrowserSession(contents.session);
+    configureBrowserSession(contents.session, {
+      anonymous: isAnonymousSession(contents.session)
+    });
 
     contents.on('will-attach-webview', (attachEvent, webPreferences, params) => {
 const fingerprintGuardV2Preload = path.join(
@@ -547,6 +633,12 @@ if (settingsStore.get('fingerprintProtection')) {
 }
 
       params.allowpopups = 'false';
+
+      if (params.partition === ANONYMOUS_PARTITION) {
+        configureBrowserSession(getAnonymousSession(), {
+          anonymous: true
+        });
+      }
 
       if (!isSafeHttpUrl(params.src) && !isInternalUrl(params.src)) {
         attachEvent.preventDefault();
@@ -599,11 +691,12 @@ function registerIpc() {
     settingsStore.set(key, Boolean(value));
 
     if (key === 'torMode') {
-      const requestedMode = Boolean(value)
-        ? IP_PRIVACY_MODES.TOR
-        : IP_PRIVACY_MODES.DIRECT;
-
-      await ipPrivacyManager.applyMode(requestedMode);
+      settingsStore.set('torMode', false);
+      await ipPrivacyManager.applyMode(
+        Boolean(value)
+          ? IP_PRIVACY_MODES.RELAY
+          : IP_PRIVACY_MODES.DIRECT
+      );
       await applyIpPrivacyToConfiguredSessions();
     }
 
@@ -721,12 +814,7 @@ function registerIpc() {
   });
 
   ipcMain.handle('privacy:retry-tor', async () => {
-    const requestedMode = settingsStore.get('torMode')
-      ? IP_PRIVACY_MODES.TOR
-      : IP_PRIVACY_MODES.DIRECT;
-
-    await ipPrivacyManager.applyMode(requestedMode);
-    await applyIpPrivacyToConfiguredSessions();
+    await ensureAnonymousRouting();
 
     emitState();
 
@@ -735,6 +823,35 @@ function registerIpc() {
 
   ipcMain.handle('privacy:verify-tor-routing', async () => {
     return torService.verifyRouting();
+  });
+
+  ipcMain.handle('privacy:prepare-anonymous-tab', async () => {
+    anonymousTabCount += 1;
+    configureBrowserSession(getAnonymousSession(), {
+      anonymous: true
+    });
+
+    const result = await ensureAnonymousRouting();
+
+    if (!result.ready) {
+      anonymousTabCount = Math.max(0, anonymousTabCount - 1);
+    }
+
+    emitState();
+
+    return {
+      ...result,
+      partition: ANONYMOUS_PARTITION,
+      state: getPublicState()
+    };
+  });
+
+  ipcMain.handle('privacy:release-anonymous-tab', async () => {
+    return releaseAnonymousTab();
+  });
+
+  ipcMain.handle('privacy:ensure-anonymous-routing', async () => {
+    return ensureAnonymousRouting();
   });
 
   ipcMain.handle('privacy:clear-data', async () => {
@@ -841,9 +958,12 @@ app.whenReady().then(async () => {
   });
 
   torService = createTorService(
-    getBrowserSession(),
+    getAnonymousSession(),
     settingsStore,
-    torRuntimeManager
+    torRuntimeManager,
+    {
+      failClosedOnUnavailable: true
+    }
   );
 
   relayService = createSocks5RelayService(
@@ -854,7 +974,6 @@ app.whenReady().then(async () => {
   ipPrivacyManager = createIpPrivacyManager({
     targetSession: getBrowserSession(),
     settingsStore,
-    torService,
     relayService
   });
 
@@ -878,9 +997,16 @@ app.whenReady().then(async () => {
   await filterEngine.initialize();
 
   const savedIpPrivacyMode =
-    settingsStore.get('torMode')
-      ? IP_PRIVACY_MODES.TOR
+    settingsStore.get('torMode') ||
+    settingsStore.get('ipPrivacyMode') === 'tor'
+      ? IP_PRIVACY_MODES.RELAY
       : settingsStore.get('ipPrivacyMode') || IP_PRIVACY_MODES.DIRECT;
+
+  if (settingsStore.get('torMode') || settingsStore.get('ipPrivacyMode') === 'tor') {
+    settingsStore.set('torMode', false);
+    settingsStore.set('ipPrivacyMode', savedIpPrivacyMode);
+    await torService.apply(false);
+  }
 
   await ipPrivacyManager.applyMode(savedIpPrivacyMode);
 

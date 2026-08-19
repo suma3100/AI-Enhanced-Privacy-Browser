@@ -13,6 +13,9 @@ const {
 const {
   createTorRuntimeManager
 } = require('../src/features/ip-anonymity/tor/torRuntimeManager');
+const {
+  createIpCheckService
+} = require('../src/features/ip-anonymity/checks/ipCheckService');
 
 function createMockSettingsStore() {
   const state = {
@@ -50,29 +53,7 @@ async function run() {
     }
   };
 
-  const torCalls = [];
   const relayCalls = [];
-
-  const torService = {
-    async apply(enabled) {
-      torCalls.push(enabled);
-
-      return {
-        enabled,
-        connected: enabled,
-        message: enabled
-          ? 'Tor Connected'
-          : 'Tor Disabled'
-      };
-    },
-    async applyToSession(sessionToUpdate) {
-      sessionToUpdate.appliedTor = true;
-      return { connected: true };
-    },
-    getStatus() {
-      return { connected: false };
-    }
-  };
 
   const relayService = {
     async apply(enabled) {
@@ -98,7 +79,6 @@ async function run() {
   const manager = createIpPrivacyManager({
     targetSession,
     settingsStore,
-    torService,
     relayService
   });
 
@@ -112,7 +92,6 @@ async function run() {
   assert.strictEqual(result.backend, 'direct');
 
   // RELAY
-  torCalls.length = 0;
   relayCalls.length = 0;
 
   result = await manager.applyMode(
@@ -123,7 +102,6 @@ async function run() {
   assert.strictEqual(result.active, true);
   assert.strictEqual(result.backend, 'relay');
 
-  assert.deepStrictEqual(torCalls, [false]);
   assert.deepStrictEqual(relayCalls, [true]);
   assert.strictEqual(settingsStore.get('torMode'), false);
 
@@ -131,27 +109,7 @@ async function run() {
   await manager.applyToSession(relaySession);
   assert.strictEqual(relaySession.appliedRelay, true);
 
-  // TOR
-  torCalls.length = 0;
-  relayCalls.length = 0;
-
-  result = await manager.applyMode(
-    IP_PRIVACY_MODES.TOR
-  );
-
-  assert.strictEqual(result.mode, 'tor');
-  assert.strictEqual(result.active, true);
-  assert.strictEqual(result.backend, 'tor');
-
-  assert.deepStrictEqual(relayCalls, [false]);
-  assert.deepStrictEqual(torCalls, [true]);
-  assert.strictEqual(settingsStore.get('torMode'), true);
-
-  const torSession = {};
-  await manager.applyToSession(torSession);
-  assert.strictEqual(torSession.appliedTor, true);
-
-  // RELAY FAILURE → DIRECT
+  // RELAY FAILURE -> FAIL CLOSED
   const failingRelayService = {
     async apply(enabled) {
       return {
@@ -159,13 +117,19 @@ async function run() {
         connected: false,
         message: 'Relay unavailable'
       };
+    },
+    async applyToSession(sessionToUpdate) {
+      sessionToUpdate.appliedRelayFailure = true;
+      return { connected: false, failClosed: true };
+    },
+    getStatus() {
+      return { connected: false, failClosed: true };
     }
   };
 
   const fallbackManager = createIpPrivacyManager({
     targetSession,
     settingsStore,
-    torService,
     relayService: failingRelayService
   });
 
@@ -173,13 +137,14 @@ async function run() {
     IP_PRIVACY_MODES.RELAY
   );
 
-  assert.strictEqual(result.mode, 'direct');
+  assert.strictEqual(result.mode, 'relay');
   assert.strictEqual(result.active, false);
-  assert.strictEqual(result.backend, 'direct');
+  assert.strictEqual(result.backend, 'relay');
+  assert.strictEqual(result.failClosed, true);
 
   assert.strictEqual(
     settingsStore.get('ipPrivacyMode'),
-    'direct'
+    'relay'
   );
   assert.strictEqual(settingsStore.get('torMode'), false);
 
@@ -194,17 +159,17 @@ async function run() {
 
   const legacySettingsStore = createMockSettingsStore();
   legacySettingsStore.set('torMode', true);
+  legacySettingsStore.set('ipPrivacyMode', 'tor');
 
   const legacyManager = createIpPrivacyManager({
     targetSession,
     settingsStore: legacySettingsStore,
-    torService,
     relayService
   });
 
   assert.strictEqual(
     legacyManager.getStatus().mode,
-    IP_PRIVACY_MODES.TOR
+    IP_PRIVACY_MODES.DIRECT
   );
 
   assert.strictEqual(
@@ -254,16 +219,55 @@ async function run() {
     false
   );
 
+  const endpointFailureCheck = createIpCheckService({
+    getStatus: () => ({
+      mode: 'relay',
+      backend: 'relay',
+      active: false,
+      message: 'Standard Privacy unavailable'
+    }),
+    endpoints: ['https://ip-check.test/fail'],
+    timeoutMs: 20,
+    fetchImpl: async () => {
+      throw new Error('endpoint failed');
+    }
+  });
+
+  result = await endpointFailureCheck.verify();
+  assert.strictEqual(result.publicIp, '');
+  assert.strictEqual(result.errors.length, 1);
+
+  const bodyTimeoutCheck = createIpCheckService({
+    getStatus: () => ({
+      mode: 'relay',
+      backend: 'relay',
+      active: false,
+      message: 'Standard Privacy unavailable'
+    }),
+    endpoints: ['https://ip-check.test/stall'],
+    timeoutMs: 20,
+    fetchImpl: async () => ({
+      ok: true,
+      async json() {
+        return new Promise(() => {});
+      }
+    })
+  });
+
+  result = await bodyTimeoutCheck.verify();
+  assert.strictEqual(result.publicIp, '');
+  assert.match(result.errors[0], /response body timeout/);
+
   console.log(
     'IP Privacy Manager smoke test passed.'
   );
 
   console.log(
-    'DIRECT -> RELAY -> TOR switching passed.'
+    'DIRECT -> RELAY switching passed.'
   );
 
   console.log(
-    'Relay failure -> DIRECT fallback passed.'
+    'Relay failure -> fail-closed Standard Privacy passed.'
   );
 }
 

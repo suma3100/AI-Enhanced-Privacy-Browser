@@ -153,6 +153,7 @@ function connectRemoteRelay(config, destination) {
 
 function checkRemoteRelay(config) {
   return new Promise((resolve) => {
+    const startedAt = Date.now();
     const remote = tls.connect({
       host: config.host,
       port: config.port,
@@ -170,7 +171,10 @@ function checkRemoteRelay(config) {
 
       settled = true;
       remote.destroy();
-      resolve(result);
+      resolve({
+        latencyMs: Date.now() - startedAt,
+        ...result
+      });
     }
 
     remote.once('secureConnect', () => {

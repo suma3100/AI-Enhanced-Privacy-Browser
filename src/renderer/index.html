@@ -20,6 +20,7 @@
           </div>
           <section class="tabs" id="tabs"></section>
           <button id="newTabButton" class="chrome-button new-tab" title="New tab">+</button>
+          <button id="newAnonymousTabButton" class="chrome-button anonymous-tab-button" title="New anonymous tab">A</button>
         </div>
 
         <section class="toolbar">
@@ -76,9 +77,8 @@
               <small id="torStatus">Loading...</small>
             </span>
             <select id="ipPrivacyModeSelect" class="mode-select">
-              <option value="direct">Off</option>
               <option value="relay">Standard Privacy</option>
-              <option value="tor">Strong Anonymity</option>
+              <option value="direct">Off</option>
             </select>
           </section>
 
@@ -109,6 +109,7 @@
             <h2>Demo Tests</h2>
             <button id="torTestButton" class="wide-button">IP Privacy Check</button>
             <button id="retryTorButton" class="wide-button">Retry IP Privacy</button>
+            <button id="useDirectButton" class="wide-button">Use Direct Instead</button>
             <button class="wide-button" data-test-url="privabrowse://fingerprint-test/">Run Fingerprint Self-Test</button>
             <button id="trackerTestButton" class="wide-button">Run Tracker Blocking Test</button>
             <button id="refreshFiltersButton" class="wide-button">Refresh Filter Lists</button>

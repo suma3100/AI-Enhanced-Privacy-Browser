@@ -1,8 +1,47 @@
 # SecureSphere IP Relay
 
 This is the self-hostable remote relay for SecureSphere Standard Privacy mode.
-It accepts authenticated TLS connections from the local SecureSphere relay client
-and forwards outbound TCP traffic to the requested destination.
+SecureSphere replaces Tor as the default browsing route with a lower-latency
+privacy relay while retaining embedded Tor as an optional strong-anonymity mode
+through isolated Anonymous Tabs.
+
+Standard Privacy is a fast single-hop IP-masking path:
+
+```text
+User
+  |
+  v
+SecureSphere Relay
+  |
+  v
+Website
+```
+
+The relay must be trusted. A relay operator can potentially observe connection
+metadata, so this mode is not equivalent to Tor anonymity.
+
+Strong Anonymity is available through New Anonymous Tab and uses Tor:
+
+```text
+User
+  |
+  v
+Guard
+  |
+  v
+Middle
+  |
+  v
+Exit
+  |
+  v
+Website
+```
+
+Tor provides stronger distributed anonymity at a higher latency cost.
+
+This relay accepts authenticated TLS connections from the local SecureSphere
+relay client and forwards outbound TCP traffic to the requested destination.
 
 It is not an open proxy. Clients must know `SECURESPHERE_RELAY_AUTH_TOKEN`, and
 TLS certificates are supplied outside the repository.
@@ -28,5 +67,14 @@ SecureSphere desktop reads relay client settings from environment variables:
 - `SECURESPHERE_RELAY_AUTH_TOKEN=<same-token>`
 - `SECURESPHERE_RELAY_TLS_SERVER_NAME=<certificate-name>` when needed
 
-Relay mode remains unavailable and falls back to Direct until these values point
-to a real relay.
+Relay mode remains unavailable until these values point to a real relay.
+SecureSphere Standard Privacy should fail closed when selected but unavailable;
+Direct browsing is only for an explicit user-selected Off mode.
+
+## Tor Runtime
+
+Do not commit a random Tor executable. The desktop app contains a managed Tor
+runtime manager with configurable bundled-runtime paths. Production packaging
+must place an official Tor runtime in the documented vendor/resource location
+and should verify integrity before bundling. Development can still use an
+existing local Tor SOCKS endpoint as a fallback.

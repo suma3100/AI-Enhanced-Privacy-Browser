@@ -1,7 +1,6 @@
 const IP_PRIVACY_MODES = Object.freeze({
   DIRECT: 'direct',
-  RELAY: 'relay',
-  TOR: 'tor'
+  RELAY: 'relay'
 });
 
 function isValidMode(mode) {
@@ -11,14 +10,11 @@ function isValidMode(mode) {
 function createIpPrivacyManager({
   targetSession,
   settingsStore,
-  torService,
   relayService = null,
   ipCheckService = null
 }) {
   let verificationService = ipCheckService;
-  const initialMode = settingsStore.get('torMode')
-    ? IP_PRIVACY_MODES.TOR
-    : settingsStore.get('ipPrivacyMode') || IP_PRIVACY_MODES.DIRECT;
+  const initialMode = settingsStore.get('ipPrivacyMode') || IP_PRIVACY_MODES.RELAY;
   let status = {
     mode: isValidMode(initialMode) ? initialMode : IP_PRIVACY_MODES.DIRECT,
     active: false,
@@ -43,11 +39,7 @@ function createIpPrivacyManager({
       await relayService.apply(false);
     }
 
-    if (torService) {
-      await torService.apply(false);
-    } else {
-      await applyDirectToSession(targetSession);
-    }
+    await applyDirectToSession(targetSession);
 
     settingsStore.set('torMode', false);
     settingsStore.set('ipPrivacyMode', IP_PRIVACY_MODES.DIRECT);
@@ -62,58 +54,17 @@ function createIpPrivacyManager({
     return { ...status };
   }
 
-  async function setTor() {
-    if (!torService) {
-      return {
-        ...status,
-        error: 'Tor service is unavailable.'
-      };
-    }
-    if (relayService) {
-      await relayService.apply(false);
-    }
-
-    const torStatus = await torService.apply(true);
-
-    if (!torStatus.connected) {
-      settingsStore.set('ipPrivacyMode', IP_PRIVACY_MODES.DIRECT);
-      settingsStore.set('torMode', false);
-
-      status = {
-        mode: IP_PRIVACY_MODES.DIRECT,
-        active: false,
-        backend: 'direct',
-        message: torStatus.message,
-        tor: torStatus
-      };
-
-      return { ...status };
-    }
-
-    settingsStore.set('ipPrivacyMode', IP_PRIVACY_MODES.TOR);
-    settingsStore.set('torMode', true);
-
-    status = {
-      mode: IP_PRIVACY_MODES.TOR,
-      active: true,
-      backend: 'tor',
-      message: torStatus.message,
-      tor: torStatus
-    };
-
-    return { ...status };
-  }
-
   async function setRelay() {
     if (!relayService) {
-      settingsStore.set('ipPrivacyMode', IP_PRIVACY_MODES.DIRECT);
       settingsStore.set('torMode', false);
+      settingsStore.set('ipPrivacyMode', IP_PRIVACY_MODES.RELAY);
 
       status = {
-        mode: IP_PRIVACY_MODES.DIRECT,
+        mode: IP_PRIVACY_MODES.RELAY,
         active: false,
-        backend: 'direct',
-        message: 'IP privacy relay service is unavailable.'
+        backend: 'relay',
+        failClosed: true,
+        message: 'Standard Privacy unavailable. Protected navigation is blocked.'
       };
 
       return {
@@ -122,21 +73,20 @@ function createIpPrivacyManager({
       };
     }
 
-    if (torService) {
-      await torService.apply(false);
-    }
-
     settingsStore.set('torMode', false);
     const relayStatus = await relayService.apply(true);
 
     if (!relayStatus.connected) {
-      settingsStore.set('ipPrivacyMode', IP_PRIVACY_MODES.DIRECT);
+      settingsStore.set('ipPrivacyMode', IP_PRIVACY_MODES.RELAY);
 
       status = {
-        mode: IP_PRIVACY_MODES.DIRECT,
+        mode: IP_PRIVACY_MODES.RELAY,
         active: false,
-        backend: 'direct',
-        message: relayStatus.message,
+        backend: 'relay',
+        failClosed: true,
+        message:
+          relayStatus.message ||
+          'Standard Privacy unavailable. Protected navigation is blocked.',
         relay: relayStatus
       };
 
@@ -149,6 +99,7 @@ function createIpPrivacyManager({
       mode: IP_PRIVACY_MODES.RELAY,
       active: true,
       backend: 'relay',
+      failClosed: false,
       message: relayStatus.message,
       relay: relayStatus
     };
@@ -166,29 +117,15 @@ function createIpPrivacyManager({
       return setDirect();
     }
 
-    if (requestedMode === IP_PRIVACY_MODES.TOR) {
-      return setTor();
-    }
-
     return setRelay();
   }
   
   async function applyToSession(sessionToUpdate) {
     if (
       status.mode === IP_PRIVACY_MODES.RELAY &&
-      status.active &&
       relayService
     ) {
       await relayService.applyToSession(sessionToUpdate);
-      return { ...status };
-    }
-
-    if (
-      status.mode === IP_PRIVACY_MODES.TOR &&
-      status.active &&
-      torService
-    ) {
-      await torService.applyToSession(sessionToUpdate);
       return { ...status };
     }
 
@@ -200,10 +137,6 @@ function createIpPrivacyManager({
   async function checkAvailability() {
     if (status.mode === IP_PRIVACY_MODES.RELAY && relayService) {
       return relayService.checkAvailability();
-    }
-
-    if (status.mode === IP_PRIVACY_MODES.TOR && torService) {
-      return torService.checkAvailability();
     }
 
     return {
@@ -218,8 +151,6 @@ function createIpPrivacyManager({
 
     if (status.mode === IP_PRIVACY_MODES.RELAY && relayService) {
       backendVerification = await relayService.verifyRouting();
-    } else if (status.mode === IP_PRIVACY_MODES.TOR && torService) {
-      backendVerification = await torService.verifyRouting();
     } else {
       backendVerification = {
         active: false,
@@ -248,8 +179,7 @@ function createIpPrivacyManager({
   function getStatus() {
     return {
       ...status,
-      relay: relayService ? relayService.getStatus() : status.relay,
-      tor: torService ? torService.getStatus() : status.tor
+      relay: relayService ? relayService.getStatus() : status.relay
     };
   }
 
@@ -266,8 +196,7 @@ function createIpPrivacyManager({
     setIpCheckService,
     getStatus,
     setDirect,
-    setRelay,
-    setTor
+    setRelay
   };
 }
 
