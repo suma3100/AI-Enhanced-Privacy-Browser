@@ -32,6 +32,9 @@ const demoTestStatus = document.querySelector('#demoTestStatus');
 
 const HOME_URL = 'privabrowse://welcome/';
 const DEMO_PHISHING_WARNING_URL = 'privabrowse://demo-phishing-warning/';
+const ANONYMOUS_STATUS_URL = 'privabrowse://anonymous-status/';
+const ANONYMOUS_RETRY_URL = 'privabrowse://anonymous-retry/';
+const ANONYMOUS_CLOSE_URL = 'privabrowse://anonymous-close/';
 const ANONYMOUS_PARTITION = 'securesphere-anonymous';
 const tabManager = window.createTabManager();
 const phishingRouting = window.phishingNavigationRouting || {
@@ -222,6 +225,10 @@ function titleFromUrl(url) {
     return 'Phishing Warning';
   }
 
+  if (url === ANONYMOUS_STATUS_URL) {
+    return 'Strong Anonymity';
+  }
+
   try {
     return new URL(url).hostname.replace(/^www\./, '');
   } catch {
@@ -289,6 +296,32 @@ function closeTab(id) {
   activateTab(tabManager.activeId);
 }
 
+async function retryAnonymousRouting(tab) {
+  if (!tab || !tab.isAnonymous) {
+    return;
+  }
+
+  demoTestStatus.textContent = 'Preparing Strong Anonymity...';
+  tab.title = 'Preparing Strong Anonymity...';
+  renderTabs();
+
+  try {
+    const result = await window.secureBrowser.ensureAnonymousRouting();
+    demoTestStatus.textContent = result.message;
+
+    if (result.ready) {
+      loadAllowedUrl(tab, HOME_URL);
+      return;
+    }
+
+    loadAllowedUrl(tab, ANONYMOUS_STATUS_URL);
+  } catch (error) {
+    demoTestStatus.textContent =
+      `Strong Anonymity retry failed: ${error.message}`;
+    loadAllowedUrl(tab, ANONYMOUS_STATUS_URL);
+  }
+}
+
 function wireWebview(tab) {
   tab.webview.addEventListener('dom-ready', () => {
     updateNavButtons();
@@ -299,6 +332,18 @@ function wireWebview(tab) {
       eventUrl: redactUrl(event.url),
       allowedUrl: redactUrl(tab.allowedUrl)
     });
+
+    if (tab.isAnonymous && urlsEquivalent(event.url, ANONYMOUS_RETRY_URL)) {
+      event.preventDefault();
+      retryAnonymousRouting(tab);
+      return;
+    }
+
+    if (tab.isAnonymous && urlsEquivalent(event.url, ANONYMOUS_CLOSE_URL)) {
+      event.preventDefault();
+      closeTab(tab.id);
+      return;
+    }
 
     if (
       urlsEquivalent(event.url, tab.allowedUrl) ||
@@ -451,25 +496,27 @@ function createTab(url = HOME_URL, isPrivate = false) {
   webviewStack.appendChild(webview);
   wireWebview(managedTab);
   activateTab(managedTab.id);
+  return managedTab;
 }
 
 async function createAnonymousTab() {
   newAnonymousTabButton.disabled = true;
   demoTestStatus.textContent = 'Preparing Strong Anonymity...';
+  const tab = createTab(ANONYMOUS_STATUS_URL, true);
 
   try {
     const result = await window.secureBrowser.prepareAnonymousTab();
-
-    if (!result.ready) {
-      demoTestStatus.textContent = result.message;
-      return;
-    }
-
-    createTab(HOME_URL, true);
     demoTestStatus.textContent = result.message;
+
+    if (result.ready && tab && !tab.closed) {
+      loadAllowedUrl(tab, HOME_URL);
+    }
   } catch (error) {
     demoTestStatus.textContent =
       `Strong Anonymity unavailable: ${error.message}`;
+    if (tab && !tab.closed) {
+      loadAllowedUrl(tab, ANONYMOUS_STATUS_URL);
+    }
   } finally {
     newAnonymousTabButton.disabled = false;
   }
@@ -502,6 +549,7 @@ async function ensurePrivacyRouteReady(tab) {
     if (!result.ready) {
       demoTestStatus.textContent = result.message;
       tab.title = 'Strong Anonymity unavailable';
+      loadAllowedUrl(tab, ANONYMOUS_STATUS_URL);
       renderTabs();
       return false;
     }
@@ -742,8 +790,8 @@ torTestButton.addEventListener('click', async () => {
 
   try {
     const result = await window.secureBrowser.verifyIpPrivacy();
-    const publicIp = result.ip?.publicIp
-      ? ` Public IP: ${result.ip.publicIp}.`
+    const publicIp = result.publicIp
+      ? ` Public IP: ${result.publicIp}.`
       : '';
 
     demoTestStatus.textContent = `${result.message}${publicIp}`;
@@ -773,10 +821,18 @@ retryTorButton.addEventListener('click', async () => {
 });
 
 useDirectButton.addEventListener('click', async () => {
-  const state = await window.secureBrowser.setIpPrivacyMode('direct');
-  renderPrivacyState(state);
-  demoTestStatus.textContent =
-    'Direct connection selected. Public IP is visible to websites.';
+  useDirectButton.disabled = true;
+
+  try {
+    const state = await window.secureBrowser.setIpPrivacyMode('direct');
+    renderPrivacyState(state);
+    demoTestStatus.textContent =
+      'Direct connection selected. Public IP is visible to websites.';
+  } catch (error) {
+    demoTestStatus.textContent = `Direct mode failed: ${error.message}`;
+  } finally {
+    useDirectButton.disabled = false;
+  }
 });
 
 trackerTestButton.addEventListener('click', async () => {

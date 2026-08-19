@@ -11,6 +11,7 @@ const {
 
 const RELAY_TEST_URL = 'https://example.com/';
 const BLOCKED_PROXY_URL = 'socks5://127.0.0.1:9';
+const PROXY_BYPASS_RULES = '<local>;privabrowse://*';
 
 function createLocalProxyUrl(config) {
   return `socks5://${config.localHost}:${config.localPort}`;
@@ -148,7 +149,7 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
   async function setBlocked(sessionToUpdate) {
     await sessionToUpdate.setProxy({
       proxyRules: BLOCKED_PROXY_URL,
-      proxyBypassRules: '<local>'
+      proxyBypassRules: PROXY_BYPASS_RULES
     });
 
     await sessionToUpdate.forceReloadProxyConfig();
@@ -164,7 +165,7 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
 
     await sessionToUpdate.setProxy({
       proxyRules: proxyUrl,
-      proxyBypassRules: '<local>'
+      proxyBypassRules: PROXY_BYPASS_RULES
     });
 
     await sessionToUpdate.forceReloadProxyConfig();

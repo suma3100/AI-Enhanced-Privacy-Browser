@@ -21,15 +21,24 @@ async function fetchJson(fetchImpl, url, timeoutMs) {
       throw new Error(`HTTP ${response?.status || 'error'}`);
     }
 
-    return await Promise.race([
-      response.json(),
-      new Promise((resolve, reject) => {
-        setTimeout(
-          () => reject(new Error('response body timeout')),
-          timeoutMs
-        );
-      })
-    ]);
+    let bodyTimeout = null;
+    const bodyTimeoutPromise = new Promise((resolve, reject) => {
+      bodyTimeout = setTimeout(
+        () => reject(new Error('response body timeout')),
+        timeoutMs
+      );
+    });
+
+    try {
+      return await Promise.race([
+        response.json(),
+        bodyTimeoutPromise
+      ]);
+    } finally {
+      if (bodyTimeout) {
+        clearTimeout(bodyTimeout);
+      }
+    }
   } finally {
     if (timeout) {
       clearTimeout(timeout);
@@ -73,11 +82,14 @@ function createIpCheckService({
   timeoutMs = 3000
 }) {
   async function getPublicIp() {
+    const startedAt = Date.now();
+
     if (typeof fetchImpl !== 'function') {
       return {
         ok: false,
         ip: '',
         endpoint: '',
+        latencyMs: Date.now() - startedAt,
         error: 'No fetch implementation available.'
       };
     }
@@ -93,7 +105,8 @@ function createIpCheckService({
           return {
             ok: true,
             ip,
-            endpoint
+            endpoint,
+            latencyMs: Date.now() - startedAt
           };
         }
 
@@ -107,22 +120,49 @@ function createIpCheckService({
       ok: false,
       ip: '',
       endpoint: '',
+      latencyMs: Date.now() - startedAt,
       error: errors.join('; ')
     };
   }
 
   async function verify() {
     const status = getStatus();
-    const ipResult = await getPublicIp();
     const proxyActive = proxyActiveForStatus(status);
 
+    if (status.mode === 'relay' && !status.active) {
+      const message =
+        status.message ||
+        'Standard Privacy unavailable. Protected navigation is blocked.';
+
+      return {
+        ok: false,
+        mode: status.mode,
+        backend: status.backend,
+        active: false,
+        verified: false,
+        proxyActive: false,
+        publicIp: '',
+        ipCheckEndpoint: '',
+        latencyMs: 0,
+        errors: [message],
+        message: `${message} Public IP check skipped while fail-closed.`
+      };
+    }
+
+    const ipResult = await getPublicIp();
+    const verified = Boolean(ipResult.ok && (status.mode === 'direct' || proxyActive));
+    const ok = Boolean(ipResult.ok);
+
     return {
+      ok,
       mode: status.mode,
       backend: status.backend,
       active: Boolean(status.active),
+      verified,
       proxyActive,
       publicIp: ipResult.ip,
       ipCheckEndpoint: ipResult.endpoint,
+      latencyMs: ipResult.latencyMs,
       errors: ipResult.ok ? [] : [ipResult.error],
       message: ipResult.ok
         ? `${status.message}. Public IP check completed.`

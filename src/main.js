@@ -64,6 +64,7 @@ const ALLOWED_SETTING_KEYS = new Set([
 ]);
 const DEBUG_URL_LIMIT = 220;
 const ANONYMOUS_PARTITION = 'securesphere-anonymous';
+const ANONYMOUS_STATUS_URL = 'privabrowse://anonymous-status/';
 const normalConfiguredSessions = new Set();
 let anonymousSession = null;
 let anonymousTabCount = 0;
@@ -91,6 +92,15 @@ function debugPhishing(message, payload) {
   if (process.env.PHISHING_DEBUG === '1') {
     console.log(message, payload);
   }
+}
+
+function escapeHtml(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 app.commandLine.appendSwitch('disable-background-networking');
@@ -174,8 +184,17 @@ function getPublicState() {
     tor: torStatus,
     anonymous: {
       partition: ANONYMOUS_PARTITION,
+      statusUrl: ANONYMOUS_STATUS_URL,
       openTabs: anonymousTabCount,
       ready: Boolean(torStatus.connected),
+      state: torStatus.state || 'STOPPED',
+      source: torStatus.source || 'unavailable',
+      sourceLabel: torStatus.sourceLabel || 'Tor unavailable',
+      host: torStatus.host || '',
+      port: torStatus.port || null,
+      proxyUrl: torStatus.proxyUrl || '',
+      lastEnsureMs: torStatus.lastEnsureMs || 0,
+      startupMs: torStatus.startupMs || 0,
       message: anonymousTabCount > 0
         ? torStatus.message
         : 'Strong Anonymity available through New Anonymous Tab.'
@@ -481,10 +500,14 @@ async function clearAnonymousSessionData() {
 }
 
 async function ensureAnonymousRouting() {
-  const result = await torService.apply(true);
+  const startedAt = Date.now();
+  const result = typeof torService.ensure === 'function'
+    ? await torService.ensure()
+    : await torService.apply(true);
 
   if (!result.connected) {
     await torService.applyToSession(getAnonymousSession());
+    console.log(`[anonymous] routing unavailable after ${Date.now() - startedAt} ms`);
 
     return {
       ready: false,
@@ -496,12 +519,101 @@ async function ensureAnonymousRouting() {
   }
 
   await torService.applyToSession(getAnonymousSession());
+  console.log(`[anonymous] routing ready after ${Date.now() - startedAt} ms`);
 
   return {
     ready: true,
     status: result,
     message: result.message
   };
+}
+
+function createAnonymousStatusPage() {
+  const anonymousState = getPublicState().anonymous;
+  const message = anonymousState.message ||
+    'Preparing Strong Anonymity...';
+  const detail = anonymousState.ready
+    ? `Ready through ${anonymousState.sourceLabel}.`
+    : 'Anonymous web navigation stays blocked until Strong Anonymity is verified.';
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Strong Anonymity</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, Segoe UI, system-ui, sans-serif;
+      background: #111719;
+      color: #eef5f2;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background:
+        linear-gradient(135deg, rgba(43, 98, 87, 0.28), transparent 42%),
+        #111719;
+    }
+    main {
+      width: min(620px, calc(100vw - 48px));
+      border: 1px solid rgba(164, 220, 204, 0.22);
+      border-radius: 8px;
+      padding: 32px;
+      background: rgba(17, 23, 25, 0.88);
+      box-shadow: 0 22px 70px rgba(0, 0, 0, 0.28);
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: 28px;
+      font-weight: 720;
+      letter-spacing: 0;
+    }
+    p {
+      margin: 0 0 16px;
+      line-height: 1.6;
+      color: #cfe0db;
+    }
+    .meta {
+      color: #91aaa3;
+      font-size: 13px;
+    }
+    nav {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 24px;
+    }
+    a {
+      color: #07110f;
+      background: #9be7d3;
+      border-radius: 6px;
+      padding: 10px 14px;
+      text-decoration: none;
+      font-weight: 700;
+    }
+    a.secondary {
+      color: #dcece7;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Strong Anonymity</h1>
+    <p>${escapeHtml(message)}</p>
+    <p>${escapeHtml(detail)}</p>
+    <p class="meta">State: ${escapeHtml(anonymousState.state)} - Source: ${escapeHtml(anonymousState.sourceLabel)}</p>
+    <nav>
+      <a href="privabrowse://anonymous-retry/">Retry</a>
+      <a class="secondary" href="privabrowse://anonymous-close/">Close Tab</a>
+    </nav>
+  </main>
+</body>
+</html>`;
 }
 
 async function releaseAnonymousTab() {
@@ -566,6 +678,15 @@ const fingerprintTestDir = path.join(
 );
     if (parsed.hostname === 'welcome') {
       return net.fetch(`file://${path.join(rendererDir, 'welcome.html')}`);    }
+
+    if (parsed.hostname === 'anonymous-status') {
+      return new Response(createAnonymousStatusPage(), {
+        status: 200,
+        headers: {
+          'content-type': 'text/html; charset=utf-8'
+        }
+      });
+    }
 
     if (parsed.hostname === 'phishing-warning') {
       const assetMap = new Map([
@@ -831,17 +952,26 @@ function registerIpc() {
       anonymous: true
     });
 
-    const result = await ensureAnonymousRouting();
+    const currentStatus = torService.getStatus();
 
-    if (!result.ready) {
-      anonymousTabCount = Math.max(0, anonymousTabCount - 1);
-    }
+    ensureAnonymousRouting()
+      .catch((error) => {
+        console.warn('[anonymous] Could not prepare routing:', error.message);
+      })
+      .finally(() => {
+        emitState();
+      });
 
     emitState();
 
     return {
-      ...result,
+      ready: Boolean(currentStatus.connected),
+      status: currentStatus,
+      message: currentStatus.connected
+        ? currentStatus.message
+        : 'Preparing Strong Anonymity...',
       partition: ANONYMOUS_PARTITION,
+      statusUrl: ANONYMOUS_STATUS_URL,
       state: getPublicState()
     };
   });

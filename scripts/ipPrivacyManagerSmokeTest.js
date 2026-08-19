@@ -16,6 +16,11 @@ const {
 const {
   createIpCheckService
 } = require('../src/features/ip-anonymity/checks/ipCheckService');
+const {
+  createTorService,
+  TOR_SOURCES,
+  PROXY_BYPASS_RULES
+} = require('../src/features/ip-anonymity/torService');
 
 function createMockSettingsStore() {
   const state = {
@@ -148,6 +153,17 @@ async function run() {
   );
   assert.strictEqual(settingsStore.get('torMode'), false);
 
+  result = await fallbackManager.applyMode(
+    IP_PRIVACY_MODES.DIRECT
+  );
+
+  assert.strictEqual(result.mode, 'direct');
+  assert.strictEqual(result.active, false);
+  assert.deepStrictEqual(
+    targetSession.proxyConfigs.at(-1),
+    { mode: 'direct' }
+  );
+
   const invalidModes = ['vpn', '', null, undefined];
 
   for (const mode of invalidModes) {
@@ -223,8 +239,9 @@ async function run() {
     getStatus: () => ({
       mode: 'relay',
       backend: 'relay',
-      active: false,
-      message: 'Standard Privacy unavailable'
+      active: true,
+      relay: { connected: true },
+      message: 'Standard Privacy active'
     }),
     endpoints: ['https://ip-check.test/fail'],
     timeoutMs: 20,
@@ -234,15 +251,39 @@ async function run() {
   });
 
   result = await endpointFailureCheck.verify();
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.verified, false);
   assert.strictEqual(result.publicIp, '');
   assert.strictEqual(result.errors.length, 1);
 
-  const bodyTimeoutCheck = createIpCheckService({
+  const failClosedCheck = createIpCheckService({
     getStatus: () => ({
       mode: 'relay',
       backend: 'relay',
       active: false,
       message: 'Standard Privacy unavailable'
+    }),
+    endpoints: ['https://ip-check.test/fail'],
+    timeoutMs: 20,
+    fetchImpl: async () => {
+      throw new Error('must not fetch while fail-closed');
+    }
+  });
+
+  result = await failClosedCheck.verify();
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.verified, false);
+  assert.strictEqual(result.publicIp, '');
+  assert.strictEqual(result.errors.length, 1);
+  assert.match(result.message, /skipped while fail-closed/);
+
+  const bodyTimeoutCheck = createIpCheckService({
+    getStatus: () => ({
+      mode: 'relay',
+      backend: 'relay',
+      active: true,
+      relay: { connected: true },
+      message: 'Standard Privacy active'
     }),
     endpoints: ['https://ip-check.test/stall'],
     timeoutMs: 20,
@@ -257,6 +298,119 @@ async function run() {
   result = await bodyTimeoutCheck.verify();
   assert.strictEqual(result.publicIp, '');
   assert.match(result.errors[0], /response body timeout/);
+
+  const malformedJsonCheck = createIpCheckService({
+    getStatus: () => ({
+      mode: 'direct',
+      backend: 'direct',
+      active: false,
+      message: 'Direct connection'
+    }),
+    endpoints: ['https://ip-check.test/malformed'],
+    timeoutMs: 20,
+    fetchImpl: async () => ({
+      ok: true,
+      async json() {
+        return { origin: '203.0.113.8' };
+      }
+    })
+  });
+
+  result = await malformedJsonCheck.verify();
+  assert.strictEqual(result.publicIp, '');
+  assert.match(result.errors[0], /missing IP field/);
+
+  const directSuccessCheck = createIpCheckService({
+    getStatus: () => ({
+      mode: 'direct',
+      backend: 'direct',
+      active: false,
+      message: 'Direct connection'
+    }),
+    endpoints: ['https://ip-check.test/success'],
+    timeoutMs: 20,
+    fetchImpl: async () => ({
+      ok: true,
+      async json() {
+        return { ip: '198.51.100.4' };
+      }
+    })
+  });
+
+  result = await directSuccessCheck.verify();
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.verified, true);
+  assert.strictEqual(result.publicIp, '198.51.100.4');
+
+  const torSession = {
+    proxyConfigs: [],
+    reloads: 0,
+    closes: 0,
+    async setProxy(config) {
+      this.proxyConfigs.push(config);
+    },
+    async forceReloadProxyConfig() {
+      this.reloads += 1;
+    },
+    async closeAllConnections() {
+      this.closes += 1;
+    },
+    async resolveProxy() {
+      return 'SOCKS5 127.0.0.1:19050';
+    }
+  };
+  const torSettings = createMockSettingsStore();
+  const torRuntime = {
+    async start() {
+      return {
+        running: true,
+        socksHost: '127.0.0.1',
+        socksPort: 19050
+      };
+    },
+    async stop() {
+      return { running: false };
+    },
+    getStatus() {
+      return {
+        running: true,
+        socksHost: '127.0.0.1',
+        socksPort: 19050
+      };
+    }
+  };
+  let fallbackDetects = 0;
+  const torService = createTorService(torSession, torSettings, torRuntime, {
+    failClosedOnUnavailable: true,
+    checkManagedPort: async (port) => ({
+      port,
+      available: true
+    }),
+    detectTorProxy: async () => {
+      fallbackDetects += 1;
+      return {
+        available: true,
+        host: '127.0.0.1',
+        port: 9150,
+        proxyUrl: 'socks5://127.0.0.1:9150',
+        checks: []
+      };
+    }
+  });
+
+  result = await torService.apply(true);
+  assert.strictEqual(result.connected, true);
+  assert.strictEqual(result.source, TOR_SOURCES.MANAGED);
+  assert.strictEqual(result.port, 19050);
+  assert.strictEqual(fallbackDetects, 0);
+  assert.strictEqual(
+    torSession.proxyConfigs.at(-1).proxyBypassRules,
+    PROXY_BYPASS_RULES
+  );
+
+  result = await torService.ensure();
+  assert.strictEqual(result.connected, true);
+  assert.strictEqual(torSession.proxyConfigs.length, 1);
 
   console.log(
     'IP Privacy Manager smoke test passed.'
