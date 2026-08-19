@@ -48,6 +48,7 @@ function createIpPrivacyManager({
       mode: IP_PRIVACY_MODES.DIRECT,
       active: false,
       backend: 'direct',
+      failClosed: false,
       message: 'IP Privacy: Direct connection'
     };
 

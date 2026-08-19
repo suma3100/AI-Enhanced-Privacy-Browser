@@ -530,11 +530,26 @@ async function ensureAnonymousRouting() {
 
 function createAnonymousStatusPage() {
   const anonymousState = getPublicState().anonymous;
-  const message = anonymousState.message ||
-    'Preparing Strong Anonymity...';
-  const detail = anonymousState.ready
-    ? `Ready through ${anonymousState.sourceLabel}.`
-    : 'Anonymous web navigation stays blocked until Strong Anonymity is verified.';
+  const ready = Boolean(anonymousState.ready);
+  const failed = anonymousState.state === 'FAILED';
+  const title = ready
+    ? 'Strong Anonymity Ready'
+    : failed
+      ? 'Strong Anonymity unavailable'
+      : 'Anonymous Tab';
+  const message = ready
+    ? 'Tor routing is active.'
+    : failed
+      ? 'Anonymous external navigation remains blocked.'
+      : 'Preparing Strong Anonymity...';
+  const detail = ready
+    ? `Source: ${anonymousState.sourceLabel}`
+    : failed
+      ? 'SecureSphere did not switch this anonymous tab to Direct.'
+      : 'SecureSphere is establishing its Tor connection.';
+  const endpoint = ready && anonymousState.host && anonymousState.port
+    ? `SOCKS5 endpoint: ${anonymousState.host}:${anonymousState.port}`
+    : '';
 
   return `<!doctype html>
 <html lang="en">
@@ -603,12 +618,13 @@ function createAnonymousStatusPage() {
 </head>
 <body>
   <main>
-    <h1>Strong Anonymity</h1>
+    <h1>${escapeHtml(title)}</h1>
     <p>${escapeHtml(message)}</p>
     <p>${escapeHtml(detail)}</p>
+    ${endpoint ? `<p>${escapeHtml(endpoint)}</p>` : ''}
     <p class="meta">State: ${escapeHtml(anonymousState.state)} - Source: ${escapeHtml(anonymousState.sourceLabel)}</p>
     <nav>
-      <a href="privabrowse://anonymous-retry/">Retry</a>
+      <a href="privabrowse://anonymous-retry/">Retry Strong Anonymity</a>
       <a class="secondary" href="privabrowse://anonymous-close/">Close Tab</a>
     </nav>
   </main>

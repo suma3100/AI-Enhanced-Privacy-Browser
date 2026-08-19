@@ -4,6 +4,9 @@ const SAFE_PROTOCOLS = new Set(['http:', 'https:']);
 const INTERNAL_PROTOCOLS = new Set(['privabrowse:']);
 const INTERNAL_HOSTS = new Set([
   'welcome',
+  'anonymous-status',
+  'anonymous-retry',
+  'anonymous-close',
   'phishing-warning',
   'demo-phishing-warning',
   'fingerprint-test'
@@ -39,6 +42,10 @@ function normalizeAddressInput(input) {
 
   if (/^privabrowse:\/\/demo-phishing-warning\/?$/i.test(value)) {
     return 'privabrowse://demo-phishing-warning/';
+  }
+
+  if (/^privabrowse:\/\/anonymous-status\/?$/i.test(value)) {
+    return 'privabrowse://anonymous-status/';
   }
 
   if (/^privabrowse:\/\/fingerprint-test\/?$/i.test(value)) {

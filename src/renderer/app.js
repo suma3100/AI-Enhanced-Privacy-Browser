@@ -59,6 +59,14 @@ const phishingRouting = window.phishingNavigationRouting || {
 };
 const DEBUG_URL_LIMIT = 220;
 
+function isInternalUrl(url) {
+  return String(url || '').startsWith('privabrowse://');
+}
+
+function isExternalUrl(url) {
+  return /^https?:\/\//i.test(String(url || ''));
+}
+
 function truncateUrl(value) {
   const text = String(value || '');
   return text.length > DEBUG_URL_LIMIT ? `${text.slice(0, DEBUG_URL_LIMIT)}...` : text;
@@ -308,12 +316,6 @@ async function retryAnonymousRouting(tab) {
   try {
     const result = await window.secureBrowser.ensureAnonymousRouting();
     demoTestStatus.textContent = result.message;
-
-    if (result.ready) {
-      loadAllowedUrl(tab, HOME_URL);
-      return;
-    }
-
     loadAllowedUrl(tab, ANONYMOUS_STATUS_URL);
   } catch (error) {
     demoTestStatus.textContent =
@@ -507,9 +509,8 @@ async function createAnonymousTab() {
   try {
     const result = await window.secureBrowser.prepareAnonymousTab();
     demoTestStatus.textContent = result.message;
-
-    if (result.ready && tab && !tab.closed) {
-      loadAllowedUrl(tab, HOME_URL);
+    if (tab && !tab.closed) {
+      loadAllowedUrl(tab, ANONYMOUS_STATUS_URL);
     }
   } catch (error) {
     demoTestStatus.textContent =
@@ -657,9 +658,74 @@ async function navigateTo(input, options = {}) {
     return;
   }
 
-  if (url.startsWith('privabrowse://') || await ensurePrivacyRouteReady(tab)) {
+  if (isInternalUrl(url) || await ensurePrivacyRouteReady(tab)) {
     loadAllowedUrl(tab, url);
   }
+}
+
+function anonymousStatusSignature(state) {
+  const anonymous = state?.anonymous || {};
+  return [
+    anonymous.ready ? 'ready' : 'not-ready',
+    anonymous.state || '',
+    anonymous.source || '',
+    anonymous.host || '',
+    anonymous.port || '',
+    anonymous.message || ''
+  ].join('|');
+}
+
+function refreshAnonymousStatusPages(state) {
+  const signature = anonymousStatusSignature(state);
+
+  for (const tab of tabManager.list()) {
+    if (
+      tab.isAnonymous &&
+      urlsEquivalent(tab.url, ANONYMOUS_STATUS_URL) &&
+      tab.anonymousStatusSignature !== signature
+    ) {
+      tab.anonymousStatusSignature = signature;
+      loadAllowedUrl(tab, ANONYMOUS_STATUS_URL);
+    }
+  }
+}
+
+function handlePrivacyStateChanged(state) {
+  renderPrivacyState(state);
+  refreshAnonymousStatusPages(state);
+}
+
+function formatIpPrivacyCheckResult(result) {
+  if (result.mode === 'direct') {
+    return [
+      'IP Privacy OFF',
+      'No IP masking is active.',
+      result.publicIp
+        ? `Public IP visible to websites: ${result.publicIp}`
+        : 'Public IP check unavailable.'
+    ].join('\n');
+  }
+
+  if (result.mode === 'relay' && result.verified && result.proxyActive) {
+    return [
+      'Standard Privacy - VERIFIED',
+      'Route: SecureSphere Relay',
+      result.publicIp
+        ? `Public IP visible to websites: ${result.publicIp}`
+        : 'Public IP check completed.'
+    ].join('\n');
+  }
+
+  if (result.mode === 'relay') {
+    return [
+      'Standard Privacy - NOT VERIFIED',
+      result.message || 'Relay unavailable.',
+      'Protected navigation remains blocked.',
+      'SecureSphere did not silently switch to Direct.'
+    ].join('\n');
+  }
+
+  return result.message || 'IP Privacy Check completed.';
 }
 
 function renderPrivacyState(state) {
@@ -790,11 +856,7 @@ torTestButton.addEventListener('click', async () => {
 
   try {
     const result = await window.secureBrowser.verifyIpPrivacy();
-    const publicIp = result.publicIp
-      ? ` Public IP: ${result.publicIp}.`
-      : '';
-
-    demoTestStatus.textContent = `${result.message}${publicIp}`;
+    demoTestStatus.textContent = formatIpPrivacyCheckResult(result);
   } catch (error) {
     demoTestStatus.textContent =
       `IP Privacy Check failed: ${error.message}`;
@@ -828,6 +890,11 @@ useDirectButton.addEventListener('click', async () => {
     renderPrivacyState(state);
     demoTestStatus.textContent =
       'Direct connection selected. Public IP is visible to websites.';
+
+    const tab = activeTab();
+    if (tab && !tab.isAnonymous && isExternalUrl(tab.url)) {
+      tab.webview.reload();
+    }
   } catch (error) {
     demoTestStatus.textContent = `Direct mode failed: ${error.message}`;
   } finally {
@@ -854,6 +921,6 @@ for (const button of document.querySelectorAll('[data-test-url]')) {
   button.addEventListener('click', () => navigateTo(button.dataset.testUrl));
 }
 
-window.secureBrowser.onPrivacyStateChanged(renderPrivacyState);
-window.secureBrowser.getPrivacyState().then(renderPrivacyState);
+window.secureBrowser.onPrivacyStateChanged(handlePrivacyStateChanged);
+window.secureBrowser.getPrivacyState().then(handlePrivacyStateChanged);
 createTab(HOME_URL);

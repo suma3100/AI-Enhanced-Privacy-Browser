@@ -1,7 +1,10 @@
 const assert = require('assert');
 const { createTabManager } = require('../src/renderer/components/tabManager');
+const {
+  isInternalUrl,
+  normalizeAddressInput
+} = require('../src/utils/urlUtils');
 
-const HOME_URL = 'privabrowse://welcome/';
 const ANONYMOUS_STATUS_URL = 'privabrowse://anonymous-status/';
 const ANONYMOUS_PARTITION = 'securesphere-anonymous';
 
@@ -19,8 +22,8 @@ function createAnonymousTabModel(manager, prepareAnonymousTab) {
 
   const preparation = prepareAnonymousTab().then((result) => {
     if (result.ready) {
-      tab.url = HOME_URL;
-      tab.title = 'Welcome to SecureSphere';
+      tab.url = result.statusUrl || ANONYMOUS_STATUS_URL;
+      tab.title = 'Strong Anonymity Ready';
     } else {
       tab.url = result.statusUrl || ANONYMOUS_STATUS_URL;
       tab.title = 'Strong Anonymity';
@@ -32,6 +35,20 @@ function createAnonymousTabModel(manager, prepareAnonymousTab) {
   return {
     tab,
     preparation
+  };
+}
+
+function planNavigation(url) {
+  if (isInternalUrl(url)) {
+    return {
+      phishingCheck: false,
+      privacyReadiness: false
+    };
+  }
+
+  return {
+    phishingCheck: /^https?:\/\//i.test(url),
+    privacyReadiness: /^https?:\/\//i.test(url)
   };
 }
 
@@ -77,9 +94,37 @@ async function run() {
     true
   );
   assert.strictEqual(canLoadWithoutExternalRouting(ANONYMOUS_STATUS_URL), true);
+  assert.strictEqual(isInternalUrl(ANONYMOUS_STATUS_URL), true);
+  assert.strictEqual(
+    normalizeAddressInput('privabrowse://anonymous-status/'),
+    ANONYMOUS_STATUS_URL
+  );
+  assert.deepStrictEqual(
+    planNavigation(ANONYMOUS_STATUS_URL),
+    {
+      phishingCheck: false,
+      privacyReadiness: false
+    }
+  );
+  assert.deepStrictEqual(
+    planNavigation('privabrowse://phishing-warning/?token=test'),
+    {
+      phishingCheck: false,
+      privacyReadiness: false
+    }
+  );
+  assert.deepStrictEqual(
+    planNavigation('https://example.com/'),
+    {
+      phishingCheck: true,
+      privacyReadiness: true
+    }
+  );
 
   await unavailable.preparation;
   assert.strictEqual(unavailable.tab.url, ANONYMOUS_STATUS_URL);
+  assert.strictEqual(unavailable.tab.isAnonymous, true);
+  assert.strictEqual(unavailable.tab.partition, ANONYMOUS_PARTITION);
 
   const ready = createAnonymousTabModel(manager, async () => ({
     ready: true,
@@ -88,7 +133,8 @@ async function run() {
   }));
 
   await ready.preparation;
-  assert.strictEqual(ready.tab.url, HOME_URL);
+  assert.strictEqual(ready.tab.url, ANONYMOUS_STATUS_URL);
+  assert.strictEqual(ready.tab.title, 'Strong Anonymity Ready');
 
   let proxyApplications = 0;
   const anonymousRouting = {

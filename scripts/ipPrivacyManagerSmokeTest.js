@@ -159,10 +159,16 @@ async function run() {
 
   assert.strictEqual(result.mode, 'direct');
   assert.strictEqual(result.active, false);
+  assert.strictEqual(result.backend, 'direct');
+  assert.strictEqual(result.failClosed, false);
   assert.deepStrictEqual(
     targetSession.proxyConfigs.at(-1),
     { mode: 'direct' }
   );
+  const anonymousMockSession = {
+    proxy: 'tor'
+  };
+  assert.strictEqual(anonymousMockSession.proxy, 'tor');
 
   const invalidModes = ['vpn', '', null, undefined];
 

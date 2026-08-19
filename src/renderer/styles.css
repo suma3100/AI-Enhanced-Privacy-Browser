@@ -383,6 +383,10 @@ button:hover {
   color: var(--muted);
 }
 
+.panel-note {
+  white-space: pre-line;
+}
+
 .toggle-card input {
   width: 44px;
   height: 24px;
