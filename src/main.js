@@ -66,6 +66,7 @@ const DEBUG_URL_LIMIT = 220;
 const ANONYMOUS_PARTITION = 'securesphere-anonymous';
 const ANONYMOUS_STATUS_URL = 'privabrowse://anonymous-status/';
 const normalConfiguredSessions = new Set();
+const internalPageProtocolSessions = new WeakSet();
 let anonymousSession = null;
 let anonymousTabCount = 0;
 
@@ -676,9 +677,8 @@ function hardenWebContents(contents) {
   });
 }
 
-function registerInternalPages() {
-  protocol.handle('privabrowse', (request) => {
-    const parsed = new URL(request.url);
+function handlePrivabrowseRequest(request) {
+  const parsed = new URL(request.url);
 const rendererDir = path.join(__dirname, 'renderer');
 const phishingWarningDir = path.join(
   __dirname,
@@ -692,51 +692,64 @@ const fingerprintTestDir = path.join(
   'fingerprinting',
   'self-test'
 );
-    if (parsed.hostname === 'welcome') {
-      return net.fetch(`file://${path.join(rendererDir, 'welcome.html')}`);    }
+  if (parsed.hostname === 'welcome') {
+    return net.fetch(`file://${path.join(rendererDir, 'welcome.html')}`);    }
 
-    if (parsed.hostname === 'anonymous-status') {
-      return new Response(createAnonymousStatusPage(), {
-        status: 200,
-        headers: {
-          'content-type': 'text/html; charset=utf-8'
-        }
-      });
-    }
-
-    if (parsed.hostname === 'phishing-warning') {
-      const assetMap = new Map([
-        ['/', 'phishingWarning.html'],
-        ['/index.html', 'phishingWarning.html'],
-        ['/phishingWarning.css', 'phishingWarning.css'],
-        ['/phishingWarning.js', 'phishingWarning.js']
-      ]);
-      const assetName = assetMap.get(parsed.pathname);
-
-      if (assetName) {
-        return net.fetch(`file://${path.join(phishingWarningDir, assetName)}`);      }
-    }
-
-    if (parsed.hostname === 'fingerprint-test') {
-      const assetMap = new Map([
-        ['/', 'fingerprintSelfTest.html'],
-        ['/index.html', 'fingerprintSelfTest.html'],
-        ['/fingerprintSelfTest.css', 'fingerprintSelfTest.css'],
-        ['/fingerprintSelfTest.js', 'fingerprintSelfTest.js']
-      ]);
-      const assetName = assetMap.get(parsed.pathname);
-
-      if (assetName) {
-        return net.fetch(`file://${path.join(fingerprintTestDir, assetName)}`);
+  if (parsed.hostname === 'anonymous-status') {
+    return new Response(createAnonymousStatusPage(), {
+      status: 200,
+      headers: {
+        'content-type': 'text/html; charset=utf-8'
       }
-    }
+    });
+  }
 
-    if (parsed.hostname === 'demo-phishing-warning') {
-      return new Response('Demo phishing warning route is handled by the browser UI.', { status: 404 });
-    }
+  if (parsed.hostname === 'phishing-warning') {
+    const assetMap = new Map([
+      ['/', 'phishingWarning.html'],
+      ['/index.html', 'phishingWarning.html'],
+      ['/phishingWarning.css', 'phishingWarning.css'],
+      ['/phishingWarning.js', 'phishingWarning.js']
+    ]);
+    const assetName = assetMap.get(parsed.pathname);
 
-    return new Response('Not found', { status: 404 });
-  });
+    if (assetName) {
+      return net.fetch(`file://${path.join(phishingWarningDir, assetName)}`);      }
+  }
+
+  if (parsed.hostname === 'fingerprint-test') {
+    const assetMap = new Map([
+      ['/', 'fingerprintSelfTest.html'],
+      ['/index.html', 'fingerprintSelfTest.html'],
+      ['/fingerprintSelfTest.css', 'fingerprintSelfTest.css'],
+      ['/fingerprintSelfTest.js', 'fingerprintSelfTest.js']
+    ]);
+    const assetName = assetMap.get(parsed.pathname);
+
+    if (assetName) {
+      return net.fetch(`file://${path.join(fingerprintTestDir, assetName)}`);
+    }
+  }
+
+  if (parsed.hostname === 'demo-phishing-warning') {
+    return new Response('Demo phishing warning route is handled by the browser UI.', { status: 404 });
+  }
+
+  return new Response('Not found', { status: 404 });
+}
+
+function registerInternalPagesForSession(targetSession) {
+  if (!targetSession || internalPageProtocolSessions.has(targetSession)) {
+    return;
+  }
+
+  targetSession.protocol.handle('privabrowse', handlePrivabrowseRequest);
+  internalPageProtocolSessions.add(targetSession);
+}
+
+function registerInternalPages() {
+  registerInternalPagesForSession(getBrowserSession());
+  registerInternalPagesForSession(getAnonymousSession());
 }
 
 function registerWebContentsHardening() {

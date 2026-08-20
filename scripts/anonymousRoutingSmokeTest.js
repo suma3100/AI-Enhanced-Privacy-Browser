@@ -63,6 +63,30 @@ async function run() {
     styles,
     /\.browser-view\.active\s*{[^}]*display:\s*inline-flex;/s
   );
+  const mainSource = fs.readFileSync(
+    path.join(__dirname, '..', 'src', 'main.js'),
+    'utf8'
+  );
+  assert.match(
+    mainSource,
+    /function registerInternalPagesForSession\(targetSession\)/
+  );
+  assert.match(
+    mainSource,
+    /targetSession\.protocol\.handle\('privabrowse', handlePrivabrowseRequest\)/
+  );
+  assert.match(
+    mainSource,
+    /registerInternalPagesForSession\(getBrowserSession\(\)\)/
+  );
+  assert.match(
+    mainSource,
+    /registerInternalPagesForSession\(getAnonymousSession\(\)\)/
+  );
+  assert.doesNotMatch(
+    mainSource,
+    /(^|\n)\s*protocol\.handle\('privabrowse'/
+  );
 
   const manager = createTabManager();
   const normalSession = { name: 'normal', proxy: 'relay' };
