@@ -196,6 +196,8 @@ function getPublicState() {
       proxyUrl: torStatus.proxyUrl || '',
       lastEnsureMs: torStatus.lastEnsureMs || 0,
       startupMs: torStatus.startupMs || 0,
+      bootstrapProgress: torStatus.runtime?.bootstrapProgress || 0,
+      bootstrapMessage: torStatus.runtime?.bootstrapMessage || '',
       message: anonymousTabCount > 0
         ? torStatus.message
         : 'Strong Anonymity available through New Anonymous Tab.'
@@ -547,7 +549,9 @@ function createAnonymousStatusPage() {
     ? `Source: ${anonymousState.sourceLabel}`
     : failed
       ? 'SecureSphere did not switch this anonymous tab to Direct.'
-      : 'SecureSphere is establishing its Tor connection.';
+      : anonymousState.bootstrapProgress
+        ? `Bootstrapping: ${anonymousState.bootstrapProgress}%`
+        : 'SecureSphere is establishing its Tor connection.';
   const endpoint = ready && anonymousState.host && anonymousState.port
     ? `SOCKS5 endpoint: ${anonymousState.host}:${anonymousState.port}`
     : '';
