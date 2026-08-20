@@ -10,7 +10,7 @@ const RUNTIME_STATES = Object.freeze({
   READY: 'READY',
   FAILED: 'FAILED'
 });
-const DEFAULT_BOOTSTRAP_TIMEOUT_MS = 60000;
+const DEFAULT_BOOTSTRAP_TIMEOUT_MS = 600000;
 
 function parseBootstrapProgress(text) {
   const match = String(text || '').match(/Bootstrapped\s+(\d{1,3})%/i);
