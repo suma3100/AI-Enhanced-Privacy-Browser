@@ -307,13 +307,34 @@ function closeTab(id) {
   tab.pendingNavigationId = (tab.pendingNavigationId || 0) + 1;
   tab.webview.remove();
   tabManager.close(id);
+if (tab.isAnonymous) {
+  const anonymousTabsRemaining = tabManager
+    .list()
+    .some((item) => item.isAnonymous);
 
-  if (tab.isAnonymous) {
-    window.secureBrowser.releaseAnonymousTab().catch((error) => {
+  if (!anonymousTabsRemaining) {
+    demoTestStatus.textContent = [
+      'Strong Anonymity - NOT ACTIVE',
+      'Tor runtime: Stopping...',
+      'Anonymous tabs: 0'
+    ].join('\n');
+  }
+
+  window.secureBrowser.releaseAnonymousTab()
+    .then(() => {
+      if (!anonymousTabsRemaining) {
+        demoTestStatus.textContent = [
+          'Strong Anonymity - NOT ACTIVE',
+          'Tor runtime: Stopped',
+          'Anonymous tabs: 0'
+        ].join('\n');
+      }
+    })
+    .catch((error) => {
       demoTestStatus.textContent =
         `Could not clean up anonymous session: ${error.message}`;
     });
-  }
+}
 
   activateTab(tabManager.activeId);
 }
