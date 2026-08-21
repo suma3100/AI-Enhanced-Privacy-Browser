@@ -30,3 +30,20 @@ Thumbs.db
 
 # Large raw ML datasets
 ml/data/raw/tranco_6GN7X.csv
+
+# Local Python environments
+.venv/
+.venv-packaging314/
+
+# PyInstaller local artifacts
+SecureSpherePhishingRuntime.spec
+
+# Local debugging / temporary files
+phishing-live-diff.txt
+.tmp-tor-debug/
+
+# Generated packaged phishing runtime
+vendor/phishing/
+
+# Third-party Tor runtime used for local packaging
+vendor/tor/

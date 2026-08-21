@@ -16,7 +16,9 @@
     "test:fingerprint:external": "electron scripts/fingerprintExternalConsistencyValidation.js",
     "test:blocker": "node scripts/blockerSelfTest.js",
     "test:phishing": "node scripts/phishingV2IntegrationSelfTest.js",
-    "test:tor": "node scripts/torServiceSelfTest.js"
+    "test:tor": "node scripts/torServiceSelfTest.js",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --win nsis"
   },
   "keywords": [
     "electron",
@@ -25,7 +27,45 @@
   ],
   "author": "",
   "license": "MIT",
+  "build": {
+    "appId": "com.securesphere.browser",
+    "productName": "SecureSphere",
+    "directories": {
+      "output": "dist"
+    },
+   "files": [
+  "src/**/*",
+  "config/**/*",
+  "services/**/*",
+  "package.json"
+],
+    "extraResources": [
+      {
+        "from": "vendor/tor/win32",
+        "to": "tor",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "vendor/phishing/win32/SecureSpherePhishingRuntime",
+        "to": "phishing/SecureSpherePhishingRuntime",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "artifactName": "SecureSphere-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
   "devDependencies": {
-    "electron": "^37.0.0"
+    "electron": "^37.0.0",
+    "electron-builder": "^26.15.3"
   }
 }

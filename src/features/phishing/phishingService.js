@@ -12,10 +12,17 @@ const {
 } = require('./decisionCombiner');
 const DETECTOR_TIMEOUT_MS = 8000;
 const VERIFIER_TIMEOUT_MS = 18000;
+const PACKAGED_WARMUP_TIMEOUT_MS = 180000;
+const PACKAGED_WARMUP_URL = 'https://example.com/';
 const SAFE_VERIFICATION_CACHE_MS = 5 * 60 * 1000;
 const MAX_WARNING_STATES = 100;
 const DETECTOR_SCRIPT = path.join('ml', 'runtime', 'phishing_detector_v2.py');
 const VERIFIER_SCRIPT = path.join('ml', 'runtime', 'secondary_phishing_verifier.py');
+const PACKAGED_RUNTIME = path.join(
+  'phishing',
+  'SecureSpherePhishingRuntime',
+  'SecureSpherePhishingRuntime.exe'
+);
 const DEBUG_URL_LIMIT = 220;
 const GENERIC_SUSPICIOUS_COMBINATION_REASON = 'The trained model detected a suspicious combination of URL characteristics.';
 const DEMO_WARNING_TARGET = 'https://demo.invalid/login/verify';
@@ -91,6 +98,15 @@ function resolvePythonExecutable(projectRoot) {
   return process.platform === 'win32' ? 'python' : 'python3';
 }
 
+function resolvePackagedRuntimeExecutable() {
+  if (process.platform !== 'win32' || !process.resourcesPath) {
+    return '';
+  }
+
+  const candidate = path.join(process.resourcesPath, PACKAGED_RUNTIME);
+
+  return fs.existsSync(candidate) ? candidate : '';
+}
 function extractJsonPayload(rawOutput) {
   const trimmed = String(rawOutput || '').trim();
 
@@ -285,9 +301,17 @@ function createPhishingService({ projectRoot, enabled = true }) {
   const warningStates = new Map();
   const safeVerificationCache = new Map();
   const verifierInflight = new Map();
-  const pythonPath = resolvePythonExecutable(projectRoot);
-  const detectorScriptPath = path.join(projectRoot, DETECTOR_SCRIPT);
-  const verifierScriptPath = path.join(projectRoot, VERIFIER_SCRIPT);
+ const packagedRuntimePath = resolvePackagedRuntimeExecutable();
+const usePackagedRuntime = Boolean(packagedRuntimePath);
+let runtimeReady = !usePackagedRuntime;
+let warmupPromise = null;
+
+const pythonPath = usePackagedRuntime
+  ? ''
+  : resolvePythonExecutable(projectRoot);
+
+const detectorScriptPath = path.join(projectRoot, DETECTOR_SCRIPT);
+const verifierScriptPath = path.join(projectRoot, VERIFIER_SCRIPT);
 
   function logStep(message, payload) {
     if (process.env.PHISHING_DEBUG !== '1') {
@@ -376,96 +400,187 @@ function createPhishingService({ projectRoot, enabled = true }) {
     return warningPageUrl;
   }
 
-  function runPythonJson(scriptPath, url, timeoutMs, errorBuilder) {
-    return new Promise((resolve) => {
-      let stdout = '';
-      let stderr = '';
-      let settled = false;
-      let child;
+  function runRuntimeJson(command, scriptPath, url, timeoutMs, errorBuilder) {
+  return new Promise((resolve) => {
+    let stdout = '';
+    let stderr = '';
+    let settled = false;
+    let child;
 
-      logStep('python process starting', {
-        finalUrlBeingChecked: redactUrlForLog(url),
-        pythonPath,
-        scriptPath
+    const executable = usePackagedRuntime
+      ? packagedRuntimePath
+      : pythonPath;
+
+    const args = usePackagedRuntime
+      ? [command, url]
+      : [scriptPath, url];
+
+    const workingDirectory = usePackagedRuntime
+      ? path.dirname(packagedRuntimePath)
+      : projectRoot;
+
+    logStep('phishing runtime starting', {
+      finalUrlBeingChecked: redactUrlForLog(url),
+      runtimeMode: usePackagedRuntime ? 'packaged' : 'python',
+      executable,
+      command,
+      scriptPath: usePackagedRuntime ? '' : scriptPath
+    });
+
+    try {
+      child = spawn(executable, args, {
+        cwd: workingDirectory,
+        shell: false,
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'pipe']
       });
+    } catch (error) {
+      resolve(errorBuilder(url, `Failed to start process: ${error.message}`));
+      return;
+    }
 
-      try {
-        child = spawn(pythonPath, [scriptPath, url], {
-          cwd: projectRoot,
-          shell: false,
-          windowsHide: true,
-          stdio: ['ignore', 'pipe', 'pipe']
-        });
-      } catch (error) {
-        resolve(errorBuilder(url, `Failed to start process: ${error.message}`));
+    const timer = setTimeout(() => {
+      if (settled) {
         return;
       }
 
-      const timer = setTimeout(() => {
-        if (settled) {
-          return;
-        }
+      settled = true;
+      child.kill();
+      resolve(errorBuilder(url, `Process timed out after ${timeoutMs}ms.`));
+    }, timeoutMs);
 
-        settled = true;
-        child.kill();
-        resolve(errorBuilder(url, `Process timed out after ${timeoutMs}ms.`));
-      }, timeoutMs);
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk.toString();
+    });
 
-      child.stdout.on('data', (chunk) => {
-        stdout += chunk.toString();
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk.toString();
+    });
+
+    child.on('error', (error) => {
+      if (settled) {
+        return;
+      }
+
+      settled = true;
+      clearTimeout(timer);
+      resolve(errorBuilder(url, `Process error: ${error.message}`));
+    });
+
+    child.on('close', (code) => {
+      if (settled) {
+        return;
+      }
+
+      settled = true;
+      clearTimeout(timer);
+
+      logStep('raw phishing runtime output', {
+        stdout: redactUrlForLog(stdout.trim()),
+        stderr: stderr.trim(),
+        exitCode: code,
+        runtimeMode: usePackagedRuntime ? 'packaged' : 'python'
       });
 
-      child.stderr.on('data', (chunk) => {
-        stderr += chunk.toString();
-      });
+      if (code !== 0) {
+        resolve(
+          errorBuilder(
+            url,
+            stderr.trim() || `Process exited with code ${code}.`
+          )
+        );
+        return;
+      }
 
-      child.on('error', (error) => {
-        if (settled) {
-          return;
-        }
+      try {
+        const parsed = extractJsonPayload(stdout);
+        resolve(parsed);
+      } catch (error) {
+        resolve(errorBuilder(url, `Invalid JSON: ${error.message}`));
+      }
+    });
+  });
+}
 
-        settled = true;
-        clearTimeout(timer);
-        resolve(errorBuilder(url, `Process error: ${error.message}`));
-      });
+function warmUpPackagedRuntime() {
+  if (!usePackagedRuntime) {
+    runtimeReady = true;
 
-      child.on('close', (code) => {
-        if (settled) {
-          return;
-        }
-
-        settled = true;
-        clearTimeout(timer);
-
-        logStep('raw Python output', {
-          stdout: redactUrlForLog(stdout.trim()),
-          stderr: stderr.trim(),
-          exitCode: code
-        });
-
-        if (code !== 0) {
-          resolve(errorBuilder(url, stderr.trim() || `Process exited with code ${code}.`));
-          return;
-        }
-
-        try {
-          const parsed = extractJsonPayload(stdout);
-          resolve(parsed);
-        } catch (error) {
-          resolve(errorBuilder(url, `Invalid JSON: ${error.message}`));
-        }
-      });
+    return Promise.resolve({
+      ready: true,
+      skipped: true
     });
   }
 
-  function runDetector(url) {
-    return runPythonJson(
-      detectorScriptPath,
-      url,
-      DETECTOR_TIMEOUT_MS,
-      buildDetectorErrorResult
-    ).then((payload) => normalizeResult(url, payload));
+  if (runtimeReady) {
+    return Promise.resolve({
+      ready: true,
+      skipped: false
+    });
   }
+
+  if (warmupPromise) {
+    return warmupPromise;
+  }
+
+  logStep('packaged phishing runtime warm-up starting', {
+    executable: packagedRuntimePath
+  });
+
+  warmupPromise = runRuntimeJson(
+    'detect',
+    detectorScriptPath,
+    PACKAGED_WARMUP_URL,
+    PACKAGED_WARMUP_TIMEOUT_MS,
+    buildDetectorErrorResult
+  )
+    .then((payload) => normalizeResult(PACKAGED_WARMUP_URL, payload))
+    .then((result) => {
+      runtimeReady =
+        !result.detectorError &&
+        !result.unavailable;
+
+      logStep('packaged phishing runtime warm-up finished', {
+        ready: runtimeReady,
+        detectorError: result.detectorError,
+        unavailable: result.unavailable
+      });
+
+      return {
+        ready: runtimeReady,
+        skipped: false
+      };
+    })
+    .catch((error) => {
+      runtimeReady = false;
+
+      logStep('packaged phishing runtime warm-up failed', {
+        error: error.message
+      });
+
+      return {
+        ready: false,
+        skipped: false,
+        error: error.message
+      };
+    }
+  )
+    .finally(() => {
+    warmupPromise = null;
+  });
+
+  return warmupPromise;
+}
+
+  function runDetector(url) {
+  return runRuntimeJson(
+    'detect',
+    detectorScriptPath,
+    url,
+    DETECTOR_TIMEOUT_MS,
+    buildDetectorErrorResult
+  ).then((payload) => normalizeResult(url, payload));
+}
 
   function getCachedSafeVerification(url) {
     const cached = safeVerificationCache.get(url);
@@ -491,12 +606,13 @@ function createPhishingService({ projectRoot, enabled = true }) {
       return verifierInflight.get(url);
     }
 
-    const promise = runPythonJson(
-      verifierScriptPath,
-      url,
-      VERIFIER_TIMEOUT_MS,
-      buildVerifierErrorResult
-    )
+    const promise = runRuntimeJson(
+  'verify',
+  verifierScriptPath,
+  url,
+  VERIFIER_TIMEOUT_MS,
+  buildVerifierErrorResult
+)
       .then((payload) => normalizeVerifierResult(url, payload))
       .then((result) => {
         if (result.verdict === 'safe') {
@@ -539,7 +655,9 @@ function createPhishingService({ projectRoot, enabled = true }) {
   }
 
   return {
-    setEnabled(value) {
+  warmUp: warmUpPackagedRuntime,
+
+  setEnabled(value) {
       isEnabled = Boolean(value);
     },
     allowUrlOnce(url) {
@@ -626,12 +744,39 @@ function createPhishingService({ projectRoot, enabled = true }) {
       result.original_url = navigationTarget.originalUrl;
       result.load_url = navigationTarget.loadUrl;
 
-      if (result.decision === 'warn' || result.decision === 'block') {
-        const verifierResult = await runVerifier(navigationTarget.checkedUrl);
-        attachCombinedDecision(result, verifierResult);
-      } else {
-        attachCombinedDecision(result, null);
-      }
+      if (result.detectorError || result.unavailable) {
+  attachCombinedDecision(result, null);
+
+  const unavailableReason =
+    'Phishing protection is unavailable, so SecureSphere blocked this navigation for safety.';
+
+  result.stage1Decision = 'unavailable';
+  result.stage2Verdict = 'skipped';
+  result.stage2Confidence = 0;
+  result.finalDecision = 'block';
+  result.decision = 'block';
+  result.verificationUsed = false;
+  result.policyReason = unavailableReason;
+
+  result.reasons = [
+    unavailableReason,
+    ...(Array.isArray(result.reasons) ? result.reasons : [])
+  ];
+
+  result.combinedReasons = [...result.reasons];
+
+  result.reason = [
+    unavailableReason,
+    result.reason
+  ]
+    .filter(Boolean)
+    .join(' ');
+} else if (result.decision === 'warn' || result.decision === 'block') {
+  const verifierResult = await runVerifier(navigationTarget.checkedUrl);
+  attachCombinedDecision(result, verifierResult);
+} else {
+  attachCombinedDecision(result, null);
+}
 
       logStep('parsed JSON', result);
       logStep('parsed detector decision', {
@@ -683,13 +828,17 @@ function createPhishingService({ projectRoot, enabled = true }) {
       return state.loadUrl;
     },
     getStatus() {
-      return {
-        enabled: isEnabled,
-        lastResult,
-        lastError,
-        pythonPath,
-        detectorScriptPath,
-        verifierScriptPath,
+  return {
+    enabled: isEnabled,
+    lastResult,
+    lastError,
+    runtimeMode: usePackagedRuntime ? 'packaged' : 'python',
+    packagedRuntimePath,
+    runtimeReady,
+    warmingUp: Boolean(warmupPromise && !runtimeReady),
+    pythonPath,
+    detectorScriptPath,
+    verifierScriptPath,
         verifierCacheSize: safeVerificationCache.size,
         verifierInflightSize: verifierInflight.size
       };

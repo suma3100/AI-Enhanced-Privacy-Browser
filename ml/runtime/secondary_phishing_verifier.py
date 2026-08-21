@@ -77,6 +77,9 @@ class FeedIndex:
 
 
 def repo_root() -> Path:
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        return Path(sys._MEIPASS)
+
     return Path(__file__).resolve().parents[2]
 
 

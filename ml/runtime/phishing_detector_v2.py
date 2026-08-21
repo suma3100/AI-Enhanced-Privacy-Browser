@@ -30,7 +30,10 @@ MODEL_DISPLAY_NAMES = {
 
 
 def repo_root() -> Path:
-    """Return repository root from this runtime script."""
+    """Return the runtime root for development or a packaged executable."""
+
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        return Path(sys._MEIPASS)
 
     return Path(__file__).resolve().parents[2]
 

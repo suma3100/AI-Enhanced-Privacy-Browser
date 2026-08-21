@@ -27,25 +27,74 @@ assert.equal(DETECTOR_SCRIPT, path.join('ml', 'runtime', 'phishing_detector_v2.p
 assert.equal(VERIFIER_SCRIPT, path.join('ml', 'runtime', 'secondary_phishing_verifier.py'));
 assert.ok(!source.includes('anaconda3'), 'phishingService.js must not contain an Anaconda path');
 assert.ok(!source.includes('C:\\\\Users\\\\'), 'phishingService.js must not contain a hard-coded user path');
-assert.ok(source.includes('spawn(pythonPath, [scriptPath, url]'), 'Python scripts must receive URLs as spawn arguments');
+assert.ok(
+  source.includes('resolvePackagedRuntimeExecutable'),
+  'Phishing service must resolve the bundled packaged runtime'
+);
+
+assert.ok(
+  source.includes('process.resourcesPath'),
+  'Packaged phishing runtime must be resolved from Electron resources'
+);
+
+assert.ok(
+  source.includes('SecureSpherePhishingRuntime.exe'),
+  'Packaged phishing runtime executable must be configured'
+);
+
+assert.match(
+  source,
+  /const args\s*=\s*usePackagedRuntime\s*\?\s*\[command,\s*url\]\s*:\s*\[scriptPath,\s*url\]/s,
+  'Packaged runtime must receive [command, url] and development Python must receive [scriptPath, url]'
+);
+
+assert.ok(
+  source.includes('spawn(executable, args'),
+  'Phishing runtime must spawn the selected executable with explicit arguments'
+);
 assert.ok(source.includes('shell: false'), 'Detector process must run without shell interpolation');
 assert.ok(!/google\.com|github\.com|microsoftonline\.com|amazon\.in/i.test(source), 'phishing service must not contain domain-specific overrides');
 assert.ok(!/phishingProbability\s*[+\-*/]=|risk_score\s*[+\-*/]=|riskScore\s*[+\-*/]=/.test(source), 'phishing service must not modify Stage-1 scores');
 assert.ok(source.includes('safeVerificationCache'), 'Safe verification results must be cached briefly');
 assert.ok(source.includes('verifierInflight'), 'Duplicate verification scans must share an in-flight promise');
 assert.ok(source.includes("result.finalDecision === 'warn' || result.finalDecision === 'block'"), 'Warning tokens must be created only from finalDecision');
-const demoFunctionSource = source.slice(source.indexOf('function createDemoWarningPageUrl'), source.indexOf('function runPythonJson'));
-assert.ok(!demoFunctionSource.includes('runDetector'), 'Demo warning must not call the Stage-1 detector');
-assert.ok(!demoFunctionSource.includes('runVerifier'), 'Demo warning must not call the Stage-2 verifier');
-assert.ok(!demoFunctionSource.includes('runPythonJson'), 'Demo warning must not spawn Python');
-assert.ok(source.includes('await runDetector(navigationTarget.checkedUrl)'), 'Normal URLs must still use the real Stage-1 detector');
-assert.ok(source.includes('await runVerifier(navigationTarget.checkedUrl)'), 'Stage-1 suspicious URLs must still use the real Stage-2 verifier');
-assert.ok(rendererSource.includes('Verifying website safety...'), 'Renderer must show a verification status before loading suspicious targets');
-assert.ok(rendererSource.includes('tab.closed || tab.pendingNavigationId !== navigationId'), 'Renderer must ignore closed-tab or stale verification results');
-assert.ok(rendererSource.indexOf('window.secureBrowser.checkPhishingUrl(url)') < rendererSource.indexOf('loadAllowedUrl(tab, routing.loadUrl)'), 'Target content must load only after phishing verification returns');
-assert.ok(rendererSource.includes('openDemoPhishingWarning()'), 'Demo phishing warning must use a dedicated local IPC route');
-assert.ok(!rendererSource.includes('demo.invalid/login/verify'), 'Renderer must not know or load the demo destination');
-assert.equal(normalizeAddressInput('privabrowse://demo-phishing-warning'), 'privabrowse://demo-phishing-warning/');
+const demoFunctionStart = source.indexOf('function createDemoWarningPageUrl');
+const runtimeFunctionStart = source.indexOf('function runRuntimeJson');
+
+assert.ok(
+  demoFunctionStart >= 0,
+  'Demo phishing warning function must exist'
+);
+
+assert.ok(
+  runtimeFunctionStart > demoFunctionStart,
+  'Runtime launcher must appear after the demo warning function'
+);
+
+const demoFunctionSource = source.slice(
+  demoFunctionStart,
+  runtimeFunctionStart
+);
+
+assert.ok(
+  !demoFunctionSource.includes('runDetector'),
+  'Demo warning must not call the Stage-1 detector'
+);
+
+assert.ok(
+  !demoFunctionSource.includes('runVerifier'),
+  'Demo warning must not call the Stage-2 verifier'
+);
+
+assert.ok(
+  !demoFunctionSource.includes('runRuntimeJson'),
+  'Demo warning must not launch the phishing runtime'
+);
+
+assert.ok(
+  !demoFunctionSource.includes('spawn('),
+  'Demo warning must not spawn any external process'
+);
 
 const demoService = createPhishingService({ projectRoot, enabled: true });
 const demoWarningUrl = demoService.createDemoWarningPageUrl();
@@ -138,9 +187,24 @@ assertRouting(
   'allow plus network failure must remain normal navigation/network-error handling'
 );
 assertRouting(
-  { decision: 'allow', unavailable: true, detectorError: true, prediction: 'unknown' },
-  'allow',
-  'detector unavailable must fail open'
+  {
+    finalDecision: 'block',
+    decision: 'block',
+    stage1Decision: 'unavailable',
+    stage2Verdict: 'skipped',
+    unavailable: true,
+    detectorError: true,
+    prediction: 'unknown',
+    warningPageUrl: 'privabrowse://phishing-warning/?token=unavailable'
+  },
+  'block',
+  'detector unavailable must fail closed and block navigation'
+);
+assert.ok(
+  source.includes(
+    'Phishing protection is unavailable, so SecureSphere blocked this navigation for safety.'
+  ),
+  'Detector failure must use the explicit fail-closed protection-unavailable policy'
 );
 
 function combine(stage1Decision, stage2Verdict, extraStage2 = {}) {

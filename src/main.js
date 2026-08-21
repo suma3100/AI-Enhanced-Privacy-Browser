@@ -1168,7 +1168,14 @@ app.whenReady().then(async () => {
     projectRoot: path.resolve(__dirname, '..'),
     enabled: settingsStore.get('phishingProtection')
   });
-
+  if (app.isPackaged) {
+  phishingService.warmUp().catch((error) => {
+    console.warn(
+      '[phishing] Packaged runtime warm-up could not complete:',
+      error.message
+    );
+  });
+}
   registerWebContentsHardening();
   registerInternalPages();
   registerIpc();

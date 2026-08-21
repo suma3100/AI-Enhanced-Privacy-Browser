@@ -43,45 +43,129 @@ async function initializeWarningPage() {
   const demoModeBadge = document.getElementById('demoModeBadge');
   const state = await window.phishingWarningPage.getState(token);
 
-  if (!state) {
-    document.title = 'Security Warning';
-    title.textContent = 'Security Warning';
-    updateText('warningSummary', 'This warning has expired. You can go back safely.');
-    updateText('blockedUrl', 'Unavailable');
-    updateText('riskScore', 'Unavailable');
-    updateText('finalDecision', 'unknown');
-    updateText('secondaryVerification', 'Inconclusive');
-    updateText('redirectCount', '0');
-    updateText('reason', 'No detector result was found for this warning token.');
-    updateText('modelUsed', 'unknown');
-    proceedButton.disabled = true;
-  } else {
-    const isWarn = state.result.finalDecision === 'warn';
-    const isDemo = Boolean(state.result.demoMode);
+if (!state || !state.result) {
+  document.title = 'Security Warning';
+  title.textContent = 'Security Warning';
 
-    document.title = isWarn ? 'Suspicious Website Warning' : 'Phishing Website Blocked';
-    title.textContent = isWarn ? 'Suspicious Website Warning' : 'Phishing Website Blocked';
-    if (demoModeBadge) {
-      demoModeBadge.hidden = !isDemo;
-    }
+  updateText(
+    'warningSummary',
+    'This warning has expired. You can go back safely.'
+  );
+  updateText('blockedUrl', 'Unavailable');
+  updateText('riskScore', 'Unavailable');
+  updateText('finalDecision', 'unknown');
+  updateText('secondaryVerification', 'Inconclusive');
+  updateText('redirectCount', '0');
+  updateText(
+    'reason',
+    'No detector result was found for this warning token.'
+  );
+  updateText('modelUsed', 'unknown');
+
+  proceedButton.disabled = true;
+} else {
+  const result = state.result;
+
+  const detectorUnavailable = Boolean(
+    result.unavailable ||
+    result.detectorError ||
+    result.stage1Decision === 'unavailable'
+  );
+
+  const isWarn = result.finalDecision === 'warn';
+  const isDemo = Boolean(result.demoMode);
+
+  if (detectorUnavailable) {
+    document.title = 'Phishing Protection Unavailable';
+    title.textContent = 'Phishing Protection Unavailable';
+
+    updateText(
+      'warningSummary',
+      'The phishing protection engine is currently unavailable. SecureSphere blocked this navigation for safety.'
+    );
+  } else {
+    document.title = isWarn
+      ? 'Suspicious Website Warning'
+      : 'Phishing Website Blocked';
+
+    title.textContent = isWarn
+      ? 'Suspicious Website Warning'
+      : 'Phishing Website Blocked';
+
     updateText(
       'warningSummary',
       isWarn
         ? 'The detector recommends caution. Proceed only if you trust this destination.'
         : 'This website was blocked before rendering because the detector classified it as high risk.'
     );
-    updateText('blockedUrl', state.result.finalUrl || state.url);
-    updateText('finalDecision', state.result.finalDecision || 'warn');
-    updateText('riskScore', String(state.result.stage1RiskScore ?? state.result.risk_score ?? 'Unavailable'));
-    updateText('secondaryVerification', formatVerdict(state.result.stage2Verdict));
-    updateText('redirectCount', String(state.result.redirectCount ?? 0));
-    updateText('reason', combinedReasonText(state.result));
-    updateText('modelUsed', state.result.modelDisplayName || state.result.modelAlgorithm || 'unknown');
-    if (isDemo) {
-      proceedButton.disabled = true;
-      proceedButton.title = 'Disabled in demo mode';
-    }
   }
+
+  if (demoModeBadge) {
+    demoModeBadge.hidden = !isDemo;
+  }
+
+  updateText(
+    'blockedUrl',
+    result.finalUrl || state.url
+  );
+
+  updateText(
+    'finalDecision',
+    detectorUnavailable
+      ? 'blocked — protection unavailable'
+      : result.finalDecision || 'warn'
+  );
+
+  updateText(
+    'riskScore',
+    detectorUnavailable
+      ? 'Unavailable'
+      : String(
+          result.stage1RiskScore ??
+          result.risk_score ??
+          'Unavailable'
+        )
+  );
+
+  updateText(
+    'secondaryVerification',
+    detectorUnavailable
+      ? 'Not performed'
+      : formatVerdict(result.stage2Verdict)
+  );
+
+  updateText(
+    'redirectCount',
+    String(result.redirectCount ?? 0)
+  );
+
+  updateText(
+    'reason',
+    detectorUnavailable
+      ? 'SecureSphere could not complete the phishing safety check. Navigation was blocked to prevent an unchecked website from loading.'
+      : combinedReasonText(result)
+  );
+
+  updateText(
+    'modelUsed',
+    detectorUnavailable
+      ? 'Unavailable'
+      : result.modelDisplayName ||
+        result.modelAlgorithm ||
+        'unknown'
+  );
+
+  if (isDemo) {
+    proceedButton.disabled = true;
+    proceedButton.title = 'Disabled in demo mode';
+  }
+
+  if (detectorUnavailable) {
+    proceedButton.disabled = true;
+    proceedButton.title =
+      'Navigation is disabled while phishing protection is unavailable';
+  }
+}
 
   goBackButton.addEventListener('click', async () => {
     await window.phishingWarningPage.goBack();
