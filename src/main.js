@@ -1158,6 +1158,27 @@ app.whenReady().then(async () => {
 
   ipCheckService = createIpCheckService({
     getStatus: () => ipPrivacyManager.getStatus(),
+    fetchJsonForStatus: async (status, url, timeoutMs) => {
+  if (status.mode === IP_PRIVACY_MODES.RELAY) {
+    if (!status.active) {
+      throw new Error(
+        'Standard Privacy is unavailable. IP verification was blocked to prevent a Direct request.'
+      );
+    }
+
+    const result = await relayService.fetchJson(url, timeoutMs);
+
+    if (!result || !result.payload) {
+      throw new Error(
+        'Standard Privacy IP verification failed through the relay.'
+      );
+    }
+
+    return result;
+  }
+
+  return null;
+},
     fetchImpl: (url, options) => net.fetch(url, options)
   });
 

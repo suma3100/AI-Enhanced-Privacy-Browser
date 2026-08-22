@@ -78,13 +78,17 @@ function proxyActiveForStatus(status) {
 function createIpCheckService({
   getStatus,
   fetchImpl = globalThis.fetch,
+  fetchJsonForStatus = null,
   endpoints = DEFAULT_IP_CHECK_ENDPOINTS,
   timeoutMs = 3000
 }) {
-  async function getPublicIp() {
+  async function getPublicIp(status = getStatus()) {
     const startedAt = Date.now();
 
-    if (typeof fetchImpl !== 'function') {
+    if (
+      typeof fetchImpl !== 'function' &&
+      typeof fetchJsonForStatus !== 'function'
+    ) {
       return {
         ok: false,
         ip: '',
@@ -98,7 +102,12 @@ function createIpCheckService({
 
     for (const endpoint of endpoints) {
       try {
-        const payload = await fetchJson(fetchImpl, endpoint, timeoutMs);
+        const routedResult = typeof fetchJsonForStatus === 'function'
+          ? await fetchJsonForStatus(status, endpoint, timeoutMs)
+          : null;
+        const payload = routedResult
+          ? routedResult.payload
+          : await fetchJson(fetchImpl, endpoint, timeoutMs);
         const ip = extractIp(payload);
 
         if (ip) {
@@ -106,7 +115,7 @@ function createIpCheckService({
             ok: true,
             ip,
             endpoint,
-            latencyMs: Date.now() - startedAt
+            latencyMs: routedResult?.latencyMs || Date.now() - startedAt
           };
         }
 
@@ -149,7 +158,7 @@ function createIpCheckService({
       };
     }
 
-    const ipResult = await getPublicIp();
+    const ipResult = await getPublicIp(status);
     const verified = Boolean(ipResult.ok && (status.mode === 'direct' || proxyActive));
     const ok = Boolean(ipResult.ok);
 

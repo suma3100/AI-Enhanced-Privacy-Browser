@@ -31,6 +31,7 @@ function loadRelayServerConfig(env = process.env) {
     host: env.SECURESPHERE_RELAY_BIND_HOST || '127.0.0.1',
     port: parsePort(env.SECURESPHERE_RELAY_PORT, 9443),
     authToken: token,
+    allowPrivateDestinations: false,
     tls: {
       key: readRequiredFile(
         env.SECURESPHERE_RELAY_TLS_KEY,

@@ -348,6 +348,38 @@ async function run() {
   assert.strictEqual(result.verified, true);
   assert.strictEqual(result.publicIp, '198.51.100.4');
 
+  let routedIpChecks = 0;
+  const relayRoutedSuccessCheck = createIpCheckService({
+    getStatus: () => ({
+      mode: 'relay',
+      backend: 'relay',
+      active: true,
+      relay: { connected: true },
+      message: 'Standard Privacy active'
+    }),
+    endpoints: ['https://ip-check.test/success'],
+    timeoutMs: 20,
+    fetchJsonForStatus: async (status, endpoint) => {
+      routedIpChecks += 1;
+      assert.strictEqual(status.mode, 'relay');
+      assert.strictEqual(endpoint, 'https://ip-check.test/success');
+
+      return {
+        payload: { ip: '203.0.113.44' },
+        latencyMs: 7
+      };
+    },
+    fetchImpl: async () => {
+      throw new Error('direct fetch must not run for active relay checks');
+    }
+  });
+
+  result = await relayRoutedSuccessCheck.verify();
+  assert.strictEqual(routedIpChecks, 1);
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.verified, true);
+  assert.strictEqual(result.publicIp, '203.0.113.44');
+
   const torSession = {
     proxyConfigs: [],
     reloads: 0,

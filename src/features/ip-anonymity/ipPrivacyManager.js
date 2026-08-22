@@ -169,6 +169,9 @@ function createIpPrivacyManager({
       mode: status.mode,
       backend: status.backend,
       verified: genericVerification?.verified ?? Boolean(backendVerification.active),
+      proxyActive:
+  genericVerification?.proxyActive ??
+  Boolean(backendVerification.active),
       publicIp: genericVerification?.publicIp || '',
       ipCheckEndpoint: genericVerification?.ipCheckEndpoint || '',
       latencyMs: genericVerification?.latencyMs || 0,

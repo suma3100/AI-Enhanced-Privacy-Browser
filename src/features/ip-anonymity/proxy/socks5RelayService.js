@@ -6,7 +6,8 @@ const {
 } = require('./relayConfig');
 const {
   createLocalRelayClient,
-  checkRemoteRelay
+  checkRemoteRelay,
+  fetchJsonThroughRelay
 } = require('./localRelayClient');
 
 const RELAY_TEST_URL = 'https://example.com/';
@@ -470,11 +471,26 @@ function createSocks5RelayService(targetSession, relayConfig = {}) {
     return { ...config };
   }
 
+  async function fetchJson(url, timeoutMs) {
+    if (!status.enabled || !status.connected) {
+      throw new Error(
+        'Standard Privacy unavailable. Public IP check blocked while relay is not connected.'
+      );
+    }
+
+    return fetchJsonThroughRelay(
+      config,
+      url,
+      timeoutMs || config.connectionTimeoutMs
+    );
+  }
+
   return {
     apply,
     applyToSession,
     checkAvailability,
     verifyRouting,
+    fetchJson,
     startClient: localRelayClient.start,
     stopClient: localRelayClient.stop,
     restartClient: localRelayClient.restart,

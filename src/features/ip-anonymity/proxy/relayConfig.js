@@ -1,3 +1,5 @@
+const fs = require('fs');
+
 const DEFAULT_RELAY_CONFIG = Object.freeze({
   host: '',
   port: null,
@@ -7,6 +9,7 @@ const DEFAULT_RELAY_CONFIG = Object.freeze({
   enabled: false,
   authToken: '',
   tlsServerName: '',
+  ca: '',
   rejectUnauthorized: true
 });
 
@@ -33,6 +36,18 @@ function parseBoolean(value, fallback = false) {
 }
 
 function configFromEnvironment(env = process.env) {
+  const caCertPath = env.SECURESPHERE_RELAY_CA_CERT || '';
+  let ca = '';
+  let caError = '';
+
+  if (caCertPath) {
+    try {
+      ca = fs.readFileSync(caCertPath, 'utf8');
+    } catch (error) {
+      caError = `Could not read relay CA certificate: ${error.message}`;
+    }
+  }
+
   return {
     enabled: parseBoolean(env.SECURESPHERE_RELAY_ENABLED, false),
     host: env.SECURESPHERE_RELAY_HOST || '',
@@ -43,10 +58,9 @@ function configFromEnvironment(env = process.env) {
       env.SECURESPHERE_RELAY_TIMEOUT_MS || 3000,
     authToken: env.SECURESPHERE_RELAY_AUTH_TOKEN || '',
     tlsServerName: env.SECURESPHERE_RELAY_TLS_SERVER_NAME || '',
-    rejectUnauthorized: parseBoolean(
-      env.SECURESPHERE_RELAY_REJECT_UNAUTHORIZED,
-      true
-    )
+    ca,
+    caError,
+    rejectUnauthorized: true
   };
 }
 
@@ -68,7 +82,9 @@ function normalizeRelayConfig(config = {}) {
     enabled: Boolean(merged.enabled),
     authToken: String(merged.authToken || '').trim(),
     tlsServerName: String(merged.tlsServerName || '').trim(),
-    rejectUnauthorized: merged.rejectUnauthorized !== false
+    ca: merged.ca ? String(merged.ca) : '',
+    caError: String(merged.caError || ''),
+    rejectUnauthorized: true
   };
 }
 
@@ -117,6 +133,10 @@ function validateRelayConfig(config = {}) {
 
     if (!normalized.authToken) {
       errors.push('Relay authentication token is required.');
+    }
+
+    if (normalized.caError) {
+      errors.push(normalized.caError);
     }
   }
 
