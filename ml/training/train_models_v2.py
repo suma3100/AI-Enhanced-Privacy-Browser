@@ -42,8 +42,12 @@ BLOCK_MAX_FPR = 0.005
 MODEL_DIR = Path("ml/models/v2")
 OBSERVED_BROWSER_LEGITIMATE_URLS = [
     "https://google.com/",
+    "https://www.google.com/search?q=cybersecurity",
     "https://github.com/login",
+    "https://github.com/session",
     "https://accounts.google.com/",
+    "https://accounts.google.com/signin/recovery",
+    "https://accounts.google.com/signin/v2/identifier?service=mail",
     "https://login.microsoftonline.com/",
     "https://www.amazon.in/",
 ]

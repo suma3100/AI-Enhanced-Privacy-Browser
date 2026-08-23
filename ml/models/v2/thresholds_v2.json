@@ -1,19 +1,19 @@
 {
-  "block_threshold": 0.921687,
+  "block_threshold": 0.87609,
   "selection_logic": "Block threshold chosen on validation to keep FPR <= 0.50% while maximizing recall, then precision. Warn threshold chosen below block to keep FPR <= 3.00% while maximizing recall/F1.",
   "validation_block_stats": {
-    "f1": 0.7167167167167167,
-    "fpr": 0.004629629629629629,
-    "precision": 0.9916897506925207,
-    "recall": 0.5611285266457681,
-    "threshold": 0.921687
+    "f1": 0.7859922178988327,
+    "fpr": 0.004511278195488722,
+    "precision": 0.9926289926289926,
+    "recall": 0.6505636070853462,
+    "threshold": 0.87609
   },
   "validation_warn_stats": {
-    "f1": 0.8453427065026362,
-    "fpr": 0.029320987654320986,
-    "precision": 0.962,
-    "recall": 0.7539184952978056,
-    "threshold": 0.806194
+    "f1": 0.8267644362969753,
+    "fpr": 0.02857142857142857,
+    "precision": 0.9595744680851064,
+    "recall": 0.7262479871175523,
+    "threshold": 0.81544
   },
-  "warn_threshold": 0.806194
+  "warn_threshold": 0.81544
 }

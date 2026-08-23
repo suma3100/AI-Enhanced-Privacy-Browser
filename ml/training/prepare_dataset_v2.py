@@ -12,9 +12,9 @@ from urllib.parse import urlsplit, urlunsplit
 
 import pandas as pd
 try:
-    import tldextract
-except Exception:  # pragma: no cover - environment-specific fallback
-    tldextract = None
+    from .domain_utils_v2 import registered_domain_for
+except ImportError:
+    from domain_utils_v2 import registered_domain_for
 
 
 RANDOM_STATE = 42
@@ -42,32 +42,7 @@ OUTPUT_COLUMNS = [
 ]
 TRUTHY_VALUES = {"1", "true", "yes", "y", "online", "verified"}
 DOMAIN_LABEL_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
-COMMON_TWO_PART_SUFFIXES = {
-    "ac.in", "ac.uk", "co.in", "co.jp", "co.uk", "com.au", "com.br", "com.cn",
-    "com.mx", "com.tr", "com.tw", "com.ua", "edu.au", "gov.in", "gov.uk",
-    "net.au", "net.in", "org.au", "org.in", "org.uk",
-}
 
-
-class _FallbackExtracted:
-    def __init__(self, hostname: str) -> None:
-        labels = [label for label in hostname.lower().rstrip(".").split(".") if label]
-        suffix_len = 2 if len(labels) >= 3 and ".".join(labels[-2:]) in COMMON_TWO_PART_SUFFIXES else 1
-        self.top_domain_under_public_suffix = (
-            ".".join(labels[-(suffix_len + 1):]) if len(labels) > suffix_len else hostname
-        )
-
-
-class _FallbackTldExtract:
-    def __call__(self, hostname: str) -> _FallbackExtracted:
-        return _FallbackExtracted(hostname)
-
-
-EXTRACTOR = (
-    tldextract.TLDExtract(suffix_list_urls=None, cache_dir=None)
-    if tldextract is not None and hasattr(tldextract, "TLDExtract")
-    else _FallbackTldExtract()
-)
 KNOWN_SHARED_HOSTING_DOMAINS = {
     "blogspot.com",
     "firebaseapp.com",
@@ -158,14 +133,6 @@ def is_private_or_local_hostname(hostname: str) -> bool:
     except ValueError:
         return False
     return address.is_private or address.is_loopback or address.is_link_local
-
-
-def registered_domain_for(hostname: str) -> str:
-    """Extract a registered domain without downloading the suffix list."""
-
-    extracted = EXTRACTOR(hostname)
-    return extracted.top_domain_under_public_suffix.lower().rstrip(".")
-
 
 def normalize_url(raw_url: str) -> tuple[dict[str, Any] | None, str | None]:
     """Normalize a URL and return a record fragment or an invalid reason."""
@@ -879,39 +846,76 @@ def select_validated_hard_negatives(
         return validated.iloc[0:0].copy()
 
     parsed = validated["normalized_url"].map(urlsplit)
+
     with_shape = validated.copy()
     with_shape["_has_query"] = parsed.map(lambda item: bool(item.query))
-    with_shape["_non_root"] = parsed.map(lambda item: (item.path or "/") != "/")
-    with_shape["_url_length"] = with_shape["normalized_url"].str.len()
-    with_shape["_domain_rank"] = with_shape.groupby("registered_domain").cumcount()
+    with_shape["_non_root"] = parsed.map(
+        lambda item: (item.path or "/") != "/"
+    )
+    with_shape["_domain_rank"] = (
+        with_shape.groupby("registered_domain").cumcount()
+    )
 
     target_query = min(
         int(round(target_size * query_percent / 100)),
         int(with_shape["_has_query"].sum()),
     )
+
     target_non_root = min(
         int(round(target_size * non_root_percent / 100)),
         int(with_shape["_non_root"].sum()),
     )
+
     target_non_root = max(target_non_root, target_query)
 
     query_rows = (
         with_shape[with_shape["_has_query"]]
-        .sort_values(["_domain_rank", "_url_length"], ascending=[True, False])
+        .sample(frac=1, random_state=RANDOM_STATE)
+        .sort_values(
+            "_domain_rank",
+            ascending=True,
+            kind="stable",
+        )
         .head(target_query)
     )
+
     remaining = with_shape.drop(index=query_rows.index)
-    non_query_non_root_needed = max(target_non_root - len(query_rows), 0)
+
+    non_query_non_root_needed = max(
+        target_non_root - len(query_rows),
+        0,
+    )
+
     non_query_non_root = (
         remaining[remaining["_non_root"]]
-        .sort_values(["_domain_rank", "_url_length"], ascending=[True, False])
+        .sample(frac=1, random_state=RANDOM_STATE + 1)
+        .sort_values(
+            "_domain_rank",
+            ascending=True,
+            kind="stable",
+        )
         .head(non_query_non_root_needed)
     )
-    selected = pd.concat([query_rows, non_query_non_root], ignore_index=False)
 
-    selected = selected.drop(columns=["_has_query", "_non_root", "_url_length", "_domain_rank"])
-    return selected.sample(frac=1, random_state=RANDOM_STATE).reset_index(drop=True)
+    selected = pd.concat(
+        [query_rows, non_query_non_root],
+        ignore_index=False,
+    )
 
+    selected = selected.drop(
+        columns=[
+            "_has_query",
+            "_non_root",
+            "_domain_rank",
+        ],
+        errors="ignore",
+    )
+
+    return (
+        selected
+        .sample(frac=1, random_state=RANDOM_STATE)
+        .reset_index(drop=True)
+    )
 
 def select_validated_subdomain_homepages(
     validated: pd.DataFrame,

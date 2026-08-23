@@ -1,5 +1,12 @@
 url,normalized_url,hostname,registered_domain,scheme,label,class_name,source,phishing_probability,prediction,label_int
-https://www.conferenceineurope.org/event/2801502,https://www.conferenceineurope.org/event/2801502,www.conferenceineurope.org,conferenceineurope.org,https,0,legitimate,tranco_internal_link,0.9614731033027378,1,0
-https://www.atkarchives.com/?nats=Mi4xLjIuMi4wLjAuMC4wLjA,https://www.atkarchives.com/?nats=Mi4xLjIuMi4wLjAuMC4wLjA,www.atkarchives.com,atkarchives.com,https,0,legitimate,tranco_internal_link,0.9509955943543078,1,0
-https://worldoftanks.eu/ru/,https://worldoftanks.eu/ru/,worldoftanks.eu,worldoftanks.eu,https,0,legitimate,validated_old_benign,0.9474793537295237,1,0
-https://school.vikadmitrieva.ru/cms/system/login,https://school.vikadmitrieva.ru/cms/system/login,school.vikadmitrieva.ru,vikadmitrieva.ru,https,0,legitimate,tranco_internal_link,0.9365038135509203,1,0
+https://www.1st-for-french-property.co.uk/,https://www.1st-for-french-property.co.uk/,www.1st-for-french-property.co.uk,1st-for-french-property.co.uk,https,0,legitimate,validated_subdomain_homepage,0.9541916790426943,1,0
+https://www.deutsche-biographie.de/extendedsearch,https://www.deutsche-biographie.de/extendedsearch,www.deutsche-biographie.de,deutsche-biographie.de,https,0,legitimate,tranco_internal_link,0.9431625493793793,1,0
+https://www.gtbank.com/not-found,https://www.gtbank.com/not-found,www.gtbank.com,gtbank.com,https,0,legitimate,validated_old_benign,0.937253814748144,1,0
+https://nakhel-exp.com/index.php,https://nakhel-exp.com/index.php,nakhel-exp.com,nakhel-exp.com,https,0,legitimate,tranco_internal_link,0.9294506569587976,1,0
+https://www.ilovegrowingmarijuana.com/,https://www.ilovegrowingmarijuana.com/,www.ilovegrowingmarijuana.com,ilovegrowingmarijuana.com,https,0,legitimate,validated_subdomain_homepage,0.9150263857475694,1,0
+https://www.liveauctiongroup.com/contact.aspx,https://www.liveauctiongroup.com/contact.aspx,www.liveauctiongroup.com,liveauctiongroup.com,https,0,legitimate,tranco_internal_link,0.9112520282684097,1,0
+https://tickets.planetarium-hamburg.de/,https://tickets.planetarium-hamburg.de/,tickets.planetarium-hamburg.de,planetarium-hamburg.de,https,0,legitimate,validated_subdomain_homepage,0.9028531312205165,1,0
+https://www.inch-media.de/Kontakt,https://www.inch-media.de/Kontakt,www.inch-media.de,inch-media.de,https,0,legitimate,tranco_internal_link,0.9025233549827864,1,0
+https://arx-security.ru/product,https://arx-security.ru/product,arx-security.ru,arx-security.ru,https,0,legitimate,tranco_internal_link,0.900513971270446,1,0
+https://www.deutsche-biographie.de/?language=en,https://www.deutsche-biographie.de/?language=en,www.deutsche-biographie.de,deutsche-biographie.de,https,0,legitimate,tranco_internal_link,0.8782421124370152,1,0
+https://tijn.dev/contact,https://tijn.dev/contact,tijn.dev,tijn.dev,https,0,legitimate,tranco_internal_link,0.8772052005278896,1,0

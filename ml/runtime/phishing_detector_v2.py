@@ -45,6 +45,7 @@ def training_dir() -> Path:
 
 
 sys.path.insert(0, str(training_dir()))
+from domain_utils_v2 import registered_domain_for  # noqa: E402
 from url_features_v2 import SUSPICIOUS_KEYWORDS, extract_features, feature_names  # noqa: E402
 
 
@@ -83,21 +84,6 @@ def normalize_url(raw_url: str) -> tuple[dict[str, str] | None, str | None]:
         "scheme": scheme,
     }, None
 
-
-def registered_domain_for(hostname: str) -> str:
-    """Return a conservative registered-domain approximation for runtime."""
-
-    parts = [part for part in hostname.lower().rstrip(".").split(".") if part]
-    if len(parts) <= 2:
-        return hostname.lower().rstrip(".")
-    two_part_suffixes = {
-        "co.uk", "org.uk", "gov.uk", "ac.uk", "com.au", "net.au", "org.au",
-        "com.br", "com.mx", "co.in", "co.jp", "com.cn", "com.tr", "co.za",
-    }
-    suffix = ".".join(parts[-2:])
-    if suffix in two_part_suffixes and len(parts) >= 3:
-        return ".".join(parts[-3:])
-    return ".".join(parts[-2:])
 
 
 def load_artifacts() -> tuple[Any, list[str], dict[str, float], dict[str, Any]]:
@@ -172,7 +158,7 @@ def reasons_for(row: dict[str, str], features: pd.Series, decision: str) -> list
     add(
         82,
         feature_value(features, "subdomain_count") >= 1
-        and (
+        and(
             feature_value(features, "brand_in_hostname_count") > 0
             or feature_value(features, "max_hostname_token_length") >= 16
         ),
@@ -247,7 +233,7 @@ def detect(url: str) -> dict[str, Any]:
         "valid": True,
         "url": normalized["url"],
         "normalizedUrl": normalized["normalized_url"],
-        "prediction": 1 if decision == "block" else 0,
+        "prediction": 0 if decision == "allow" else 1,
         "phishingProbability": probability,
         "riskScore": int(round(probability * 100)),
         "decision": decision,

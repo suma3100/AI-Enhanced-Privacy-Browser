@@ -643,8 +643,12 @@ async function navigateTo(input, options = {}) {
   if (!url.startsWith('privabrowse://')) {
     tab.title = 'Verifying website safety...';
     renderTabs();
-    const result = await window.secureBrowser.checkPhishingUrl(url);
-
+const result = await window.secureBrowser.checkPhishingUrl(
+  url,
+  {
+    anonymous: Boolean(tab.isAnonymous)
+  }
+);
     if (tab.closed || tab.pendingNavigationId !== navigationId) {
       return;
     }

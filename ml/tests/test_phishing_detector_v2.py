@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from operator import index
 import subprocess
 import sys
 import unittest
@@ -136,13 +137,44 @@ class PhishingDetectorV2Tests(unittest.TestCase):
             places=12,
         )
 
-    def test_warn_and_block_results_have_explanations(self) -> None:
-        for url in ("https://github.com/session", "https://accounts.google.com/restart"):
+    def test_high_confidence_phishing_result_has_explanations(self) -> None:
+        phishing = self.test_split[
+            self.test_split["label"].astype(int) == 1
+        ].copy()
+        phishing_features = extract_features(phishing)
+        probabilities = self.model.predict_proba(phishing_features)[:, 1]
+        index = int(probabilities.argmax())
+        url = phishing.iloc[index]["normalized_url"]
+        payload = runtime_detector.detect(url)
+        self.assertIn(payload["decision"], {"warn", "block"})
+        self.assertGreaterEqual(len(payload["reasons"]), 1)
+        self.assertLessEqual(len(payload["reasons"]), 3)
+        self.assertTrue(all(reason.strip() for reason in payload["reasons"]))
+
+    def test_observed_legitimate_false_positive_regressions_allow(self) -> None:
+        urls = (
+        "https://google.com/",
+        "https://www.google.com/search?q=cybersecurity",
+        "https://github.com/login",
+        "https://github.com/session",
+        "https://accounts.google.com/",
+        "https://accounts.google.com/signin/recovery",
+        "https://accounts.google.com/signin/v2/identifier?service=mail",
+        "https://login.microsoftonline.com/",
+        "https://www.amazon.in/",
+    )
+        for url in urls:
             payload = runtime_detector.detect(url)
-            self.assertIn(payload["decision"], {"warn", "block"})
-            self.assertGreaterEqual(len(payload["reasons"]), 1)
-            self.assertLessEqual(len(payload["reasons"]), 3)
-            self.assertTrue(all(reason.strip() for reason in payload["reasons"]))
+            self.assertTrue(payload["valid"], msg=url)
+            self.assertEqual(
+                payload["decision"],
+                "allow",
+                msg=(
+                    f"Legitimate regression URL was not allowed: "
+                    f"{url} -> {payload['decision']} "
+                    f"({payload['riskScore']}%)"
+                ),
+            )
 
     def test_allow_result_may_have_empty_reasons(self) -> None:
         payload = runtime_detector.detect("https://google.com/")

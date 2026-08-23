@@ -1057,17 +1057,24 @@ function registerIpc() {
     return true;
   });
 
-  ipcMain.handle('phishing:check-url', async (event, url) => {
-    if (typeof url !== 'string' || url.length > 2048) {
-      throw new Error('Invalid URL');
-    }
+ipcMain.handle(
+  'phishing:check-url',
+  async (event, url, context = {}) => {
+        if (typeof url !== 'string' || url.length > 2048) {
+          throw new Error('Invalid URL');
+        }
 
     const normalized = normalizeAddressInput(url);
     debugPhishing('[phishing:ipc] request', {
       originalUrl: redactUrlForLog(url),
       normalizedUrl: redactUrlForLog(normalized)
     });
-    const result = await phishingService.checkUrl(normalized);
+const result = await phishingService.checkUrl(
+  normalized,
+  {
+    anonymous: Boolean(context?.anonymous)
+  }
+);
     debugPhishing('[phishing:ipc] result', {
       originalUrl: redactUrlForLog(result.original_url || url),
       checkedUrl: redactUrlForLog(result.url || normalized),
@@ -1117,6 +1124,121 @@ function registerIpc() {
     event.sender.loadURL('privabrowse://welcome/');
     return true;
   });
+}
+
+async function resolvePhishingVerificationRoute({
+  anonymous = false
+} = {}) {
+  if (anonymous) {
+    const ensured = await ensureAnonymousRouting();
+    const torStatus =
+      ensured?.status ||
+      torService?.getStatus?.() ||
+      {};
+
+    const host = String(
+      torStatus.host || ''
+    ).trim();
+
+    const port = Number(
+      torStatus.port
+    );
+
+    if (
+      !ensured?.ready ||
+      !torStatus.connected ||
+      !host ||
+      !Number.isInteger(port) ||
+      port < 1 ||
+      port > 65535
+    ) {
+      return {
+        mode: 'unavailable',
+        reason:
+          torStatus.message ||
+          ensured?.message ||
+          'Strong Anonymity is unavailable. Stage-2 verification was blocked to prevent a Direct request.'
+      };
+    }
+
+    return {
+      mode: 'socks5',
+      host,
+      port
+    };
+  }
+
+  let privacyStatus =
+    ipPrivacyManager?.getStatus?.() || {};
+
+  if (privacyStatus.mode === IP_PRIVACY_MODES.DIRECT) {
+    return {
+      mode: 'direct'
+    };
+  }
+
+  if (privacyStatus.mode === IP_PRIVACY_MODES.RELAY) {
+    // Stage 1 has already classified this URL as suspicious.
+    // At this point Stage 2 requires the same protected route
+    // that the eventual page navigation will use.
+    if (!privacyStatus.active) {
+      try {
+        await ipPrivacyManager.retry();
+        await applyIpPrivacyToConfiguredSessions();
+
+        privacyStatus =
+          ipPrivacyManager.getStatus();
+      } catch (error) {
+        return {
+          mode: 'unavailable',
+          reason:
+            `Standard Privacy could not prepare Stage-2 routing: ${error.message}`
+        };
+      }
+    }
+
+    const relayStatus =
+      privacyStatus.relay ||
+      relayService?.getStatus?.() ||
+      {};
+
+    const host = String(
+      relayStatus.localHost || ''
+    ).trim();
+
+    const port = Number(
+      relayStatus.localPort
+    );
+
+    if (
+      !privacyStatus.active ||
+      !relayStatus.connected ||
+      !host ||
+      !Number.isInteger(port) ||
+      port < 1 ||
+      port > 65535
+    ) {
+      return {
+        mode: 'unavailable',
+        reason:
+          privacyStatus.message ||
+          relayStatus.message ||
+          'Standard Privacy is unavailable. Stage-2 verification was blocked to prevent a Direct request.'
+      };
+    }
+
+    return {
+      mode: 'socks5',
+      host,
+      port
+    };
+  }
+
+  return {
+    mode: 'unavailable',
+    reason:
+      'SecureSphere could not determine a safe Stage-2 verification route.'
+  };
 }
 
 app.whenReady().then(async () => {
@@ -1186,9 +1308,11 @@ app.whenReady().then(async () => {
 
   fingerprintGuard = createFingerprintGuard();
   phishingService = createPhishingService({
-    projectRoot: path.resolve(__dirname, '..'),
-    enabled: settingsStore.get('phishingProtection')
-  });
+  projectRoot: path.resolve(__dirname, '..'),
+  enabled: settingsStore.get('phishingProtection'),
+  resolveVerificationRoute:
+    resolvePhishingVerificationRoute
+});
   if (app.isPackaged) {
   phishingService.warmUp().catch((error) => {
     console.warn(

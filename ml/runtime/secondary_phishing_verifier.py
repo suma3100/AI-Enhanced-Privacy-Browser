@@ -7,6 +7,9 @@ import ipaddress
 import json
 import re
 import sys
+import os
+import socket
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -15,6 +18,11 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup
+
+try:
+    import socks
+except ImportError:  # pragma: no cover
+    socks = None
 
 try:
     from .phishing_detector_v2 import normalize_url, registered_domain_for
@@ -34,6 +42,105 @@ PHISHING_FEEDS = (
     Path("ml/data/raw/phishing/openphish_feed.txt"),
 )
 HOSTNAME_MATCH_MAX_DISTINCT_FEED_URLS = 3
+PHISHING_ROUTE_ENV = "SECURESPHERE_PHISHING_ROUTE"
+PHISHING_SOCKS_HOST_ENV = "SECURESPHERE_PHISHING_SOCKS_HOST"
+PHISHING_SOCKS_PORT_ENV = "SECURESPHERE_PHISHING_SOCKS_PORT"
+
+
+@dataclass(frozen=True)
+class NetworkRoute:
+    mode: str
+    host: str = ""
+    port: int | None = None
+
+
+def network_route_from_environment(
+    env: dict[str, str] | None = None,
+) -> NetworkRoute:
+    env = env or os.environ
+
+    mode = str(
+        env.get(PHISHING_ROUTE_ENV, "direct")
+    ).strip().lower()
+
+    if mode == "direct":
+        return NetworkRoute(mode="direct")
+
+    if mode != "socks5":
+        raise ValueError(
+            f"Unsupported Stage-2 network route: {mode}"
+        )
+
+    host = str(
+        env.get(PHISHING_SOCKS_HOST_ENV, "")
+    ).strip()
+
+    port_text = str(
+        env.get(PHISHING_SOCKS_PORT_ENV, "")
+    ).strip()
+
+    if host not in {"127.0.0.1", "::1", "localhost"}:
+        raise ValueError(
+            "Stage-2 SOCKS5 proxy must use a loopback endpoint."
+        )
+
+    try:
+        port = int(port_text)
+    except ValueError as exc:
+        raise ValueError(
+            "Stage-2 SOCKS5 proxy port is invalid."
+        ) from exc
+
+    if not 1 <= port <= 65535:
+        raise ValueError(
+            "Stage-2 SOCKS5 proxy port must be between 1 and 65535."
+        )
+
+    return NetworkRoute(
+        mode="socks5",
+        host=host,
+        port=port,
+    )
+
+
+@contextmanager
+def network_route_context(route: NetworkRoute):
+    if route.mode == "direct":
+        yield
+        return
+
+    if route.mode != "socks5":
+        raise RuntimeError(
+            f"Unsupported Stage-2 route: {route.mode}"
+        )
+
+    if socks is None:
+        raise RuntimeError(
+            "PySocks is required for protected Stage-2 verification."
+        )
+
+    original_socket = socket.socket
+
+    try:
+        # rdns=True is important:
+        # hostname resolution occurs through the SOCKS proxy instead
+        # of leaking DNS through the machine's normal resolver.
+        socks.set_default_proxy(
+            socks.SOCKS5,
+            route.host,
+            route.port,
+            rdns=True,
+        )
+
+        socket.socket = socks.socksocket
+
+        yield
+
+    finally:
+        socket.socket = original_socket
+
+        # Clear the process-global PySocks default.
+        socks.set_default_proxy()
 
 
 @dataclass
@@ -446,11 +553,31 @@ def verify(url: str, *, root: Path | None = None) -> dict[str, Any]:
     response = None
     body = b""
     try:
-        response, body = fetch_safely(normalized_url or original_url, state)
-    except TimeoutError:
-        state.error = "Secondary verification timed out."
-    except (HTTPError, URLError, OSError) as exc:
-        state.error = f"Secondary verification network failure: {exc.__class__.__name__}."
+        network_route = network_route_from_environment()
+    except ValueError as exc:
+        state.error = (
+        f"Secondary verification routing failure: {exc}"
+    )
+    else:
+        try:
+            with network_route_context(network_route):
+                response, body = fetch_safely(
+                    normalized_url or original_url,
+                    state,
+                )
+        except TimeoutError:
+            state.error = "Secondary verification timed out."
+
+        except (HTTPError, URLError, OSError) as exc:
+            state.error = (
+                "Secondary verification network failure: "
+                f"{exc.__class__.__name__}."
+            )
+
+        except RuntimeError as exc:
+            state.error = (
+                f"Secondary verification routing failure: {exc}"
+            )
 
     final_url = response.url if response is not None else (state.redirects[-1] if state.redirects else normalized_url)
     final_host = urlsplit(final_url or "").hostname or ""

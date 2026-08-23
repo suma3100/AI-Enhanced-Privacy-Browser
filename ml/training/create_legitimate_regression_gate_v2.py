@@ -15,8 +15,12 @@ import pandas as pd
 GROUP_SIZE = 20
 OBSERVED_BROWSER_EXAMPLES = [
     "https://google.com/",
+    "https://www.google.com/search?q=cybersecurity",
     "https://github.com/login",
+    "https://github.com/session",
     "https://accounts.google.com/",
+    "https://accounts.google.com/signin/recovery",
+    "https://accounts.google.com/signin/v2/identifier?service=mail",
     "https://login.microsoftonline.com/",
     "https://www.amazon.in/",
 ]

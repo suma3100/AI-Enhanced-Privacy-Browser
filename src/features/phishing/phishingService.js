@@ -18,6 +18,9 @@ const SAFE_VERIFICATION_CACHE_MS = 5 * 60 * 1000;
 const MAX_WARNING_STATES = 100;
 const DETECTOR_SCRIPT = path.join('ml', 'runtime', 'phishing_detector_v2.py');
 const VERIFIER_SCRIPT = path.join('ml', 'runtime', 'secondary_phishing_verifier.py');
+const PHISHING_ROUTE_ENV = 'SECURESPHERE_PHISHING_ROUTE';
+const PHISHING_SOCKS_HOST_ENV = 'SECURESPHERE_PHISHING_SOCKS_HOST';
+const PHISHING_SOCKS_PORT_ENV = 'SECURESPHERE_PHISHING_SOCKS_PORT';
 const PACKAGED_RUNTIME = path.join(
   'phishing',
   'SecureSpherePhishingRuntime',
@@ -293,8 +296,90 @@ function resolveDuckDuckGoUrl(rawUrl) {
   }
 }
 
-function createPhishingService({ projectRoot, enabled = true }) {
-  let isEnabled = Boolean(enabled);
+function normalizeVerifierRoute(route = {}) {
+  const mode = String(route?.mode || 'direct')
+    .trim()
+    .toLowerCase();
+
+  if (mode === 'direct') {
+    return {
+      mode: 'direct',
+      host: '',
+      port: null,
+      key: 'direct'
+    };
+  }
+
+  if (mode === 'unavailable') {
+    return {
+      mode: 'unavailable',
+      host: '',
+      port: null,
+      key: 'unavailable',
+      reason:
+        route?.reason ||
+        'Protected Stage-2 verification route is unavailable.'
+    };
+  }
+
+  if (mode !== 'socks5') {
+    return {
+      mode: 'unavailable',
+      host: '',
+      port: null,
+      key: 'unavailable',
+      reason: `Unsupported Stage-2 verification route: ${mode}`
+    };
+  }
+
+  const host = String(route?.host || '').trim();
+  const port = Number(route?.port);
+
+  if (
+    !['127.0.0.1', 'localhost', '::1'].includes(host) ||
+    !Number.isInteger(port) ||
+    port < 1 ||
+    port > 65535
+  ) {
+    return {
+      mode: 'unavailable',
+      host: '',
+      port: null,
+      key: 'unavailable',
+      reason: 'Stage-2 SOCKS5 routing configuration is invalid.'
+    };
+  }
+
+  return {
+    mode: 'socks5',
+    host,
+    port,
+    key: `socks5:${host}:${port}`
+  };
+}
+
+function verifierEnvironment(route) {
+  if (route.mode === 'direct') {
+    return {
+      [PHISHING_ROUTE_ENV]: 'direct',
+      [PHISHING_SOCKS_HOST_ENV]: '',
+      [PHISHING_SOCKS_PORT_ENV]: ''
+    };
+  }
+
+  return {
+    [PHISHING_ROUTE_ENV]: 'socks5',
+    [PHISHING_SOCKS_HOST_ENV]: route.host,
+    [PHISHING_SOCKS_PORT_ENV]: String(route.port)
+  };
+}
+
+function createPhishingService({
+  projectRoot,
+  enabled = true,
+  resolveVerificationRoute = null
+}) {
+    let isEnabled = Boolean(enabled);
   let lastResult = null;
   let lastError = '';
   const bypassedUrls = new Set();
@@ -400,8 +485,15 @@ const verifierScriptPath = path.join(projectRoot, VERIFIER_SCRIPT);
     return warningPageUrl;
   }
 
-  function runRuntimeJson(command, scriptPath, url, timeoutMs, errorBuilder) {
-  return new Promise((resolve) => {
+function runRuntimeJson(
+  command,
+  scriptPath,
+  url,
+  timeoutMs,
+  errorBuilder,
+  runtimeEnv = null
+) {
+    return new Promise((resolve) => {
     let stdout = '';
     let stderr = '';
     let settled = false;
@@ -429,11 +521,17 @@ const verifierScriptPath = path.join(projectRoot, VERIFIER_SCRIPT);
 
     try {
       child = spawn(executable, args, {
-        cwd: workingDirectory,
-        shell: false,
-        windowsHide: true,
-        stdio: ['ignore', 'pipe', 'pipe']
-      });
+  cwd: workingDirectory,
+  shell: false,
+  windowsHide: true,
+  stdio: ['ignore', 'pipe', 'pipe'],
+  env: runtimeEnv
+    ? {
+        ...process.env,
+        ...runtimeEnv
+      }
+    : process.env
+});
     } catch (error) {
       resolve(errorBuilder(url, `Failed to start process: ${error.message}`));
       return;
@@ -596,40 +694,66 @@ function warmUpPackagedRuntime() {
     return cached.result;
   }
 
-  async function runVerifier(url) {
-    const cached = getCachedSafeVerification(url);
-    if (cached) {
-      return { ...cached, cached: true };
-    }
+ async function runVerifier(url, requestedRoute = { mode: 'direct' }) {
+  const route = normalizeVerifierRoute(requestedRoute);
 
-    if (verifierInflight.has(url)) {
-      return verifierInflight.get(url);
-    }
-
-    const promise = runRuntimeJson(
-  'verify',
-  verifierScriptPath,
-  url,
-  VERIFIER_TIMEOUT_MS,
-  buildVerifierErrorResult
-)
-      .then((payload) => normalizeVerifierResult(url, payload))
-      .then((result) => {
-        if (result.verdict === 'safe') {
-          safeVerificationCache.set(url, {
-            result,
-            expiresAt: Date.now() + SAFE_VERIFICATION_CACHE_MS
-          });
-        }
-        return result;
-      })
-      .finally(() => {
-        verifierInflight.delete(url);
-      });
-
-    verifierInflight.set(url, promise);
-    return promise;
+  if (route.mode === 'unavailable') {
+    return normalizeVerifierResult(
+      url,
+      buildVerifierErrorResult(
+        url,
+        route.reason ||
+          'Protected Stage-2 verification route is unavailable.'
+      )
+    );
   }
+
+  // The route is part of the key intentionally.
+  //
+  // A URL verified through Direct must never satisfy a later
+  // Standard Privacy or Tor verification request.
+  const cacheKey = `${route.key}|${url}`;
+
+  const cached = getCachedSafeVerification(cacheKey);
+
+  if (cached) {
+    return {
+      ...cached,
+      cached: true
+    };
+  }
+
+  if (verifierInflight.has(cacheKey)) {
+    return verifierInflight.get(cacheKey);
+  }
+
+  const promise = runRuntimeJson(
+    'verify',
+    verifierScriptPath,
+    url,
+    VERIFIER_TIMEOUT_MS,
+    buildVerifierErrorResult,
+    verifierEnvironment(route)
+  )
+    .then((payload) => normalizeVerifierResult(url, payload))
+    .then((result) => {
+      if (result.verdict === 'safe') {
+        safeVerificationCache.set(cacheKey, {
+          result,
+          expiresAt: Date.now() + SAFE_VERIFICATION_CACHE_MS
+        });
+      }
+
+      return result;
+    })
+    .finally(() => {
+      verifierInflight.delete(cacheKey);
+    });
+
+  verifierInflight.set(cacheKey, promise);
+
+  return promise;
+}
 
   function attachCombinedDecision(result, stage2Result = null) {
     const combined = combinePhishingDecisions(result, stage2Result);
@@ -666,8 +790,8 @@ function warmUpPackagedRuntime() {
       }
     },
     createDemoWarningPageUrl,
-    async checkUrl(url) {
-      const navigationTarget = resolveDuckDuckGoUrl(url);
+    async checkUrl(url, options = {}) {
+        const navigationTarget = resolveDuckDuckGoUrl(url);
 
       logStep('URL checked', {
         originalUrl: redactUrlForLog(navigationTarget.originalUrl),
@@ -772,9 +896,38 @@ function warmUpPackagedRuntime() {
     .filter(Boolean)
     .join(' ');
 } else if (result.decision === 'warn' || result.decision === 'block') {
-  const verifierResult = await runVerifier(navigationTarget.checkedUrl);
+  let verificationRoute = options.verificationRoute || null;
+
+  if (
+    !verificationRoute &&
+    typeof resolveVerificationRoute === 'function'
+  ) {
+    try {
+      verificationRoute = await resolveVerificationRoute({
+        anonymous: Boolean(options.anonymous)
+      });
+    } catch (error) {
+      verificationRoute = {
+        mode: 'unavailable',
+        reason:
+          `Protected Stage-2 verification route could not be prepared: ${error.message}`
+      };
+    }
+  }
+
+  if (!verificationRoute) {
+    verificationRoute = {
+      mode: 'direct'
+    };
+  }
+
+  const verifierResult = await runVerifier(
+    navigationTarget.checkedUrl,
+    verificationRoute
+  );
+
   attachCombinedDecision(result, verifierResult);
-} else {
+}else {
   attachCombinedDecision(result, null);
 }
 
