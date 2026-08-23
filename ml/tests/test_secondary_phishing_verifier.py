@@ -217,6 +217,40 @@ class SecondaryPhishingVerifierTests(unittest.TestCase):
         self.assertEqual(stage1_probability, 0.8366981501)
         self.assertIn(payload["verdict"], {"safe", "uncertain", "unsafe"})
 
+    def test_large_commercial_page_obfuscation_and_limited_word_can_be_safe(self) -> None:
+        large_script = (
+            'eval("1"); atob("QQ==");'
+            + ("var catalogItem = 1;" * 4000)
+        )
 
-if __name__ == "__main__":
-    unittest.main()
+        payload = scan_with(
+            f"""
+            <html>
+            <head><title>Shopping results</title></head>
+            <body>
+                <p>Limited time offers are available.</p>
+                <script>{large_script}</script>
+            </body>
+            </html>
+            """,
+            url="https://shop.example.test/search?q=products",
+        )
+
+        self.assertEqual(payload["verdict"], "safe")
+
+        signals = {
+            signal["name"]: signal["severity"]
+            for signal in payload["signals"]
+        }
+
+        self.assertEqual(
+            signals.get("encoded_script_obfuscation"),
+            "medium",
+        )
+
+        self.assertNotIn(
+            "urgent_account_wording",
+            signals,
+        )
+        if __name__ == "__main__":
+            unittest.main()

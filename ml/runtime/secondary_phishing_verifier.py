@@ -444,7 +444,7 @@ def inspect_html(html: str, final_url: str, state: ScanState) -> None:
     ]
     obfuscation_hits = sum(1 for pattern in obfuscation_patterns if re.search(pattern, script_text, re.I))
     if len(script_text) > 50000 and obfuscation_hits >= 2:
-        state.add("encoded_script_obfuscation", "high", "The page contains multiple JavaScript obfuscation indicators.")
+        state.add("encoded_script_obfuscation", "medium", "The page contains multiple JavaScript obfuscation indicators.")
     elif obfuscation_hits >= 2:
         state.add("javascript_obfuscation", "medium", "The page contains JavaScript obfuscation indicators.")
 
@@ -495,9 +495,34 @@ def inspect_html(html: str, final_url: str, state: ScanState) -> None:
     if any(downloadable_re.search(urlsplit(urljoin(final_url, a.get("href", ""))).path) for a in soup.find_all("a")):
         state.add("download_link", "medium", "The page links to executable or archive downloads.")
 
-    urgent_terms = ("urgent", "suspended", "locked", "limited", "verify your account", "confirm your account")
-    if any(term in text_lower for term in urgent_terms):
-        state.add("urgent_account_wording", "medium", "The page uses urgent account-verification wording.")
+    urgent_terms = (
+        "urgent",
+        "suspended",
+        "locked",
+        "verify your account",
+        "confirm your account",
+    )
+    has_urgent_account_wording = any(
+        term in text_lower
+        for term in urgent_terms
+    )
+    has_credential_context = (
+        bool(password_inputs)
+        or any(
+            signal.name in {
+                "credential_form_language",
+                "sensitive_page_title",
+            "cross_domain_form_action",
+            }
+            for signal in state.signals
+        )
+   )
+    if has_urgent_account_wording and has_credential_context:
+        state.add(
+            "urgent_account_wording",
+            "medium",
+            "The page uses urgent account-verification wording."
+        )
 
     if password_inputs and final_domain and len(final_domain.split(".")) >= 2:
         host_tokens = set(re.findall(r"[a-z0-9]+", final_domain))

@@ -234,6 +234,35 @@ assert.equal(combine('warn', 'safe').finalDecision, 'allow', 'Stage-1 warn + Sta
 assert.equal(combine('warn', 'unsafe').finalDecision, 'block', 'Stage-1 warn + Stage-2 unsafe must block');
 assert.equal(combine('warn', 'uncertain').finalDecision, 'warn', 'Stage-1 warn + Stage-2 uncertain must warn');
 assert.equal(combine('block', 'safe').finalDecision, 'warn', 'Stage-1 block + Stage-2 safe must downgrade to warn');
+const borderlineBlockSafe = combinePhishingDecisions(
+  {
+    decision: 'block',
+    phishingProbability: 0.88729,
+    risk_score: 89,
+    blockThreshold: 0.87609,
+    modelVersion: 'V2',
+    modelDisplayName: 'Calibrated Random Forest',
+    reasons: [
+      'Stage-1 URL characteristics were suspicious.'
+    ]
+  },
+  {
+    verdict: 'safe',
+    confidence: 0.7,
+    feedMatch: false,
+    exactUrlMatch: false,
+    exactHostnameMatch: false,
+    reasons: [
+      'Secondary verification found no strong phishing evidence.'
+    ]
+  }
+);
+
+assert.equal(
+  borderlineBlockSafe.finalDecision,
+  'allow',
+  'Borderline Stage-1 block + confident safe Stage-2 must allow'
+);
 assert.equal(
   combine('warn', 'safe', { feedMatch: true, exactUrlMatch: true }).finalDecision,
   'block',

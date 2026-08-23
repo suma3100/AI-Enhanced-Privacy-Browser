@@ -132,6 +132,24 @@ function registeredDomainFor(url) {
   }
 }
 
+function isSameOriginNavigation(currentUrl, targetUrl) {
+  try {
+    const current = new URL(currentUrl);
+    const target = new URL(targetUrl);
+
+    if (
+      !['http:', 'https:'].includes(current.protocol) ||
+      !['http:', 'https:'].includes(target.protocol)
+    ) {
+      return false;
+    }
+
+    return current.origin === target.origin;
+  } catch {
+    return false;
+  }
+}
+
 function isAuthorizedRedirect(tab, url) {
   const authorization = tab.redirectAuthorization;
 
@@ -398,6 +416,25 @@ function wireWebview(tab) {
 
       return;
     }
+    const currentPageUrl =
+  tab.webview.getURL?.() ||
+  tab.url ||
+  '';
+
+if (
+  currentPageUrl &&
+  isSameOriginNavigation(currentPageUrl, event.url)
+) {
+  logPhishingNavigation(
+    'same-origin navigation allowed without duplicate phishing check',
+    {
+      currentUrl: redactUrl(currentPageUrl),
+      eventUrl: redactUrl(event.url)
+    }
+  );
+
+  return;
+}
 
     if (isAuthorizedRedirect(tab, event.url)) {
       tab.allowedUrl = event.url;
@@ -457,7 +494,6 @@ function wireWebview(tab) {
   tab.webview.addEventListener('did-navigate', (event) => {
     logAnonymousView(tab, 'did-navigate');
     tab.url = event.url;
-    tab.redirectAuthorization = null;
 
     if (tab.id === tabManager.activeId) {
       setAddress(event.url);

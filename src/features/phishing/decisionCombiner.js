@@ -1,5 +1,6 @@
 const DECISIONS = new Set(['allow', 'warn', 'block']);
 const VERDICTS = new Set(['safe', 'unsafe', 'uncertain', 'skipped']);
+const BORDERLINE_BLOCK_MARGIN = 0.02;
 const DEFAULT_CAUTION_REASON = 'Multiple URL and destination signals require additional caution.';
 
 function normalizeDecision(value) {
@@ -37,6 +38,31 @@ function combinePhishingDecisions(stage1Result, stage2Result = null) {
   const stage1 = stage1Result && typeof stage1Result === 'object' ? stage1Result : {};
   const stage2 = stage2Result && typeof stage2Result === 'object' ? stage2Result : null;
   const stage1Decision = normalizeDecision(stage1.decision);
+  const stage1Probability = Number.isFinite(
+  Number(stage1.phishingProbability)
+)
+  ? Number(stage1.phishingProbability)
+  : null;
+
+const blockThreshold = Number.isFinite(
+  Number(stage1.blockThreshold)
+)
+  ? Number(stage1.blockThreshold)
+  : null;
+
+const stage2Confidence = Number.isFinite(
+  Number(stage2?.confidence)
+)
+  ? Number(stage2.confidence)
+  : 0;
+
+const borderlineBlock = (
+  stage1Decision === 'block' &&
+  stage1Probability !== null &&
+  blockThreshold !== null &&
+  stage1Probability <=
+    blockThreshold + BORDERLINE_BLOCK_MARGIN
+);
   const stage2Verdict = stage1Decision === 'allow'
     ? 'skipped'
     : normalizeVerdict(stage2?.verdict);
@@ -66,9 +92,22 @@ function combinePhishingDecisions(stage1Result, stage2Result = null) {
   } else if (stage2Verdict === 'safe' && stage1Decision === 'warn') {
     finalDecision = 'allow';
     policyReason = 'Secondary verification did not find strong phishing evidence.';
-  } else if (stage2Verdict === 'safe' && stage1Decision === 'block') {
-    finalDecision = 'warn';
-    policyReason = 'Stage-1 crossed the block threshold, so a safe secondary scan downgrades to caution.';
+  } else if (
+  stage2Verdict === 'safe' &&
+  stage1Decision === 'block' &&
+  borderlineBlock &&
+  stage2Confidence >= 0.7
+) {
+  finalDecision = 'allow';
+  policyReason =
+    'Stage-1 only narrowly crossed the block threshold and secondary verification found no strong phishing evidence.';
+} else if (
+  stage2Verdict === 'safe' &&
+  stage1Decision === 'block'
+) {
+  finalDecision = 'warn';
+  policyReason =
+    'Stage-1 crossed the block threshold, so a safe secondary scan downgrades to caution.';
   } else {
     finalDecision = 'warn';
     policyReason = 'Secondary verification was inconclusive for a Stage-1 suspicious URL.';
@@ -77,14 +116,12 @@ function combinePhishingDecisions(stage1Result, stage2Result = null) {
   const reasons = uniqueReasons(policyReason, stage1Reasons, stage2Reasons);
   return {
     stage1Decision,
-    stage1Probability: Number.isFinite(Number(stage1.phishingProbability))
-      ? Number(stage1.phishingProbability)
-      : null,
+    stage1Probability,
     stage1RiskScore: Number.isFinite(Number(stage1.risk_score ?? stage1.riskScore))
       ? Number(stage1.risk_score ?? stage1.riskScore)
       : 0,
     stage2Verdict,
-    stage2Confidence: Number.isFinite(Number(stage2?.confidence)) ? Number(stage2.confidence) : 0,
+    stage2Confidence,
     finalDecision,
     modelVersion: stage1.modelVersion || stage1.model_used || 'v2',
     modelDisplayName: stage1.modelDisplayName || stage1.modelAlgorithm || 'Calibrated Random Forest',
