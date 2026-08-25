@@ -181,6 +181,31 @@ function createAuditRepository({ databasePath }) {
     LIMIT ?
   `);
 
+  const listRecentEventsWithAnchorsStatement = database.prepare(`
+    SELECT
+      events.event_id,
+      events.event_type,
+      events.event_type_code,
+      events.occurred_at_utc,
+      events.source_module,
+      events.severity,
+      events.schema_version,
+      events.created_at_utc,
+      anchors.event_key,
+      anchors.anchor_status,
+      anchors.chain_id,
+      anchors.contract_address,
+      anchors.transaction_hash,
+      anchors.block_number,
+      anchors.anchored_at_utc,
+      anchors.last_error
+    FROM security_audit_events events
+    LEFT JOIN blockchain_anchors anchors
+      ON anchors.event_id = events.event_id
+    ORDER BY events.occurred_at_utc DESC, events.created_at_utc DESC
+    LIMIT ?
+  `);
+
   return {
     get databasePath() {
       return databasePath;
@@ -258,6 +283,35 @@ function createAuditRepository({ databasePath }) {
         ? Math.min(Math.max(limit, 1), 100)
         : 25;
       return listRetryableAnchorsStatement.all(safeLimit).map(parseAnchorRow);
+    },
+
+    listRecentEventsWithAnchors(limit = 20) {
+      const safeLimit = Number.isInteger(limit)
+        ? Math.min(Math.max(limit, 1), 100)
+        : 20;
+
+      return listRecentEventsWithAnchorsStatement.all(safeLimit).map((row) => ({
+        eventId: row.event_id,
+        eventType: row.event_type,
+        eventTypeCode: row.event_type_code,
+        occurredAtUtc: row.occurred_at_utc,
+        sourceModule: row.source_module,
+        severity: row.severity,
+        schemaVersion: row.schema_version,
+        createdAtUtc: row.created_at_utc,
+        anchor: row.event_key
+          ? {
+              eventKey: row.event_key,
+              anchorStatus: row.anchor_status,
+              chainId: row.chain_id,
+              contractAddress: row.contract_address,
+              transactionHash: row.transaction_hash,
+              blockNumber: row.block_number,
+              anchoredAtUtc: row.anchored_at_utc,
+              lastError: row.last_error
+            }
+          : null
+      }));
     },
 
     countEvents() {

@@ -3,6 +3,10 @@ const { EVENT_TYPES } = require('./auditEventTypes');
 const { createAuditRepository } = require('./auditRepository');
 const { createAuditService } = require('./auditService');
 const { createBlockchainAuditAdapter } = require('./blockchainAdapter');
+const {
+  VERIFICATION_STATUSES,
+  createVerificationService
+} = require('./verificationService');
 
 const IMPORTANT_SECURITY_SETTING_KEYS = Object.freeze([
   'phishingProtection',
@@ -86,6 +90,18 @@ function createSecurityAuditRuntime({
 }) {
   const repository = createAuditRepository({ databasePath });
   const auditService = createAuditService({ repository, now });
+  const verificationService = createVerificationService({
+    repository,
+    blockchainAdapter: blockchainAdapter || {
+      getAnchor() {
+        return Promise.resolve({
+          ok: false,
+          code: 'CHAIN_UNAVAILABLE',
+          message: 'Security audit blockchain adapter is not configured'
+        });
+      }
+    }
+  });
 
   async function recordWithAnchor(eventInput) {
     return auditService.recordSecurityEventWithAnchor({
@@ -210,6 +226,53 @@ function createSecurityAuditRuntime({
         ...options,
         blockchainAdapter: options.blockchainAdapter || blockchainAdapter
       });
+    },
+
+    listRecentEventsForUi(limit = 20) {
+      return repository.listRecentEventsWithAnchors(limit).map((event) => ({
+        eventId: event.eventId,
+        eventType: event.eventType,
+        occurredAtUtc: event.occurredAtUtc,
+        severity: event.severity,
+        schemaVersion: event.schemaVersion,
+        sourceModule: event.sourceModule,
+        anchorStatus: event.anchor?.anchorStatus || 'not_anchored',
+        transactionHash: event.anchor?.transactionHash || null,
+        blockNumber: event.anchor?.blockNumber || null,
+        chainId: event.anchor?.chainId || null,
+        anchoredAtUtc: event.anchor?.anchoredAtUtc || null
+      }));
+    },
+
+    async verifyEventForUi(eventId) {
+      const normalizedEventId = String(eventId || '').toLowerCase();
+      if (!UUID_PATTERN.test(normalizedEventId)) {
+        return {
+          ok: false,
+          status: VERIFICATION_STATUSES.VERIFICATION_ERROR,
+          eventId: normalizedEventId || null,
+          message: 'Invalid audit event ID'
+        };
+      }
+
+      const result = await verificationService.verifyEvent(normalizedEventId);
+      return {
+        ok: result.ok,
+        status: result.status,
+        eventId: result.eventId || normalizedEventId,
+        eventKey: result.eventKey || null,
+        currentDatabaseHash: result.currentDatabaseHash || null,
+        blockchainHash: result.blockchainHash || null,
+        eventType: result.eventType || null,
+        schemaVersion: result.schemaVersion || null,
+        chainId: result.chainId || null,
+        contractAddress: result.contractAddress || null,
+        transactionHash: result.transactionHash || null,
+        blockNumber: result.blockNumber || null,
+        proofSequence: result.proofSequence || null,
+        localAnchorStatus: result.localAnchorStatus || null,
+        adapterCode: result.adapterCode || null
+      };
     },
 
     close() {

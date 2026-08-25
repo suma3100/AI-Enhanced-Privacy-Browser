@@ -29,6 +29,17 @@ const trackerTestButton = document.querySelector('#trackerTestButton');
 const refreshFiltersButton = document.querySelector('#refreshFiltersButton');
 const clearDataButton = document.querySelector('#clearDataButton');
 const demoTestStatus = document.querySelector('#demoTestStatus');
+const auditRefreshButton = document.querySelector('#auditRefreshButton');
+const auditEventList = document.querySelector('#auditEventList');
+const auditEmptyState = document.querySelector('#auditEmptyState');
+const auditEventDetails = document.querySelector('#auditEventDetails');
+const auditDetailType = document.querySelector('#auditDetailType');
+const auditDetailId = document.querySelector('#auditDetailId');
+const auditDetailTime = document.querySelector('#auditDetailTime');
+const auditDetailAnchor = document.querySelector('#auditDetailAnchor');
+const auditDetailTransaction = document.querySelector('#auditDetailTransaction');
+const auditVerifyButton = document.querySelector('#auditVerifyButton');
+const auditVerificationResult = document.querySelector('#auditVerificationResult');
 
 const HOME_URL = 'privabrowse://welcome/';
 const DEMO_PHISHING_WARNING_URL = 'privabrowse://demo-phishing-warning/';
@@ -58,6 +69,8 @@ const phishingRouting = window.phishingNavigationRouting || {
   }
 };
 const DEBUG_URL_LIMIT = 220;
+let securityAuditEvents = [];
+let selectedAuditEventId = '';
 
 function isInternalUrl(url) {
   return String(url || '').startsWith('privabrowse://');
@@ -83,6 +96,100 @@ function redactUrl(value) {
     return parsed.toString();
   } catch {
     return text;
+  }
+}
+
+function readableAuditEventType(eventType) {
+  return String(eventType || '')
+    .toLowerCase()
+    .split('_')
+    .filter(Boolean)
+    .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`)
+    .join(' ');
+}
+
+function shortId(value) {
+  const text = String(value || '');
+  return text.length > 12 ? `${text.slice(0, 8)}...${text.slice(-4)}` : text;
+}
+
+function shortHash(value) {
+  const text = String(value || '');
+  return text.length > 18 ? `${text.slice(0, 10)}...${text.slice(-8)}` : (text || '-');
+}
+
+function formatAuditTime(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return 'Unknown';
+  }
+  return date.toLocaleString();
+}
+
+function readableAnchorStatus(value) {
+  const status = String(value || '').toLowerCase();
+  if (status === 'anchored') {
+    return 'Anchored';
+  }
+  if (status === 'pending' || status === 'not_anchored') {
+    return 'Pending';
+  }
+  if (status === 'failed') {
+    return 'Failed';
+  }
+  return 'Unknown';
+}
+
+function readableVerificationStatus(status) {
+  switch (status) {
+    case 'VERIFIED':
+      return {
+        title: 'Verified',
+        message: 'Current database record matches the blockchain proof.',
+        tone: 'verified'
+      };
+    case 'TAMPERED':
+      return {
+        title: 'Tampering Detected',
+        message: 'Current SQLite security evidence does not match the blockchain proof.',
+        tone: 'tampered'
+      };
+    case 'NOT_ANCHORED':
+      return {
+        title: 'Not Yet Anchored',
+        message: 'The security event exists locally but has not yet been anchored.',
+        tone: 'pending'
+      };
+    case 'ANCHOR_NOT_FOUND':
+      return {
+        title: 'Blockchain Proof Not Found',
+        message: 'Local metadata indicates an expected anchor, but no blockchain proof was found.',
+        tone: 'warning'
+      };
+    case 'CHAIN_UNAVAILABLE':
+      return {
+        title: 'Blockchain Unavailable',
+        message: 'The security record remains stored locally, but blockchain verification is currently unavailable.',
+        tone: 'pending'
+      };
+    case 'DATABASE_RECORD_NOT_FOUND':
+      return {
+        title: 'Audit Record Not Found',
+        message: 'SecureSphere could not find the selected audit record.',
+        tone: 'warning'
+      };
+    case 'UNSUPPORTED_SCHEMA':
+      return {
+        title: 'Unsupported Audit Schema',
+        message: 'This audit record uses a schema version this verifier does not support.',
+        tone: 'warning'
+      };
+    default:
+      return {
+        title: 'Verification Error',
+        message: 'SecureSphere could not complete integrity verification.',
+        tone: 'warning'
+      };
   }
 }
 
@@ -869,6 +976,139 @@ function renderPrivacyState(state) {
     : 'No tracker blocked yet.';
 }
 
+function renderSecurityAuditList() {
+  auditEventList.innerHTML = '';
+  auditEmptyState.textContent = 'No security audit events recorded yet.';
+  auditEmptyState.hidden = securityAuditEvents.length > 0;
+
+  for (const event of securityAuditEvents) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = [
+      'audit-event-button',
+      event.eventId === selectedAuditEventId ? 'active' : ''
+    ].filter(Boolean).join(' ');
+
+    const label = document.createElement('span');
+    label.textContent = readableAuditEventType(event.eventType);
+
+    const meta = document.createElement('small');
+    meta.textContent = `${readableAnchorStatus(event.anchorStatus)} - ${formatAuditTime(event.occurredAtUtc)}`;
+
+    const id = document.createElement('code');
+    id.textContent = shortId(event.eventId);
+
+    button.append(label, meta, id);
+    button.addEventListener('click', () => selectSecurityAuditEvent(event.eventId));
+    auditEventList.appendChild(button);
+  }
+}
+
+function renderSelectedSecurityAuditEvent() {
+  const event = securityAuditEvents.find((item) => item.eventId === selectedAuditEventId);
+  if (!event) {
+    auditEventDetails.hidden = true;
+    auditVerificationResult.innerHTML = '';
+    return;
+  }
+
+  auditEventDetails.hidden = false;
+  auditDetailType.textContent = readableAuditEventType(event.eventType);
+  auditDetailId.textContent = event.eventId;
+  auditDetailTime.textContent = formatAuditTime(event.occurredAtUtc);
+  auditDetailAnchor.textContent = readableAnchorStatus(event.anchorStatus);
+  auditDetailTransaction.textContent = event.transactionHash
+    ? `${shortHash(event.transactionHash)}${event.blockNumber ? ` / block ${event.blockNumber}` : ''}`
+    : '-';
+}
+
+function selectSecurityAuditEvent(eventId) {
+  selectedAuditEventId = eventId;
+  auditVerificationResult.innerHTML = '';
+  renderSecurityAuditList();
+  renderSelectedSecurityAuditEvent();
+}
+
+async function refreshSecurityAuditEvents() {
+  auditRefreshButton.disabled = true;
+  auditRefreshButton.textContent = 'Loading';
+
+  try {
+    securityAuditEvents = await window.secureBrowser.getSecurityAuditEvents(20);
+    if (
+      selectedAuditEventId &&
+      !securityAuditEvents.some((event) => event.eventId === selectedAuditEventId)
+    ) {
+      selectedAuditEventId = '';
+    }
+    if (!selectedAuditEventId && securityAuditEvents.length > 0) {
+      selectedAuditEventId = securityAuditEvents[0].eventId;
+    }
+    renderSecurityAuditList();
+    renderSelectedSecurityAuditEvent();
+  } catch (error) {
+    auditEmptyState.hidden = false;
+    auditEmptyState.textContent = `Could not load audit events: ${error.message}`;
+  } finally {
+    auditRefreshButton.disabled = false;
+    auditRefreshButton.textContent = 'Refresh';
+  }
+}
+
+function renderVerificationResult(result) {
+  const view = readableVerificationStatus(result?.status);
+  auditVerificationResult.className = `audit-verification-result ${view.tone}`;
+  auditVerificationResult.innerHTML = '';
+
+  const title = document.createElement('strong');
+  title.textContent = view.title;
+
+  const message = document.createElement('p');
+  message.textContent = view.message;
+
+  auditVerificationResult.append(title, message);
+
+  const rows = [
+    ['Current Database Hash', result?.currentDatabaseHash],
+    ['Blockchain Hash', result?.blockchainHash],
+    ['Transaction', result?.transactionHash],
+    ['Block', result?.blockNumber ? String(result.blockNumber) : '']
+  ].filter((row) => row[1]);
+
+  for (const [labelText, value] of rows) {
+    const row = document.createElement('div');
+    row.className = 'audit-hash-row';
+    const label = document.createElement('span');
+    label.textContent = labelText;
+    const code = document.createElement('code');
+    code.textContent = value;
+    row.append(label, code);
+    auditVerificationResult.appendChild(row);
+  }
+}
+
+async function verifySelectedSecurityAuditEvent() {
+  if (!selectedAuditEventId) {
+    return;
+  }
+
+  auditVerifyButton.disabled = true;
+  auditVerifyButton.textContent = 'Verifying...';
+
+  try {
+    const result = await window.secureBrowser.verifySecurityAuditEvent(selectedAuditEventId);
+    renderVerificationResult(result);
+  } catch (error) {
+    renderVerificationResult({
+      status: 'VERIFICATION_ERROR',
+      message: error.message
+    });
+  } finally {
+    auditVerifyButton.disabled = false;
+    auditVerifyButton.textContent = 'Verify Integrity';
+  }
+}
+
 async function toggleSetting(key, checked) {
   const state = await window.secureBrowser.updateSetting(key, checked);
   renderPrivacyState(state);
@@ -1036,10 +1276,14 @@ clearDataButton.addEventListener('click', async () => {
   renderPrivacyState(await window.secureBrowser.clearBrowsingData());
 });
 
+auditRefreshButton.addEventListener('click', refreshSecurityAuditEvents);
+auditVerifyButton.addEventListener('click', verifySelectedSecurityAuditEvent);
+
 for (const button of document.querySelectorAll('[data-test-url]')) {
   button.addEventListener('click', () => navigateTo(button.dataset.testUrl));
 }
 
 window.secureBrowser.onPrivacyStateChanged(handlePrivacyStateChanged);
 window.secureBrowser.getPrivacyState().then(handlePrivacyStateChanged);
+refreshSecurityAuditEvents();
 createTab(HOME_URL);

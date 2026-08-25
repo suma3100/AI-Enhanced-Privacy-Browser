@@ -61,6 +61,12 @@ contextBridge.exposeInMainWorld('secureBrowser', {
   clearBrowsingData() {
     return ipcRenderer.invoke('privacy:clear-data');
   },
+  getSecurityAuditEvents(limit = 20) {
+    return ipcRenderer.invoke('security-audit:list', limit);
+  },
+  verifySecurityAuditEvent(eventId) {
+    return ipcRenderer.invoke('security-audit:verify', eventId);
+  },
   checkPhishingUrl(url, context = {}) {
   return ipcRenderer.invoke(
     'phishing:check-url',

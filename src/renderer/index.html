@@ -117,6 +117,40 @@
             <p id="demoTestStatus" class="panel-note">Demo checks run locally unless they open a network validation page.</p>
           </section>
 
+          <section class="panel-section security-audit-section">
+            <div class="section-title-row">
+              <h2>Security Audit</h2>
+              <button id="auditRefreshButton" class="small-button" type="button">Refresh</button>
+            </div>
+            <p id="auditEmptyState" class="panel-note">No security audit events recorded yet.</p>
+            <div id="auditEventList" class="audit-event-list"></div>
+            <div id="auditEventDetails" class="audit-details" hidden>
+              <div class="audit-detail-row">
+                <span>Event</span>
+                <strong id="auditDetailType">-</strong>
+              </div>
+              <div class="audit-detail-row">
+                <span>Event ID</span>
+                <code id="auditDetailId">-</code>
+              </div>
+              <div class="audit-detail-row">
+                <span>Timestamp</span>
+                <strong id="auditDetailTime">-</strong>
+              </div>
+              <div class="audit-detail-row">
+                <span>Blockchain</span>
+                <strong id="auditDetailAnchor">-</strong>
+              </div>
+              <div class="audit-detail-row">
+                <span>Transaction</span>
+                <code id="auditDetailTransaction">-</code>
+              </div>
+              <button id="auditVerifyButton" class="wide-button" type="button">Verify Integrity</button>
+              <div id="auditVerificationResult" class="audit-verification-result"></div>
+            </div>
+            <p class="panel-note">Audit Ledger: Local EVM Development Network when configured.</p>
+          </section>
+
           <p id="lastBlocked" class="panel-note">No tracker blocked yet.</p>
         </aside>
       </main>

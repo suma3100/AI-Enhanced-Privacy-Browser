@@ -160,6 +160,8 @@ function decisionEventIdFromWarningState(state) {
   return state?.result?.securityAuditDecisionEventId || '';
 }
 
+const AUDIT_EVENT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 function escapeHtml(value) {
   return String(value || '')
     .replace(/&/g, '&amp;')
@@ -894,6 +896,41 @@ function registerIpc() {
   ipcMain.handle('browser:normalize-url', (event, input) => normalizeAddressInput(input));
 
   ipcMain.handle('privacy:get-state', () => getPublicState());
+
+  ipcMain.handle('security-audit:list', async (event, limit = 20) => {
+    const safeLimit = Number.isInteger(limit)
+      ? Math.min(Math.max(limit, 1), 100)
+      : 20;
+
+    if (!securityAuditRuntime) {
+      return [];
+    }
+
+    return securityAuditRuntime.listRecentEventsForUi(safeLimit);
+  });
+
+  ipcMain.handle('security-audit:verify', async (event, eventId) => {
+    const normalizedEventId = String(eventId || '').toLowerCase();
+    if (!AUDIT_EVENT_ID_PATTERN.test(normalizedEventId)) {
+      return {
+        ok: false,
+        status: 'VERIFICATION_ERROR',
+        eventId: normalizedEventId || null,
+        message: 'Invalid audit event ID'
+      };
+    }
+
+    if (!securityAuditRuntime) {
+      return {
+        ok: false,
+        status: 'VERIFICATION_ERROR',
+        eventId: normalizedEventId,
+        message: 'Security audit runtime is not available'
+      };
+    }
+
+    return securityAuditRuntime.verifyEventForUi(normalizedEventId);
+  });
 
   ipcMain.handle('privacy:update-setting', async (event, key, value) => {
     if (!ALLOWED_SETTING_KEYS.has(key)) {
