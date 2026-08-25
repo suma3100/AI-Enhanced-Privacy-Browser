@@ -24,6 +24,7 @@
     "audit:adapter:test": "node scripts/securityAuditBlockchainAdapterSelfTest.js",
     "audit:verification:test": "node scripts/securityAuditVerificationSelfTest.js",
     "audit:anchoring:test": "node scripts/securityAuditAnchoringSelfTest.js",
+    "audit:integration:test": "node scripts/securityAuditIntegrationSelfTest.js",
     "pack": "electron-builder --dir",
     "dist": "electron-builder --win nsis"
   },

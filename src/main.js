@@ -40,6 +40,9 @@ const {
 } = require('./features/fingerprinting/guard/cdpCanvasGuard');
 const { createPhishingService } = require('./features/phishing/phishingService')
 const { isInternalUrl, isSafeHttpUrl, normalizeAddressInput } = require('./utils/urlUtils');
+const {
+  createSecurityAuditRuntimeFromEnvironment
+} = require('./features/security-audit/runtimeAuditRecorder');
 
 let mainWindow;
 let settingsStore;
@@ -51,6 +54,7 @@ let ipCheckService;
 let torRuntimeManager;
 let fingerprintGuard;
 let phishingService;
+let securityAuditRuntime;
 const configuredSessions = new Set();
 const fingerprintFramePreloads = new WeakMap();
 const fingerprintDocumentStartScripts = new WeakMap();
@@ -93,6 +97,67 @@ function debugPhishing(message, payload) {
   if (process.env.PHISHING_DEBUG === '1') {
     console.log(message, payload);
   }
+}
+
+function recordSecurityAuditSafely(label, task) {
+  if (!securityAuditRuntime) {
+    return Promise.resolve(null);
+  }
+
+  return Promise.resolve()
+    .then(task)
+    .catch((error) => {
+      console.warn(`[security-audit] ${label} failed:`, error.message);
+      return null;
+    });
+}
+
+function recordSecurityAuditLater(label, task) {
+  recordSecurityAuditSafely(label, task);
+}
+
+function setHiddenAuditProperty(target, key, value) {
+  if (!target || typeof target !== 'object') {
+    return;
+  }
+
+  Object.defineProperty(target, key, {
+    value,
+    writable: true,
+    configurable: true,
+    enumerable: false
+  });
+}
+
+function warningLevelFromResult(result) {
+  const decision = String(result?.finalDecision || result?.decision || '').toLowerCase();
+  return decision === 'warn' || decision === 'block' ? decision : '';
+}
+
+async function auditPhishingDecision(result) {
+  const warningLevel = warningLevelFromResult(result);
+  if (!warningLevel) {
+    return null;
+  }
+
+  const auditResult = await recordSecurityAuditSafely(
+    'PHISHING_DECISION',
+    () => securityAuditRuntime.recordPhishingDecision(result)
+  );
+
+  if (auditResult?.eventRecorded) {
+    setHiddenAuditProperty(
+      result,
+      'securityAuditDecisionEventId',
+      auditResult.eventId
+    );
+  }
+
+  return auditResult;
+}
+
+function decisionEventIdFromWarningState(state) {
+  return state?.result?.securityAuditDecisionEventId || '';
 }
 
 function escapeHtml(value) {
@@ -835,10 +900,20 @@ function registerIpc() {
       throw new Error('Unsupported setting key');
     }
 
+    const oldSettingValue = settingsStore.get(key);
+    const oldPrivacyMode = ipPrivacyManager.getStatus().mode;
+
     if (key === 'ipPrivacyMode') {
-      await ipPrivacyManager.applyMode(value);
+      const result = await ipPrivacyManager.applyMode(value);
       await applyIpPrivacyToConfiguredSessions();
       emitState();
+      recordSecurityAuditLater(
+        'PRIVACY_MODE_CHANGED',
+        () => securityAuditRuntime.recordPrivacyModeChanged({
+          previousMode: oldPrivacyMode,
+          newMode: result.mode || value
+        })
+      );
       return getPublicState();
     }
 
@@ -852,6 +927,14 @@ function registerIpc() {
           : IP_PRIVACY_MODES.DIRECT
       );
       await applyIpPrivacyToConfiguredSessions();
+      recordSecurityAuditLater(
+        'PRIVACY_MODE_CHANGED',
+        () => securityAuditRuntime.recordPrivacyModeChanged({
+          previousMode: oldPrivacyMode,
+          newMode: ipPrivacyManager.getStatus().mode,
+          reasonCode: 'legacy_tor_mode_setting'
+        })
+      );
     }
 
     if (key === 'trackerBlocking') {
@@ -868,6 +951,14 @@ function registerIpc() {
     }
 
     emitState();
+    recordSecurityAuditLater(
+      'SECURITY_SETTING_CHANGED',
+      () => securityAuditRuntime.recordSecuritySettingChanged({
+        settingKey: key,
+        oldValue: oldSettingValue,
+        newValue: settingsStore.get(key)
+      })
+    );
     return getPublicState();
   });
 
@@ -943,10 +1034,18 @@ function registerIpc() {
   });
 
   ipcMain.handle('privacy:set-ip-privacy-mode', async (event, mode) => {
+    const oldPrivacyMode = ipPrivacyManager.getStatus().mode;
     const result = await ipPrivacyManager.applyMode(mode);
 
     await applyIpPrivacyToConfiguredSessions();
     emitState();
+    recordSecurityAuditLater(
+      'PRIVACY_MODE_CHANGED',
+      () => securityAuditRuntime.recordPrivacyModeChanged({
+        previousMode: oldPrivacyMode,
+        newMode: result.mode || mode
+      })
+    );
 
     return {
       ...getPublicState(),
@@ -1092,6 +1191,7 @@ const result = await phishingService.checkUrl(
       unavailable: Boolean(result.unavailable),
       detectorError: Boolean(result.detectorError)
     });
+    await auditPhishingDecision(result);
     return result;
   });
 
@@ -1104,7 +1204,27 @@ const result = await phishingService.checkUrl(
       throw new Error('Invalid warning token');
     }
 
-    return phishingService.getWarningPageState(token);
+    const state = phishingService.getWarningPageState(token);
+    const decisionEventId = decisionEventIdFromWarningState(state);
+    const warningLevel = warningLevelFromResult(state?.result);
+
+    if (
+      state &&
+      decisionEventId &&
+      warningLevel &&
+      !state.securityAuditWarningShownRecorded
+    ) {
+      setHiddenAuditProperty(state, 'securityAuditWarningShownRecorded', true);
+      recordSecurityAuditLater(
+        'PHISHING_WARNING_SHOWN',
+        () => securityAuditRuntime.recordPhishingWarningShown({
+          decisionEventId,
+          warningLevel
+        })
+      );
+    }
+
+    return state;
   });
 
   ipcMain.handle('phishing:proceed-warning', (event, token) => {
@@ -1112,7 +1232,20 @@ const result = await phishingService.checkUrl(
       throw new Error('Invalid warning token');
     }
 
-    return phishingService.proceedWarning(token);
+    const state = phishingService.getWarningPageState(token);
+    const decisionEventId = decisionEventIdFromWarningState(state);
+    const proceedUrl = phishingService.proceedWarning(token);
+
+    if (decisionEventId) {
+      recordSecurityAuditLater(
+        'PROCEED_ANYWAY',
+        () => securityAuditRuntime.recordProceedAnyway({
+          decisionEventId
+        })
+      );
+    }
+
+    return proceedUrl;
   });
 
   ipcMain.handle('phishing:warning-go-back', (event) => {
@@ -1243,6 +1376,9 @@ async function resolvePhishingVerificationRoute({
 
 app.whenReady().then(async () => {
   settingsStore = createSettingsStore(app.getPath('userData'));
+  securityAuditRuntime = createSecurityAuditRuntimeFromEnvironment({
+    userDataPath: app.getPath('userData')
+  });
   filterEngine = createFilterEngine({
     cacheDir: path.join(app.getPath('userData'), 'filter-cache'),
     projectRoot: path.resolve(__dirname, '..'),
@@ -1362,6 +1498,7 @@ app.on('window-all-closed', () => {
 
 app.on('before-quit', () => {
   deleteFingerprintFramePreloadFile();
+  securityAuditRuntime?.close?.();
   relayService?.stopClient?.().catch(() => {});
   torRuntimeManager?.stop?.().catch(() => {});
 });
