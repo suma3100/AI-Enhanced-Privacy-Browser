@@ -23,6 +23,7 @@
     "audit:chain:node": "hardhat --config blockchain/hardhat.config.js node",
     "audit:adapter:test": "node scripts/securityAuditBlockchainAdapterSelfTest.js",
     "audit:verification:test": "node scripts/securityAuditVerificationSelfTest.js",
+    "audit:anchoring:test": "node scripts/securityAuditAnchoringSelfTest.js",
     "pack": "electron-builder --dir",
     "dist": "electron-builder --win nsis"
   },

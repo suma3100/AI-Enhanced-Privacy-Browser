@@ -124,6 +124,63 @@ function createAuditRepository({ databasePath }) {
     WHERE event_id = ?
   `);
 
+  const getAnchorByEventKeyStatement = database.prepare(`
+    SELECT *
+    FROM blockchain_anchors
+    WHERE event_key = ?
+  `);
+
+  const insertAnchorPendingStatement = database.prepare(`
+    INSERT INTO blockchain_anchors (
+      event_id,
+      event_key,
+      original_event_hash,
+      hash_algorithm,
+      anchor_status,
+      last_error
+    ) VALUES (?, ?, ?, 'SHA-256', 'pending', NULL)
+  `);
+
+  const markAnchorPendingStatement = database.prepare(`
+    UPDATE blockchain_anchors
+    SET
+      anchor_status = 'pending',
+      last_error = ?,
+      transaction_hash = NULL,
+      block_number = NULL,
+      anchored_at_utc = NULL
+    WHERE event_id = ?
+  `);
+
+  const markAnchorFailedStatement = database.prepare(`
+    UPDATE blockchain_anchors
+    SET
+      anchor_status = 'failed',
+      last_error = ?
+    WHERE event_id = ?
+  `);
+
+  const markAnchorAnchoredStatement = database.prepare(`
+    UPDATE blockchain_anchors
+    SET
+      anchor_status = 'anchored',
+      chain_id = ?,
+      contract_address = ?,
+      transaction_hash = ?,
+      block_number = ?,
+      anchored_at_utc = ?,
+      last_error = NULL
+    WHERE event_id = ?
+  `);
+
+  const listRetryableAnchorsStatement = database.prepare(`
+    SELECT *
+    FROM blockchain_anchors
+    WHERE anchor_status IN ('pending', 'failed')
+    ORDER BY event_id ASC
+    LIMIT ?
+  `);
+
   return {
     get databasePath() {
       return databasePath;
@@ -157,6 +214,50 @@ function createAuditRepository({ databasePath }) {
 
     getAnchorByEventId(eventId) {
       return parseAnchorRow(getAnchorStatement.get(eventId));
+    },
+
+    getAnchorByEventKey(eventKey) {
+      return parseAnchorRow(getAnchorByEventKeyStatement.get(eventKey));
+    },
+
+    createPendingAnchor({ eventId, eventKey, originalEventHash }) {
+      insertAnchorPendingStatement.run(eventId, eventKey, originalEventHash);
+      return this.getAnchorByEventId(eventId);
+    },
+
+    markAnchorPending(eventId, lastError) {
+      markAnchorPendingStatement.run(lastError || null, eventId);
+      return this.getAnchorByEventId(eventId);
+    },
+
+    markAnchorFailed(eventId, lastError) {
+      markAnchorFailedStatement.run(lastError || null, eventId);
+      return this.getAnchorByEventId(eventId);
+    },
+
+    markAnchorAnchored(eventId, {
+      chainId,
+      contractAddress,
+      transactionHash,
+      blockNumber,
+      anchoredAtUtc
+    }) {
+      markAnchorAnchoredStatement.run(
+        chainId ? String(chainId) : null,
+        contractAddress || null,
+        transactionHash || null,
+        Number.isInteger(blockNumber) ? blockNumber : null,
+        anchoredAtUtc || new Date().toISOString(),
+        eventId
+      );
+      return this.getAnchorByEventId(eventId);
+    },
+
+    listRetryableAnchors(limit = 25) {
+      const safeLimit = Number.isInteger(limit)
+        ? Math.min(Math.max(limit, 1), 100)
+        : 25;
+      return listRetryableAnchorsStatement.all(safeLimit).map(parseAnchorRow);
     },
 
     countEvents() {
