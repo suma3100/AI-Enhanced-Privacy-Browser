@@ -34,6 +34,7 @@ ml/data/raw/tranco_6GN7X.csv
 # Local Python environments
 .venv/
 .venv-packaging314/
+.venv-packaging/
 
 # PyInstaller local artifacts
 SecureSpherePhishingRuntime.spec
@@ -47,3 +48,17 @@ vendor/phishing/
 
 # Third-party Tor runtime used for local packaging
 vendor/tor/
+
+# Deep Learning V1 generated evaluation tables
+ml/models/dl-v1/false_negatives_dl_v1.csv
+ml/models/dl-v1/false_positives_dl_v1.csv
+ml/models/dl-v1/fusion_policy_candidates_v1.csv
+ml/models/dl-v1/fusion_runtime_verification_v1.csv
+ml/models/dl-v1/fusion_test_predictions_v1.csv
+ml/models/dl-v1/fusion_validation_predictions_v1.csv
+ml/models/dl-v1/onnx_equivalence_predictions_v1.csv
+ml/models/dl-v1/rf_bilstm_overlap_predictions_v1.csv
+ml/models/dl-v1/rf_predictions_current_test_v1.csv
+ml/models/dl-v1/test_predictions_dl_v1.csv
+ml/models/dl-v1/test_predictions_low_fpr_dl_v1.csv
+ml/models/dl-v1/threshold_analysis_dl_v1.csv

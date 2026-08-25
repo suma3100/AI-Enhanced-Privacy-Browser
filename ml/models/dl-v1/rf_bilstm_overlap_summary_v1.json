@@ -1,0 +1,57 @@
+{
+  "rows": 1286,
+  "phishing_rows": 644,
+  "legitimate_rows": 642,
+  "phishing_overlap": {
+    "caught_by_both": 381,
+    "caught_only_by_rf": 62,
+    "caught_only_by_bilstm": 84,
+    "missed_by_both": 117
+  },
+  "legitimate_overlap": {
+    "correct_by_both": 601,
+    "false_positive_only_rf": 23,
+    "false_positive_only_bilstm": 14,
+    "false_positive_both": 4
+  },
+  "rf": {
+    "tn": 615,
+    "fp": 27,
+    "fn": 201,
+    "tp": 443,
+    "precision": 0.9425531914893617,
+    "recall": 0.687888198757764,
+    "f1": 0.7953321364452424,
+    "fpr": 0.04205607476635514
+  },
+  "bilstm": {
+    "tn": 624,
+    "fp": 18,
+    "fn": 179,
+    "tp": 465,
+    "precision": 0.9627329192546584,
+    "recall": 0.7220496894409938,
+    "f1": 0.8251996450754214,
+    "fpr": 0.028037383177570093
+  },
+  "or_rule": {
+    "tn": 601,
+    "fp": 41,
+    "fn": 117,
+    "tp": 527,
+    "precision": 0.9278169014084507,
+    "recall": 0.8183229813664596,
+    "f1": 0.8696369636963696,
+    "fpr": 0.06386292834890965
+  },
+  "and_rule": {
+    "tn": 638,
+    "fp": 4,
+    "fn": 263,
+    "tp": 381,
+    "precision": 0.9896103896103896,
+    "recall": 0.5916149068322981,
+    "f1": 0.7405247813411079,
+    "fpr": 0.006230529595015576
+  }
+}

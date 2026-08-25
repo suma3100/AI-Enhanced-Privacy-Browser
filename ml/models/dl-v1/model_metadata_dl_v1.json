@@ -1,0 +1,41 @@
+{
+  "version": "dl-v1",
+  "model_name": "SecureSphere URL BiLSTM V1",
+  "model_family": "character-level-bilstm",
+  "framework": "PyTorch",
+  "torch_version": "2.11.0+cu130",
+  "device_used_for_training": "cuda",
+  "input": "raw_url_characters",
+  "label_mapping": {
+    "0": "legitimate",
+    "1": "phishing"
+  },
+  "architecture": {
+    "embedding_dim": 64,
+    "hidden_size": 64,
+    "bidirectional": true,
+    "dense_size": 32,
+    "dropout": 0.3,
+    "trainable_parameters": 80897
+  },
+  "training": {
+    "batch_size": 64,
+    "learning_rate": 0.001,
+    "optimizer": "Adam",
+    "loss": "BCEWithLogitsLoss",
+    "gradient_clip_norm": 1.0,
+    "max_epochs": 30,
+    "early_stopping_patience": 4,
+    "random_seed": 42
+  },
+  "data": {
+    "training_rows": 6000,
+    "validation_rows": 1286,
+    "vocabulary_size": 159,
+    "max_url_length": 256,
+    "truncation_strategy": "head_tail"
+  },
+  "best_epoch": 7,
+  "best_validation_loss": 0.285470460288076,
+  "training_seconds": 40.28629970550537
+}

@@ -1,0 +1,76 @@
+{
+  "version": "dl-v1",
+  "model_family": "character-level-bilstm",
+  "input": "raw_url_characters",
+  "label_mapping": {
+    "0": "legitimate",
+    "1": "phishing"
+  },
+  "max_url_length": 256,
+  "truncation_strategy": "head_tail",
+  "vocabulary_source": "training_split_only",
+  "vocabulary_size": 159,
+  "splits": {
+    "train": {
+      "rows": 6000,
+      "legitimate": 2979,
+      "phishing": 3021,
+      "legitimate_ratio": 0.4965,
+      "phishing_ratio": 0.5035,
+      "url_length": {
+        "min": 12,
+        "max": 1202,
+        "mean": 52.628166666666665,
+        "median": 35.0,
+        "p95": 136.0,
+        "over_256": 71
+      },
+      "unique_urls": 6000,
+      "unique_registered_domains": 4899
+    },
+    "validation": {
+      "rows": 1286,
+      "legitimate": 665,
+      "phishing": 621,
+      "legitimate_ratio": 0.5171073094867807,
+      "phishing_ratio": 0.48289269051321926,
+      "url_length": {
+        "min": 13,
+        "max": 1520,
+        "mean": 51.59253499222395,
+        "median": 34.5,
+        "p95": 130.75,
+        "over_256": 17
+      },
+      "unique_urls": 1286,
+      "unique_registered_domains": 1037
+    },
+    "test": {
+      "rows": 1286,
+      "legitimate": 642,
+      "phishing": 644,
+      "legitimate_ratio": 0.49922239502332816,
+      "phishing_ratio": 0.5007776049766719,
+      "url_length": {
+        "min": 15,
+        "max": 1201,
+        "mean": 50.33670295489891,
+        "median": 35.0,
+        "p95": 125.0,
+        "over_256": 11
+      },
+      "unique_urls": 1286,
+      "unique_registered_domains": 1061
+    }
+  },
+  "exact_normalized_url_overlap": {
+    "train_validation": 0,
+    "train_test": 0,
+    "validation_test": 0
+  },
+  "registered_domain_overlap": {
+    "train_validation": 0,
+    "train_test": 0,
+    "validation_test": 0
+  }
+}

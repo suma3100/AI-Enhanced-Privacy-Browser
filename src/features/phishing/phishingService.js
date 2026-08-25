@@ -16,8 +16,23 @@ const PACKAGED_WARMUP_TIMEOUT_MS = 180000;
 const PACKAGED_WARMUP_URL = 'https://example.com/';
 const SAFE_VERIFICATION_CACHE_MS = 5 * 60 * 1000;
 const MAX_WARNING_STATES = 100;
-const DETECTOR_SCRIPT = path.join('ml', 'runtime', 'phishing_detector_v2.py');
-const VERIFIER_SCRIPT = path.join('ml', 'runtime', 'secondary_phishing_verifier.py');
+const DETECTOR_SCRIPT = path.join(
+  'ml',
+  'runtime',
+  'phishing_detector_v2.py'
+);
+
+const STAGE1_SCRIPT = path.join(
+  'ml',
+  'runtime',
+  'phishing_stage1_gate_v1.py'
+);
+
+const VERIFIER_SCRIPT = path.join(
+  'ml',
+  'runtime',
+  'secondary_phishing_verifier.py'
+);
 const PHISHING_ROUTE_ENV = 'SECURESPHERE_PHISHING_ROUTE';
 const PHISHING_SOCKS_HOST_ENV = 'SECURESPHERE_PHISHING_SOCKS_HOST';
 const PHISHING_SOCKS_PORT_ENV = 'SECURESPHERE_PHISHING_SOCKS_PORT';
@@ -199,6 +214,311 @@ function normalizeResult(url, payload) {
     valid: result.valid !== false,
     detectorError: Boolean(result.detectorError || result.error),
     unavailable: Boolean(result.unavailable)
+  };
+}
+
+function normalizeStage1Result(url, payload) {
+  const result =
+    payload && typeof payload === 'object'
+      ? payload
+      : {};
+
+  const fusion =
+    result.fusion &&
+    typeof result.fusion === 'object'
+      ? result.fusion
+      : result;
+
+  const randomForest =
+    fusion.randomForest &&
+    typeof fusion.randomForest === 'object'
+      ? fusion.randomForest
+      : {};
+
+  const bilstm =
+    fusion.bilstm &&
+    typeof fusion.bilstm === 'object'
+      ? fusion.bilstm
+      : {};
+
+  const rawFusionAction = String(
+    result.fusionAction ||
+    fusion.fusionAction ||
+    ''
+  )
+    .trim()
+    .toLowerCase();
+
+  const fusionAction = [
+    'allow',
+    'stage2',
+    'block'
+  ].includes(rawFusionAction)
+    ? rawFusionAction
+    : 'stage2';
+
+  const requiresStage2 =
+    typeof result.requiresStage2 === 'boolean'
+      ? result.requiresStage2
+      : fusionAction === 'stage2';
+
+  const rawRfDecision = String(
+    randomForest.decision || ''
+  )
+    .trim()
+    .toLowerCase();
+
+  let decision;
+
+  if (fusionAction === 'allow') {
+    decision = 'allow';
+  } else if (fusionAction === 'block') {
+    decision = 'block';
+  } else if (
+    ['allow', 'warn', 'block'].includes(
+      rawRfDecision
+    )
+  ) {
+    /*
+     * Preserve the RF decision while Fusion requests
+     * Stage 2.
+     *
+     * This is important for the existing stabilized
+     * Stage-2 combiner policy.
+     */
+    decision = rawRfDecision;
+  } else {
+    /*
+     * Missing Stage-1 data must never turn into an
+     * automatic allow.
+     */
+    decision = 'warn';
+  }
+
+  const rfProbability = Number.isFinite(
+    Number(
+      randomForest.phishingProbability
+    )
+  )
+    ? Number(
+        randomForest.phishingProbability
+      )
+    : null;
+
+  const rfRiskScore = Number.isFinite(
+    Number(
+      randomForest.riskScore ??
+      randomForest.risk_score
+    )
+  )
+    ? Number(
+        randomForest.riskScore ??
+        randomForest.risk_score
+      )
+    : 0;
+
+  const thresholds =
+    result.thresholds &&
+    typeof result.thresholds === 'object'
+      ? result.thresholds
+      : (
+          fusion.thresholds &&
+          typeof fusion.thresholds === 'object'
+            ? fusion.thresholds
+            : {}
+        );
+
+  const policyReason =
+    typeof result.policyReason === 'string' &&
+    result.policyReason.trim()
+      ? result.policyReason.trim()
+      : (
+          typeof fusion.policyReason === 'string'
+            ? fusion.policyReason.trim()
+            : ''
+        );
+
+  const feedSignals =
+    Array.isArray(
+      result.feedPrecheck?.signals
+    )
+      ? result.feedPrecheck.signals
+      : [];
+
+  const rfReasons =
+    Array.isArray(
+      randomForest.reasons
+    )
+      ? randomForest.reasons
+      : [];
+
+  const reasons = [];
+
+  if (policyReason) {
+    reasons.push(policyReason);
+  }
+
+  for (const reason of rfReasons) {
+    if (
+      reason &&
+      !reasons.includes(reason)
+    ) {
+      reasons.push(reason);
+    }
+  }
+
+  for (const signal of feedSignals) {
+    const reason =
+      typeof signal?.reason === 'string'
+        ? signal.reason.trim()
+        : '';
+
+    if (
+      reason &&
+      !reasons.includes(reason)
+    ) {
+      reasons.push(reason);
+    }
+  }
+
+  const feedMatch = Boolean(
+    result.feedMatch
+  );
+
+  const detectorError = Boolean(
+    result.detectorError ||
+    result.error ||
+    result.valid === false
+  );
+
+  return {
+    url:
+      result.normalizedUrl ||
+      result.feedPrecheck?.normalizedUrl ||
+      url,
+
+    prediction:
+      (
+        fusionAction === 'block' ||
+        feedMatch
+      )
+        ? 'phishing'
+        : normalizePrediction(
+            randomForest.prediction
+          ),
+
+    risk_score:
+      rfRiskScore,
+
+    riskScore:
+      rfRiskScore,
+
+    phishingProbability:
+      rfProbability,
+
+    decision,
+
+    reason:
+      reasons.join(' ') ||
+      GENERIC_SUSPICIOUS_COMBINATION_REASON,
+
+    reasons,
+
+    model_used:
+      'fusion-v1',
+
+    modelVersion:
+      'FUSION-V1',
+
+    modelAlgorithm:
+      'HybridFusionV1',
+
+    modelDisplayName:
+      result.modelDisplayName ||
+      fusion.modelDisplayName ||
+      'Random Forest V2 + BiLSTM V1',
+
+    warnThreshold:
+      Number.isFinite(
+        Number(thresholds.rfWarn)
+      )
+        ? Number(thresholds.rfWarn)
+        : null,
+
+    blockThreshold:
+      Number.isFinite(
+        Number(thresholds.rfBlock)
+      )
+        ? Number(thresholds.rfBlock)
+        : null,
+
+    valid:
+      result.valid !== false,
+
+    detectorError,
+
+    unavailable:
+      Boolean(result.unavailable),
+
+    fusionAction,
+
+    requiresStage2,
+
+    policyReason,
+
+    feedMatch,
+
+    exactUrlMatch:
+      Boolean(
+        result.exactUrlMatch
+      ),
+
+    exactHostnameMatch:
+      Boolean(
+        result.exactHostnameMatch
+      ),
+
+    feedPrecheck:
+      result.feedPrecheck || null,
+
+    randomForest,
+
+    bilstm,
+
+    bilstmProbability:
+      Number.isFinite(
+        Number(
+          bilstm.phishingProbability
+        )
+      )
+        ? Number(
+            bilstm.phishingProbability
+          )
+        : null,
+
+    bilstmRiskScore:
+      Number.isFinite(
+        Number(
+          bilstm.riskScore
+        )
+      )
+        ? Number(
+            bilstm.riskScore
+          )
+        : null,
+
+    bilstmRiskRegion:
+      typeof bilstm.riskRegion === 'string'
+        ? bilstm.riskRegion
+        : '',
+
+    stage1GateVersion:
+      result.stage1GateVersion ||
+      (
+        result.version === 'stage1-gate-v1'
+          ? result.version
+          : 'stage1-gate-v1'
+      )
   };
 }
 
@@ -395,8 +715,20 @@ const pythonPath = usePackagedRuntime
   ? ''
   : resolvePythonExecutable(projectRoot);
 
-const detectorScriptPath = path.join(projectRoot, DETECTOR_SCRIPT);
-const verifierScriptPath = path.join(projectRoot, VERIFIER_SCRIPT);
+const detectorScriptPath = path.join(
+  projectRoot,
+  DETECTOR_SCRIPT
+);
+
+const stage1ScriptPath = path.join(
+  projectRoot,
+  STAGE1_SCRIPT
+);
+
+const verifierScriptPath = path.join(
+  projectRoot,
+  VERIFIER_SCRIPT
+);
 
   function logStep(message, payload) {
     if (process.env.PHISHING_DEBUG !== '1') {
@@ -626,11 +958,18 @@ function warmUpPackagedRuntime() {
   });
 
   warmupPromise = runRuntimeJson(
-    'detect',
-    detectorScriptPath,
-    PACKAGED_WARMUP_URL,
-    PACKAGED_WARMUP_TIMEOUT_MS,
-    buildDetectorErrorResult
+  'stage1',
+  stage1ScriptPath,
+  PACKAGED_WARMUP_URL,
+  PACKAGED_WARMUP_TIMEOUT_MS,
+  buildDetectorErrorResult
+)
+  .then(
+    (payload) =>
+      normalizeStage1Result(
+        PACKAGED_WARMUP_URL,
+        payload
+      )
   )
     .then((payload) => normalizeResult(PACKAGED_WARMUP_URL, payload))
     .then((result) => {
@@ -669,15 +1008,30 @@ function warmUpPackagedRuntime() {
 
   return warmupPromise;
 }
-
   function runDetector(url) {
   return runRuntimeJson(
     'detect',
     detectorScriptPath,
+    stage1ScriptPath,
     url,
     DETECTOR_TIMEOUT_MS,
     buildDetectorErrorResult
   ).then((payload) => normalizeResult(url, payload));
+}
+  function runStage1(url) {
+    return runRuntimeJson(
+    'stage1',
+    stage1ScriptPath,
+    url,
+    DETECTOR_TIMEOUT_MS,
+    buildDetectorErrorResult
+  ).then(
+    (payload) =>
+      normalizeStage1Result(
+        url,
+        payload
+      )
+  );
 }
 
   function getCachedSafeVerification(url) {
@@ -861,9 +1215,8 @@ function warmUpPackagedRuntime() {
         return result;
       }
 
-      const result = normalizeResult(
-        navigationTarget.checkedUrl,
-        await runDetector(navigationTarget.checkedUrl)
+      const result = await runStage1(
+        navigationTarget.checkedUrl
       );
       result.original_url = navigationTarget.originalUrl;
       result.load_url = navigationTarget.loadUrl;
@@ -895,8 +1248,8 @@ function warmUpPackagedRuntime() {
   ]
     .filter(Boolean)
     .join(' ');
-} else if (result.decision === 'warn' || result.decision === 'block') {
-  let verificationRoute = options.verificationRoute || null;
+} else if (result.requiresStage2) {
+    let verificationRoute = options.verificationRoute || null;
 
   if (
     !verificationRoute &&
@@ -1003,5 +1356,6 @@ module.exports = {
   createPhishingService,
   resolvePythonExecutable,
   DETECTOR_SCRIPT,
+  STAGE1_SCRIPT,
   VERIFIER_SCRIPT
 };

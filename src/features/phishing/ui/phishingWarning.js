@@ -60,7 +60,6 @@ if (!state || !state.result) {
     'reason',
     'No detector result was found for this warning token.'
   );
-  updateText('modelUsed', 'unknown');
 
   proceedButton.disabled = true;
 } else {
@@ -117,15 +116,15 @@ if (!state || !state.result) {
   );
 
   updateText(
-    'riskScore',
-    detectorUnavailable
-      ? 'Unavailable'
-      : String(
-          result.stage1RiskScore ??
-          result.risk_score ??
-          'Unavailable'
-        )
-  );
+  'riskScore',
+  detectorUnavailable
+    ? 'Unavailable'
+    : String(
+        result.stage1RiskScore ??
+        result.risk_score ??
+        'Unavailable'
+      )
+);
 
   updateText(
     'secondaryVerification',
@@ -144,15 +143,6 @@ if (!state || !state.result) {
     detectorUnavailable
       ? 'SecureSphere could not complete the phishing safety check. Navigation was blocked to prevent an unchecked website from loading.'
       : combinedReasonText(result)
-  );
-
-  updateText(
-    'modelUsed',
-    detectorUnavailable
-      ? 'Unavailable'
-      : result.modelDisplayName ||
-        result.modelAlgorithm ||
-        'unknown'
   );
 
   if (isDemo) {

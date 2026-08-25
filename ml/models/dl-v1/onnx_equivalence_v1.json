@@ -1,0 +1,13 @@
+{
+  "version": "dl-v1",
+  "urls_tested": 1286,
+  "providers": [
+    "CPUExecutionProvider"
+  ],
+  "maximum_allowed_difference": 0.0001,
+  "maximum_absolute_difference": 4.3634199087261294e-07,
+  "mean_absolute_difference": 2.9378715572974917e-08,
+  "median_absolute_difference": 1.8189828143722053e-08,
+  "threshold_region_mismatches": 0,
+  "equivalence_passed": true
+}

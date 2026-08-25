@@ -1,0 +1,85 @@
+{
+  "version": "fusion-v1",
+  "selection_dataset": "validation_v2.csv",
+  "rf_policy": {
+    "allow": "rf_probability < warn_threshold",
+    "warn": "warn_threshold <= rf_probability < block_threshold",
+    "block": "rf_probability >= block_threshold"
+  },
+  "dl_high_threshold": 0.959852,
+  "candidate_policies": {
+    "max_0_005": {
+      "dl_review_threshold": 0.026988,
+      "dl_high_threshold": 0.959852,
+      "direct_allow_total": 265,
+      "direct_allow_legitimate": 262,
+      "direct_allow_phishing": 3,
+      "phishing_direct_allow_rate": 0.004830917874396135,
+      "legitimate_direct_allow_rate": 0.39398496240601505,
+      "direct_block_total": 353,
+      "direct_block_phishing": 353,
+      "direct_block_legitimate": 0,
+      "direct_block_precision": 1.0,
+      "stage2_total": 668,
+      "stage2_phishing": 265,
+      "stage2_legitimate": 403,
+      "stage2_rate": 0.5194401244167963
+    },
+    "max_0_010": {
+      "dl_review_threshold": 0.03414,
+      "dl_high_threshold": 0.959852,
+      "direct_allow_total": 304,
+      "direct_allow_legitimate": 298,
+      "direct_allow_phishing": 6,
+      "phishing_direct_allow_rate": 0.00966183574879227,
+      "legitimate_direct_allow_rate": 0.4481203007518797,
+      "direct_block_total": 353,
+      "direct_block_phishing": 353,
+      "direct_block_legitimate": 0,
+      "direct_block_precision": 1.0,
+      "stage2_total": 629,
+      "stage2_phishing": 262,
+      "stage2_legitimate": 367,
+      "stage2_rate": 0.4891135303265941
+    },
+    "max_0_020": {
+      "dl_review_threshold": 0.047254,
+      "dl_high_threshold": 0.959852,
+      "direct_allow_total": 374,
+      "direct_allow_legitimate": 362,
+      "direct_allow_phishing": 12,
+      "phishing_direct_allow_rate": 0.01932367149758454,
+      "legitimate_direct_allow_rate": 0.544360902255639,
+      "direct_block_total": 353,
+      "direct_block_phishing": 353,
+      "direct_block_legitimate": 0,
+      "direct_block_precision": 1.0,
+      "stage2_total": 559,
+      "stage2_phishing": 256,
+      "stage2_legitimate": 303,
+      "stage2_rate": 0.43468118195956457
+    },
+    "max_0_050": {
+      "dl_review_threshold": 0.154941,
+      "dl_high_threshold": 0.959852,
+      "direct_allow_total": 557,
+      "direct_allow_legitimate": 526,
+      "direct_allow_phishing": 31,
+      "phishing_direct_allow_rate": 0.0499194847020934,
+      "legitimate_direct_allow_rate": 0.7909774436090226,
+      "direct_block_total": 353,
+      "direct_block_phishing": 353,
+      "direct_block_legitimate": 0,
+      "direct_block_precision": 1.0,
+      "stage2_total": 376,
+      "stage2_phishing": 237,
+      "stage2_legitimate": 139,
+      "stage2_rate": 0.29237947122861585
+    }
+  },
+  "proposed_runtime_structure": {
+    "direct_allow": "RF allow AND DL probability below review threshold",
+    "direct_block": "RF block AND DL probability at or above high-risk threshold",
+    "stage2": "all remaining model combinations"
+  }
+}

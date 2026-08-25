@@ -1,0 +1,21 @@
+{
+  "version": "fusion-v1",
+  "models": {
+    "random_forest": "Calibrated Random Forest V2",
+    "deep_learning": "Character-level BiLSTM V1"
+  },
+  "threshold_source": "validation_v2.csv",
+  "rf": {
+    "warn_threshold": 0.81544,
+    "block_threshold": 0.87609
+  },
+  "bilstm": {
+    "review_threshold": 0.03414,
+    "high_risk_threshold": 0.959852
+  },
+  "rules": {
+    "direct_allow": "RF decision is allow AND BiLSTM probability < review threshold",
+    "direct_block": "RF decision is block AND BiLSTM probability >= high-risk threshold",
+    "stage2": "All remaining combinations"
+  }
+}

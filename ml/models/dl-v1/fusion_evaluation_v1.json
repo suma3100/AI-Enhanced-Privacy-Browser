@@ -1,0 +1,30 @@
+{
+  "version": "fusion-v1",
+  "selection_source": "validation_v2.csv",
+  "test_rows": 1286,
+  "thresholds": {
+    "rf_warn": 0.81544,
+    "rf_block": 0.87609,
+    "dl_review": 0.03414,
+    "dl_high": 0.959852
+  },
+  "direct_allow": {
+    "total": 295,
+    "legitimate": 287,
+    "phishing": 8,
+    "phishing_leakage_rate": 0.012422360248447204,
+    "legitimate_direct_allow_rate": 0.4470404984423676
+  },
+  "direct_block": {
+    "total": 351,
+    "phishing": 350,
+    "legitimate": 1,
+    "precision": 0.9971509971509972
+  },
+  "stage2": {
+    "total": 640,
+    "phishing": 286,
+    "legitimate": 354,
+    "rate": 0.4976671850699845
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "version": "dl-v1",
+  "threshold_source": "validation-selected-low-fpr",
+  "threshold": 0.959852,
+  "accuracy": 0.8468118195956454,
+  "precision": 0.9627329192546584,
+  "recall": 0.7220496894409938,
+  "f1": 0.8251996450754214,
+  "roc_auc": 0.9558009713434339,
+  "pr_auc": 0.9616253630279576,
+  "brier_score": 0.0827545852472368,
+  "specificity": 0.9719626168224299,
+  "false_positive_rate": 0.028037383177570093,
+  "false_negative_rate": 0.2779503105590062,
+  "confusion_matrix": {
+    "true_negative": 624,
+    "false_positive": 18,
+    "false_negative": 179,
+    "true_positive": 465
+  }
+}

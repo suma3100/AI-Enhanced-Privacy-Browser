@@ -1,0 +1,21 @@
+{
+  "version": "fusion-v1",
+  "urls_tested": 1286,
+  "action_mismatches": 0,
+  "rf_probability_mismatches": 0,
+  "dl_probability_mismatches": 140,
+  "maximum_rf_probability_difference": 4.440892098500626e-16,
+  "maximum_dl_probability_difference": 0.0009558368289263042,
+  "expected_action_counts": {
+    "stage2": 640,
+    "block": 351,
+    "allow": 295
+  },
+  "runtime_action_counts": {
+    "stage2": 640,
+    "block": 351,
+    "allow": 295
+  },
+  "runtime_verification_passed": true,
+  "dl_region_mismatches": 0
+}

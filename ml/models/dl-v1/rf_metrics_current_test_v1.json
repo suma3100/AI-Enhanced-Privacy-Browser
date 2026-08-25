@@ -1,0 +1,19 @@
+{
+  "model": "Calibrated Random Forest V2",
+  "evaluation_split": "current test_v2.csv",
+  "rows": 1286,
+  "warn_threshold": 0.81544,
+  "block_threshold": 0.87609,
+  "accuracy": 0.8227060653188181,
+  "precision": 0.9425531914893617,
+  "recall": 0.687888198757764,
+  "f1": 0.7953321364452424,
+  "roc_auc": 0.9288616706333084,
+  "false_positive_rate": 0.04205607476635514,
+  "confusion_matrix": {
+    "tn": 615,
+    "fp": 27,
+    "fn": 201,
+    "tp": 443
+  }
+}
