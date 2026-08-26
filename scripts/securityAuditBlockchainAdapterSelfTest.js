@@ -207,7 +207,7 @@ async function run() {
       eventHash: 'bad-hash',
       eventTypeCode: 1,
       schemaVersion: 1,
-      occurredAt: auditProof.event.occurredAtUtc
+      occurredAt: formatAuditTimestamp(auditProof.event.occurredAtUtc)
     });
     assert.strictEqual(invalidHash.ok, false);
     assert.strictEqual(invalidHash.code, ADAPTER_ERROR_CODES.INVALID_EVENT_HASH);

@@ -667,6 +667,41 @@ if (
   );
 }
 
+function formatAuditTimestamp(timestamp) {
+  if (!timestamp) {
+    return 'Unknown';
+  }
+
+  const date = new Date(timestamp);
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Unknown';
+  }
+
+  // Convert UTC to IST manually.
+  // IST = UTC + 5 hours 30 minutes.
+  const istDate = new Date(
+    date.getTime() + (5 * 60 + 30) * 60 * 1000
+  );
+
+  const day = String(istDate.getUTCDate()).padStart(2, '0');
+  const month = String(istDate.getUTCMonth() + 1).padStart(2, '0');
+  const year = istDate.getUTCFullYear();
+
+  let hour = istDate.getUTCHours();
+  const minute = String(istDate.getUTCMinutes()).padStart(2, '0');
+  const second = String(istDate.getUTCSeconds()).padStart(2, '0');
+
+  const period = hour >= 12 ? 'pm' : 'am';
+
+  hour = hour % 12;
+  hour = hour || 12;
+
+  const formattedHour = String(hour).padStart(2, '0');
+
+  return `${day}/${month}/${year}, ${formattedHour}:${minute}:${second} ${period}`;
+}
+
 function createTab(url = HOME_URL, isPrivate = false) {
   const webview = document.createElement('webview');
   webview.className = 'browser-view';
@@ -993,7 +1028,7 @@ function renderSecurityAuditList() {
     label.textContent = readableAuditEventType(event.eventType);
 
     const meta = document.createElement('small');
-    meta.textContent = `${readableAnchorStatus(event.anchorStatus)} - ${formatAuditTime(event.occurredAtUtc)}`;
+    meta.textContent = `${readableAnchorStatus(event.anchorStatus)} - ${formatAuditTimestamp(event.occurredAtUtc)}`;
 
     const id = document.createElement('code');
     id.textContent = shortId(event.eventId);
@@ -1015,7 +1050,7 @@ function renderSelectedSecurityAuditEvent() {
   auditEventDetails.hidden = false;
   auditDetailType.textContent = readableAuditEventType(event.eventType);
   auditDetailId.textContent = event.eventId;
-  auditDetailTime.textContent = formatAuditTime(event.occurredAtUtc);
+  auditDetailTime.textContent = formatAuditTimestamp(event.occurredAtUtc);
   auditDetailAnchor.textContent = readableAnchorStatus(event.anchorStatus);
   auditDetailTransaction.textContent = event.transactionHash
     ? `${shortHash(event.transactionHash)}${event.blockNumber ? ` / block ${event.blockNumber}` : ''}`
