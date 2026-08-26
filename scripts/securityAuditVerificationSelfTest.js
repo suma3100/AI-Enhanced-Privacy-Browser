@@ -238,7 +238,7 @@ async function run() {
       eventHash,
       eventTypeCode: event.eventTypeCode,
       schemaVersion: event.schemaVersion,
-      occurredAt: formatAuditTimestamp(event.occurredAtUtc)
+      occurredAt: event.occurredAtUtc
     });
     assert.strictEqual(anchor.ok, true);
     insertLocalAnchorMetadata(repository, event, eventKey, eventHash, anchor);
