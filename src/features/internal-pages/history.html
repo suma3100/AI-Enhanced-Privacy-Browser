@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SecureSphere History</title>
+    <link rel="stylesheet" href="./internalPage.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>History</h1>
+          <p class="muted">Normal browsing visits only. Anonymous tabs are excluded.</p>
+        </div>
+        <button id="clearHistoryButton" class="danger" type="button">Clear History</button>
+      </header>
+      <div class="card">
+        <input id="searchInput" placeholder="Search history" />
+        <table>
+          <thead><tr><th>Page</th><th>Visited</th><th>Actions</th></tr></thead>
+          <tbody id="historyRows"></tbody>
+        </table>
+      </div>
+      <p id="status" class="status"></p>
+    </main>
+    <script src="./localTimeFormatter.js"></script>
+    <script src="./internalPage.js"></script>
+  </body>
+</html>

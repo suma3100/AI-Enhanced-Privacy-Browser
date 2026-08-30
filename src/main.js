@@ -1,6 +1,6 @@
 const path = require('path');
 const fs = require('fs');
-const { app, BrowserWindow, ipcMain, net, protocol, shell, session } = require('electron');
+const { app, BrowserWindow, ipcMain, net, protocol, safeStorage, shell, session } = require('electron');
 
 const {
   createFilterEngine
@@ -18,8 +18,12 @@ const {
 } = require('./features/ip-anonymity/proxy/socks5RelayService');
 
 const {
-  configFromEnvironment
-} = require('./features/ip-anonymity/proxy/relayConfig');
+  createRelayCredentialStore
+} = require('./features/ip-anonymity/proxy/relayCredentialStore');
+
+const {
+  resolveRelayStartupConfig
+} = require('./features/ip-anonymity/proxy/relayStartupConfig');
 const {
   createIpCheckService
 } = require('./features/ip-anonymity/checks/ipCheckService');
@@ -41,20 +45,37 @@ const {
 const { createPhishingService } = require('./features/phishing/phishingService')
 const { isInternalUrl, isSafeHttpUrl, normalizeAddressInput } = require('./utils/urlUtils');
 const {
-  createSecurityAuditRuntimeFromEnvironment
+  createSecurityAuditRuntime
 } = require('./features/security-audit/runtimeAuditRecorder');
+const {
+  createLocalHardhatAuditRuntime
+} = require('./features/security-audit/localHardhatAuditRuntime');
+const {
+  createAccountService
+} = require('./features/account/accountService');
+const {
+  createBrowserDataService
+} = require('./features/browser-data/browserDataService');
+const {
+  createPasswordVaultService
+} = require('./features/password-vault/passwordVaultService');
 
 let mainWindow;
 let settingsStore;
 let filterEngine;
 let torService;
 let relayService;
+let relayCredentialStore;
 let ipPrivacyManager;
 let ipCheckService;
 let torRuntimeManager;
 let fingerprintGuard;
 let phishingService;
 let securityAuditRuntime;
+let auditBlockchainRuntime;
+let accountService;
+let browserDataService;
+let passwordVaultService;
 const configuredSessions = new Set();
 const fingerprintFramePreloads = new WeakMap();
 const fingerprintDocumentStartScripts = new WeakMap();
@@ -69,6 +90,18 @@ const ALLOWED_SETTING_KEYS = new Set([
 const DEBUG_URL_LIMIT = 220;
 const ANONYMOUS_PARTITION = 'securesphere-anonymous';
 const ANONYMOUS_STATUS_URL = 'privabrowse://anonymous-status/';
+const SETTINGS_URL = 'privabrowse://settings/';
+const INTERNAL_DATA_HOSTS = new Set([
+  'account',
+  'history',
+  'downloads',
+  'bookmarks',
+  'passwords',
+  'clear-data',
+  'settings',
+  'help',
+  'about'
+]);
 const normalConfiguredSessions = new Set();
 const internalPageProtocolSessions = new WeakSet();
 let anonymousSession = null;
@@ -161,6 +194,64 @@ function decisionEventIdFromWarningState(state) {
 }
 
 const AUDIT_EVENT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const SECURITY_AUDIT_URL = 'privabrowse://security-audit/';
+
+function isTrustedSecurityAuditUrl(value) {
+  try {
+    const parsed = new URL(String(value || ''));
+    return parsed.protocol === 'privabrowse:' &&
+      parsed.hostname === 'security-audit' &&
+      (parsed.pathname === '/' || parsed.pathname === '/index.html');
+  } catch {
+    return false;
+  }
+}
+
+function requireTrustedSecurityAuditSender(event) {
+  const frameUrl = event?.senderFrame?.url || '';
+  if (!isTrustedSecurityAuditUrl(frameUrl)) {
+    console.warn('[security-audit] Rejected IPC caller:', frameUrl || 'unknown');
+    throw new Error('Security Audit IPC is restricted to the internal audit page');
+  }
+}
+
+function internalHostFromUrl(value) {
+  try {
+    const parsed = new URL(String(value || ''));
+    if (parsed.protocol === 'privabrowse:') {
+      return parsed.hostname;
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+function requireTrustedInternalSender(event, allowedHosts) {
+  const frameUrl = event?.senderFrame?.url || '';
+  const host = internalHostFromUrl(frameUrl);
+  if (!allowedHosts.includes(host)) {
+    console.warn('[internal-page] Rejected IPC caller:', frameUrl || 'unknown');
+    throw new Error('This SecureSphere API is restricted to its internal page');
+  }
+}
+
+function isNormalWebUrl(value) {
+  try {
+    const parsed = new URL(String(value || ''));
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function requireSignedInAccount() {
+  const user = accountService?.getCurrentUser?.();
+  if (!user) {
+    throw new Error('Sign in to your SecureSphere account before using the password vault');
+  }
+  return user;
+}
 
 function escapeHtml(value) {
   return String(value || '')
@@ -176,6 +267,7 @@ app.commandLine.appendSwitch('disable-sync');
 app.commandLine.appendSwitch('disable-component-update');
 app.commandLine.appendSwitch('disable-hyperlink-auditing');
 app.commandLine.appendSwitch('no-pings');
+app.commandLine.appendSwitch('enable-pinch');
 app.commandLine.appendSwitch('force-webrtc-ip-handling-policy', 'disable_non_proxied_udp');
 app.commandLine.appendSwitch(
   'disable-features',
@@ -321,6 +413,54 @@ function configureHeaders(targetSession) {
   });
 }
 
+function configureDownloads(targetSession, options = {}) {
+  if (!targetSession || targetSession.__secureSphereDownloadsConfigured) {
+    return;
+  }
+
+  Object.defineProperty(targetSession, '__secureSphereDownloadsConfigured', {
+    value: true
+  });
+
+  targetSession.on('will-download', (event, item) => {
+    const anonymous = Boolean(options.anonymous);
+    if (anonymous || !browserDataService) {
+      return;
+    }
+
+    const filename = item.getFilename() || 'download';
+    const savePath = path.join(app.getPath('downloads'), filename);
+    item.setSavePath(savePath);
+
+    const id = browserDataService.createDownload({
+      filename,
+      sourceUrl: item.getURL(),
+      downloadPath: savePath,
+      state: 'progressing',
+      receivedBytes: item.getReceivedBytes(),
+      totalBytes: item.getTotalBytes()
+    });
+
+    item.on('updated', () => {
+      browserDataService.updateDownload(id, {
+        state: item.isPaused() ? 'paused' : 'progressing',
+        receivedBytes: item.getReceivedBytes(),
+        totalBytes: item.getTotalBytes()
+      });
+    });
+
+    item.once('done', (doneEvent, state) => {
+      browserDataService.updateDownload(id, {
+        state,
+        receivedBytes: item.getReceivedBytes(),
+        totalBytes: item.getTotalBytes(),
+        completedAtUtc: new Date().toISOString(),
+        error: state === 'completed' ? null : state
+      });
+    });
+  });
+}
+
 function configureBrowserSession(targetSession, options = {}) {
   if (configuredSessions.has(targetSession)) {
     return;
@@ -330,6 +470,7 @@ function configureBrowserSession(targetSession, options = {}) {
   configuredSessions.add(targetSession);
   configurePermissions(targetSession);
   configureHeaders(targetSession);
+  configureDownloads(targetSession, { anonymous });
 
   if (filterEngine) {
     filterEngine.attach(targetSession);
@@ -720,19 +861,92 @@ async function releaseAnonymousTab() {
 function hardenWebContents(contents) {
   installFingerprintDocumentStartGuard(contents);
 
-  contents.setWindowOpenHandler(({ url }) => {
-    debugPhishing('[phishing:main] window-open intercepted', {
-      url: redactUrlForLog(url),
-      action: isSafeHttpUrl(url) ? 'open-external' : 'deny',
-      reason: 'popup_or_new_window'
-    });
+contents.setWindowOpenHandler(({ url }) => {
+  const requestedUrl = String(url || '').trim();
+  const anonymous = isAnonymousSession(contents.session);
+  const isBlobUrl = requestedUrl.startsWith('blob:');
 
-    if (isSafeHttpUrl(url)) {
-      shell.openExternal(url);
+  let isTrustedGoogleDriveDownload = false;
+
+  try {
+    const requested = new URL(requestedUrl);
+    const source = new URL(contents.getURL());
+
+    const sourcePath =
+      source.pathname.replace(/\/+$/, '');
+
+    const requestedPath =
+      requested.pathname.replace(/\/+$/, '');
+
+    const validDownloadPath =
+      requestedPath === '/download' ||
+      requestedPath === '/uc';
+
+    const validDriveViewer =
+      source.protocol === 'https:' &&
+      source.hostname.toLowerCase() === 'drive.google.com' &&
+      /^\/file\/d\/[A-Za-z0-9_-]{1,200}\/view$/.test(
+        sourcePath
+      );
+
+    isTrustedGoogleDriveDownload =
+      requested.protocol === 'https:' &&
+      requested.hostname.toLowerCase() ===
+        'drive.usercontent.google.com' &&
+      validDownloadPath &&
+      requested.searchParams.get('export') === 'download' &&
+      validDriveViewer;
+  } catch {
+    isTrustedGoogleDriveDownload = false;
+  }
+
+  debugPhishing('[phishing:main] window-open intercepted', {
+    url: redactUrlForLog(requestedUrl),
+    action:
+      isBlobUrl || isTrustedGoogleDriveDownload
+        ? 'download'
+        : isSafeHttpUrl(requestedUrl)
+          ? 'open-managed-tab'
+          : 'deny',
+    reason: 'popup_or_new_window',
+    anonymous
+  });
+
+  if (isBlobUrl) {
+    try {
+      contents.downloadURL(requestedUrl);
+    } catch (error) {
+      console.warn(
+        '[downloads] Could not start blob download:',
+        error.message
+      );
     }
 
     return { action: 'deny' };
-  });
+  }
+
+  if (isTrustedGoogleDriveDownload) {
+    try {
+      contents.downloadURL(requestedUrl);
+    } catch (error) {
+      console.warn(
+        '[downloads] Could not start Google Drive download:',
+        error.message
+      );
+    }
+
+    return { action: 'deny' };
+  }
+
+  if (isSafeHttpUrl(requestedUrl)) {
+    broadcast('browser:open-managed-tab', {
+      url: requestedUrl,
+      anonymous
+    });
+  }
+
+  return { action: 'deny' };
+});
 
   contents.on('will-navigate', (event, url) => {
     const allowed = isSafeHttpUrl(url) || isInternalUrl(url) || url.startsWith('file://');
@@ -763,8 +977,45 @@ const fingerprintTestDir = path.join(
   'fingerprinting',
   'self-test'
 );
+const securityAuditUiDir = path.join(
+  __dirname,
+  'features',
+  'security-audit',
+  'ui'
+);
+const internalPagesDir = path.join(
+  __dirname,
+  'features',
+  'internal-pages'
+);
   if (parsed.hostname === 'welcome') {
     return net.fetch(`file://${path.join(rendererDir, 'welcome.html')}`);    }
+
+  if (INTERNAL_DATA_HOSTS.has(parsed.hostname)) {
+    const pageMap = new Map([
+      ['account', 'account.html'],
+      ['history', 'history.html'],
+      ['downloads', 'downloads.html'],
+      ['bookmarks', 'bookmarks.html'],
+      ['passwords', 'passwords.html'],
+      ['clear-data', 'clear-data.html'],
+      ['settings', 'settings.html'],
+      ['help', 'help.html'],
+      ['about', 'help.html']
+    ]);
+    const assetMap = new Map([
+      ['/', pageMap.get(parsed.hostname)],
+      ['/index.html', pageMap.get(parsed.hostname)],
+      ['/internalPage.css', 'internalPage.css'],
+      ['/internalPage.js', 'internalPage.js'],
+      ['/localTimeFormatter.js', path.join('..', '..', 'utils', 'localTimeFormatter.js')]
+    ]);
+    const assetName = assetMap.get(parsed.pathname);
+
+    if (assetName) {
+      return net.fetch(`file://${path.join(internalPagesDir, assetName)}`);
+    }
+  }
 
   if (parsed.hostname === 'anonymous-status') {
     return new Response(createAnonymousStatusPage(), {
@@ -802,6 +1053,21 @@ const fingerprintTestDir = path.join(
     }
   }
 
+  if (parsed.hostname === 'security-audit') {
+    const assetMap = new Map([
+      ['/', 'securityAudit.html'],
+      ['/index.html', 'securityAudit.html'],
+      ['/securityAudit.css', 'securityAudit.css'],
+      ['/securityAudit.js', 'securityAudit.js'],
+      ['/localTimeFormatter.js', path.join('..', '..', '..', 'utils', 'localTimeFormatter.js')]
+    ]);
+    const assetName = assetMap.get(parsed.pathname);
+
+    if (assetName) {
+      return net.fetch(`file://${path.join(securityAuditUiDir, assetName)}`);
+    }
+  }
+
   if (parsed.hostname === 'demo-phishing-warning') {
     return new Response('Demo phishing warning route is handled by the browser UI.', { status: 404 });
   }
@@ -835,6 +1101,19 @@ const fingerprintGuardV2Preload = path.join(
   __dirname,
   'browserPreloadV2.js'
 );
+const securityAuditPreload = path.join(
+  __dirname,
+  'features',
+  'security-audit',
+  'ui',
+  'securityAuditPreload.js'
+);
+const internalPagePreload = path.join(
+  __dirname,
+  'features',
+  'internal-pages',
+  'internalPagePreload.js'
+);
 
 webPreferences.nodeIntegration = false;
 webPreferences.contextIsolation = true;
@@ -843,7 +1122,13 @@ webPreferences.webSecurity = true;
 webPreferences.allowRunningInsecureContent = false;
 webPreferences.spellcheck = false;
 
-if (settingsStore.get('fingerprintProtection')) {
+if (isTrustedSecurityAuditUrl(params.src)) {
+  webPreferences.preload = securityAuditPreload;
+  webPreferences.additionalArguments = [];
+} else if (INTERNAL_DATA_HOSTS.has(internalHostFromUrl(params.src))) {
+  webPreferences.preload = internalPagePreload;
+  webPreferences.additionalArguments = [];
+} else if (settingsStore.get('fingerprintProtection')) {
   webPreferences.preload = fingerprintGuardV2Preload;
 
   webPreferences.additionalArguments =
@@ -895,9 +1180,21 @@ function createWindow() {
 function registerIpc() {
   ipcMain.handle('browser:normalize-url', (event, input) => normalizeAddressInput(input));
 
+  ipcMain.handle('browser:new-window', () => {
+    createWindow();
+    return true;
+  });
+
+  ipcMain.handle('browser:exit', () => {
+    app.quit();
+    return true;
+  });
+
   ipcMain.handle('privacy:get-state', () => getPublicState());
 
   ipcMain.handle('security-audit:list', async (event, limit = 20) => {
+    requireTrustedSecurityAuditSender(event);
+
     const safeLimit = Number.isInteger(limit)
       ? Math.min(Math.max(limit, 1), 100)
       : 20;
@@ -910,6 +1207,8 @@ function registerIpc() {
   });
 
   ipcMain.handle('security-audit:verify', async (event, eventId) => {
+    requireTrustedSecurityAuditSender(event);
+
     const normalizedEventId = String(eventId || '').toLowerCase();
     if (!AUDIT_EVENT_ID_PATTERN.test(normalizedEventId)) {
       return {
@@ -1112,24 +1411,75 @@ function registerIpc() {
   });
 
   ipcMain.handle('privacy:verify-tor-routing', async () => {
-    const result = await torService.verifyRouting();
-    const status = result.status || torService.getStatus();
+  const result = await torService.verifyRouting();
+  const status = result.status || torService.getStatus();
 
+  if (!result.active) {
     return {
-      ok: Boolean(result.active),
+      ok: false,
       mode: 'anonymous-tor',
       backend: 'tor',
-      active: Boolean(result.active),
-      verified: Boolean(result.active),
-      proxyActive: Boolean(result.active),
+      active: false,
+      verified: false,
+      proxyActive: false,
       publicIp: '',
       ipCheckEndpoint: '',
       latencyMs: status.lastEnsureMs || 0,
-      errors: result.active ? [] : [result.message],
+      errors: [result.message],
       message: result.message,
       status
     };
-  });
+  }
+
+  const startedAt = Date.now();
+  const endpoint = 'https://api.ipify.org?format=json';
+
+  try {
+    const response = await getAnonymousSession().fetch(endpoint);
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const payload = await response.json();
+    const publicIp = String(payload.ip || '').trim();
+
+    if (!publicIp) {
+      throw new Error('Tor IP verification response did not contain an IP address.');
+    }
+
+    return {
+      ok: true,
+      mode: 'anonymous-tor',
+      backend: 'tor',
+      active: true,
+      verified: true,
+      proxyActive: true,
+      publicIp,
+      ipCheckEndpoint: endpoint,
+      latencyMs: Date.now() - startedAt,
+      errors: [],
+      message: result.message,
+      status
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      mode: 'anonymous-tor',
+      backend: 'tor',
+      active: true,
+      verified: false,
+      proxyActive: true,
+      publicIp: '',
+      ipCheckEndpoint: endpoint,
+      latencyMs: Date.now() - startedAt,
+      errors: [error.message],
+      message:
+        'Tor routing is active, but the Tor exit IP verification request failed.',
+      status
+    };
+  }
+});
 
   ipcMain.handle('privacy:prepare-anonymous-tab', async () => {
     anonymousTabCount += 1;
@@ -1191,6 +1541,230 @@ function registerIpc() {
 
     await shell.openExternal(url);
     return true;
+  });
+
+  ipcMain.handle('browser:get-about-info', (event) => {
+    requireTrustedInternalSender(event, ['help', 'about']);
+    return {
+      version: app.getVersion(),
+      modules: [
+        'Phishing Detection V2',
+        'Tracker Blocking',
+        'Fingerprint Guard V2',
+        'Standard Privacy / IP Privacy',
+        'Anonymous Tab / Tor',
+        'Blockchain Security Audit',
+        'Local Account',
+        'Encrypted Password Vault'
+      ]
+    };
+  });
+
+  ipcMain.handle('account:get-current-user', (event) => {
+    requireTrustedInternalSender(event, ['account', 'settings']);
+    return accountService.getCurrentUser();
+  });
+
+  ipcMain.handle('account:create', async (event, payload) => {
+    requireTrustedInternalSender(event, ['account']);
+    return accountService.createAccount(payload || {});
+  });
+
+  ipcMain.handle('account:sign-in', async (event, payload) => {
+    requireTrustedInternalSender(event, ['account']);
+    return accountService.signIn(payload || {});
+  });
+
+  ipcMain.handle('account:sign-out', (event) => {
+    requireTrustedInternalSender(event, ['account', 'settings']);
+    return accountService.signOut();
+  });
+
+  ipcMain.handle('account:update-profile', (event, payload) => {
+    requireTrustedInternalSender(event, ['account', 'settings']);
+    return accountService.updateProfile(payload || {});
+  });
+
+  ipcMain.handle('history:record', (event, payload) => {
+    return browserDataService.addHistory(payload || {});
+  });
+
+  ipcMain.handle('omnibox:record-search-query', (event, payload) => {
+    return browserDataService.recordSearchQuery(payload || {});
+  });
+
+  ipcMain.handle('omnibox:suggestions', (event, payload) => {
+    return browserDataService.getOmniboxSuggestions(payload || {});
+  });
+
+  ipcMain.handle('browser:get-local-time-zone', () => {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  });
+
+  ipcMain.handle('browser:get-local-time-context', () => {
+    return {
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      offsetMinutes: -new Date().getTimezoneOffset()
+    };
+  });
+
+  ipcMain.handle('history:list', (event, payload) => {
+    requireTrustedInternalSender(event, ['history']);
+    return browserDataService.listHistory(payload || {});
+  });
+
+  ipcMain.handle('history:delete', (event, id) => {
+    requireTrustedInternalSender(event, ['history']);
+    return browserDataService.deleteHistory(id);
+  });
+
+  ipcMain.handle('history:clear', (event) => {
+    requireTrustedInternalSender(event, ['history', 'clear-data']);
+    return browserDataService.clearHistory();
+  });
+
+  ipcMain.handle('downloads:list', (event) => {
+    requireTrustedInternalSender(event, ['downloads']);
+    return browserDataService.listDownloads();
+  });
+
+  ipcMain.handle('downloads:clear', (event) => {
+    requireTrustedInternalSender(event, ['downloads', 'clear-data']);
+    return browserDataService.clearDownloads();
+  });
+
+  ipcMain.handle('downloads:open-file', async (event, id) => {
+    requireTrustedInternalSender(event, ['downloads']);
+    const download = browserDataService.getDownload(id);
+    if (!download?.downloadPath || download.state !== 'completed' || !fs.existsSync(download.downloadPath)) {
+      throw new Error('Download not found');
+    }
+    return shell.openPath(download.downloadPath);
+  });
+
+  ipcMain.handle('downloads:show-in-folder', (event, id) => {
+    requireTrustedInternalSender(event, ['downloads']);
+    const download = browserDataService.getDownload(id);
+    if (!download?.downloadPath || !fs.existsSync(download.downloadPath)) {
+      throw new Error('Download not found');
+    }
+    shell.showItemInFolder(download.downloadPath);
+    return true;
+  });
+
+  ipcMain.handle('bookmarks:list', (event, payload) => {
+    requireTrustedInternalSender(event, ['bookmarks']);
+    return browserDataService.listBookmarks(payload || {});
+  });
+
+  ipcMain.handle('bookmarks:add', (event, payload) => {
+    requireTrustedInternalSender(event, ['bookmarks']);
+    return browserDataService.addBookmark(payload || {});
+  });
+
+  ipcMain.handle('bookmarks:add-current', (event, payload) => {
+    return browserDataService.addBookmark(payload || {});
+  });
+
+  ipcMain.handle('bookmarks:get-by-url', (event, url) => {
+    return browserDataService.getBookmarkByUrl(url);
+  });
+
+  ipcMain.handle('bookmarks:update', (event, payload) => {
+    requireTrustedInternalSender(event, ['bookmarks']);
+    return browserDataService.updateBookmark(payload || {});
+  });
+
+  ipcMain.handle('bookmarks:delete', (event, id) => {
+    requireTrustedInternalSender(event, ['bookmarks']);
+    return browserDataService.deleteBookmark(id);
+  });
+
+  ipcMain.handle('passwords:encryption-available', (event) => {
+    requireTrustedInternalSender(event, ['passwords']);
+    return passwordVaultService.encryptionAvailable();
+  });
+
+  ipcMain.handle('passwords:list', (event, payload) => {
+    requireTrustedInternalSender(event, ['passwords']);
+    requireSignedInAccount();
+    return passwordVaultService.listCredentials(payload || {});
+  });
+
+  ipcMain.handle('passwords:list-for-origin', (event, origin) => {
+    requireTrustedInternalSender(event, ['passwords']);
+    requireSignedInAccount();
+    return passwordVaultService.listCredentialsForOrigin(origin);
+  });
+
+  ipcMain.handle('passwords:save', (event, payload) => {
+    requireTrustedInternalSender(event, ['passwords']);
+    requireSignedInAccount();
+    return passwordVaultService.saveCredential(payload || {});
+  });
+
+  ipcMain.handle('passwords:delete', (event, id) => {
+    requireTrustedInternalSender(event, ['passwords']);
+    requireSignedInAccount();
+    return passwordVaultService.deleteCredential(id);
+  });
+
+  ipcMain.handle('passwords:get-fill-secret', (event, payload) => {
+    requireSignedInAccount();
+    const targetUrl = payload?.targetUrl || '';
+    return passwordVaultService.getCredentialSecret({
+      id: payload?.id,
+      targetUrl
+    });
+  });
+
+  ipcMain.handle('settings:get-browser-preferences', (event) => {
+    requireTrustedInternalSender(event, ['settings']);
+    return {
+      defaultZoomFactor: browserDataService.getPreference('defaultZoomFactor', 1)
+    };
+  });
+
+  ipcMain.handle('settings:set-default-zoom', (event, factor) => {
+    requireTrustedInternalSender(event, ['settings']);
+    const allowed = [0.8, 0.9, 1, 1.1, 1.25, 1.5];
+    const value = allowed.includes(Number(factor)) ? Number(factor) : 1;
+    return browserDataService.setPreference('defaultZoomFactor', value);
+  });
+
+  ipcMain.handle('settings:get-default-zoom', () => {
+    return browserDataService.getPreference('defaultZoomFactor', 1);
+  });
+
+  ipcMain.handle('browser-data:clear', async (event, options = {}) => {
+    requireTrustedInternalSender(event, ['clear-data']);
+    if (options.history) {
+      browserDataService.clearHistory();
+    }
+    if (options.downloads) {
+      browserDataService.clearDownloads();
+    }
+    if (options.cache) {
+      await getBrowserSession().clearCache();
+    }
+    if (options.cookies) {
+      await getBrowserSession().clearStorageData({
+        storages: ['cookies', 'localstorage', 'indexdb', 'cachestorage', 'serviceworkers']
+      });
+    }
+    if (options.passwords) {
+      passwordVaultService.clearCredentials();
+    }
+    if (options.bookmarks) {
+      browserDataService.clearBookmarks();
+    }
+
+    filterEngine.resetStats();
+    emitState();
+    return {
+      ok: true,
+      message: 'Selected browser data cleared. Security Audit and account data were not modified.'
+    };
   });
 
 ipcMain.handle(
@@ -1413,8 +1987,33 @@ async function resolvePhishingVerificationRoute({
 
 app.whenReady().then(async () => {
   settingsStore = createSettingsStore(app.getPath('userData'));
-  securityAuditRuntime = createSecurityAuditRuntimeFromEnvironment({
-    userDataPath: app.getPath('userData')
+  accountService = createAccountService({
+    databasePath: path.join(app.getPath('userData'), 'account', 'accounts.db'),
+    safeStorage
+  });
+  browserDataService = createBrowserDataService({
+    databasePath: path.join(app.getPath('userData'), 'browser-data', 'browser-data.db')
+  });
+  passwordVaultService = createPasswordVaultService({
+    databasePath: path.join(app.getPath('userData'), 'password-vault', 'vault.db'),
+    safeStorage
+  });
+  auditBlockchainRuntime = await createLocalHardhatAuditRuntime({
+    projectRoot: path.resolve(__dirname, '..'),
+    appIsPackaged: app.isPackaged,
+    env: process.env
+  });
+
+  if (!auditBlockchainRuntime.ok) {
+    console.warn(
+      '[security-audit] Blockchain audit runtime unavailable:',
+      auditBlockchainRuntime.error
+    );
+  }
+
+  securityAuditRuntime = createSecurityAuditRuntime({
+    databasePath: path.join(app.getPath('userData'), 'security-audit', 'security-audit.db'),
+    blockchainAdapter: auditBlockchainRuntime.adapter
   });
   filterEngine = createFilterEngine({
     cacheDir: path.join(app.getPath('userData'), 'filter-cache'),
@@ -1440,9 +2039,35 @@ app.whenReady().then(async () => {
     }
   );
 
+  relayCredentialStore = createRelayCredentialStore({
+    userDataPath: app.getPath('userData'),
+    safeStorage
+  });
+
+  const bundledRelayCaPath = app.isPackaged
+    ? path.join(
+        process.resourcesPath,
+        'relay',
+        'securesphere-ca.crt'
+      )
+    : path.resolve(
+        __dirname,
+        '..',
+        'vendor',
+        'relay',
+        'securesphere-ca.crt'
+      );
+
+  const relayStartupConfig =
+    resolveRelayStartupConfig({
+      env: process.env,
+      credentialStore: relayCredentialStore,
+      bundledCaPath: bundledRelayCaPath
+    });
+
   relayService = createSocks5RelayService(
     getBrowserSession(),
-    configFromEnvironment(process.env)
+    relayStartupConfig
   );
 
   ipPrivacyManager = createIpPrivacyManager({
@@ -1500,6 +2125,18 @@ app.whenReady().then(async () => {
 
   await filterEngine.initialize();
 
+  if (auditBlockchainRuntime.ok) {
+    securityAuditRuntime.retryPendingAnchors({ limit: 25 })
+      .then((result) => {
+        if (result.attempted > 0) {
+          console.log('[security-audit] Pending anchor retry completed:', result.attempted);
+        }
+      })
+      .catch((error) => {
+        console.warn('[security-audit] Pending anchor retry failed:', error.message);
+      });
+  }
+
   const savedIpPrivacyMode =
     settingsStore.get('torMode') ||
     settingsStore.get('ipPrivacyMode') === 'tor'
@@ -1535,7 +2172,13 @@ app.on('window-all-closed', () => {
 
 app.on('before-quit', () => {
   deleteFingerprintFramePreloadFile();
+  accountService?.close?.();
+  browserDataService?.close?.();
+  passwordVaultService?.close?.();
   securityAuditRuntime?.close?.();
+  auditBlockchainRuntime?.stop?.().catch((error) => {
+    console.warn('[security-audit] Could not stop managed blockchain runtime:', error.message);
+  });
   relayService?.stopClient?.().catch(() => {});
   torRuntimeManager?.stop?.().catch(() => {});
 });

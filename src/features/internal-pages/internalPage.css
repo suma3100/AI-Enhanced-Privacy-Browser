@@ -1,0 +1,167 @@
+:root {
+  color-scheme: dark;
+  --bg: #070a10;
+  --panel: #111722;
+  --panel-soft: #161d2a;
+  --line: rgba(255, 255, 255, 0.12);
+  --text: #edf7f3;
+  --muted: #96a5a0;
+  --accent: #00ffaa;
+  --danger: #ff5d7a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Inter, Segoe UI, system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+main {
+  width: min(1120px, calc(100% - 36px));
+  margin: 0 auto;
+  padding: 34px 0 52px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: end;
+  margin-bottom: 22px;
+}
+
+h1, h2, p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 30px;
+}
+
+h2 {
+  font-size: 16px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.grid {
+  display: grid;
+  gap: 14px;
+}
+
+.two {
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+.card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.row.space {
+  justify-content: space-between;
+}
+
+input, select {
+  min-width: 0;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.24);
+  color: var(--text);
+  padding: 0 10px;
+}
+
+input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+}
+
+button {
+  min-height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  padding: 0 12px;
+  cursor: pointer;
+}
+
+button.primary {
+  color: #06100d;
+  background: var(--accent);
+  border-color: transparent;
+  font-weight: 800;
+}
+
+button.danger {
+  color: #fff;
+  border-color: rgba(255, 93, 122, 0.44);
+  background: rgba(255, 93, 122, 0.14);
+}
+
+button:hover,
+button:focus-visible {
+  border-color: rgba(0, 255, 170, 0.45);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+td {
+  overflow-wrap: anywhere;
+}
+
+.status {
+  min-height: 20px;
+  color: var(--muted);
+}
+
+.status.error {
+  color: var(--danger);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 8px;
+  border: 1px solid rgba(0, 255, 170, 0.28);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 12px;
+}

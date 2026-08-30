@@ -615,8 +615,38 @@ def verify(url: str, *, root: Path | None = None) -> dict[str, Any]:
     if response is not None and status_code == 200 and is_html(content_type):
         inspect_html(decode_body(body, response), final_url or normalized_url or original_url, state)
 
-    verdict, confidence = summarize_verdict(state, response, content_type)
+    verdict, confidence = summarize_verdict(
+    state,
+    response,
+    content_type,
+)
+
+# A successful same-domain PDF response does not contain HTML
+# for Stage-2 to inspect. Treat it as having no strong phishing
+# evidence only when all independent safety checks also passed.
+#
+# This is a phishing verdict only; it does not claim that the
+# downloaded file itself is malware-free.
+    if (
+        verdict == "uncertain"
+        and response is not None
+        and status_code == 200
+            and content_type.lower().split(";", 1)[0].strip()
+                == "application/pdf"
+            and not state.error
+            and not state.feed_match
+            and not state.signals
+            and original_host
+            and final_host
+            and registered_domain(original_host)
+                == registered_domain(final_host)
+    ):
+
+            verdict = "safe"
+            confidence = 0.65
+
     reasons = concise_reasons(state)
+
     if not reasons:
         reasons = [GENERIC_CAUTION_REASON] if verdict != "safe" else []
 

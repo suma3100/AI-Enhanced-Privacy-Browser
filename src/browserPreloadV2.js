@@ -3,6 +3,17 @@ const { contextBridge, ipcRenderer } = require('electron');
 const PROFILE_ARGUMENT_PREFIX =
   '--securesphere-fingerprint-profile=';
 
+window.addEventListener(
+  'pointerdown',
+  () => {
+    ipcRenderer.sendToHost('guest:surface-click');
+  },
+  {
+    capture: true,
+    passive: true
+  }
+);
+
 function readFingerprintProfile() {
   if (
     globalThis.__SECURESPHERE_EMBEDDED_FINGERPRINT_PROFILE__ &&
@@ -1612,24 +1623,65 @@ if (fingerprintProfile) {
   installFingerprintGuard(fingerprintProfile);
 }
 
-contextBridge.exposeInMainWorld('phishingWarningPage', {
-  getState(token) {
-    return ipcRenderer.invoke(
-      'phishing:get-warning-page-state',
-      token
-    );
-  },
+let lastPinchZoomSentAt = 0;
+let pinchZoomAccumulator = 0;
 
-  proceed(token) {
-    return ipcRenderer.invoke(
-      'phishing:proceed-warning',
-      token
-    );
-  },
+window.addEventListener(
+  'wheel',
+  (event) => {
+    if (!event.ctrlKey || Math.abs(event.deltaY) < 1) {
+      return;
+    }
 
-  goBack() {
-    return ipcRenderer.invoke(
-      'phishing:warning-go-back'
-    );
+    const now = Date.now();
+    pinchZoomAccumulator += event.deltaY;
+
+    if (
+      Math.abs(pinchZoomAccumulator) < 70 ||
+      now - lastPinchZoomSentAt < 90
+    ) {
+      event.preventDefault();
+      return;
+    }
+
+    const direction = pinchZoomAccumulator < 0 ? 1 : -1;
+    pinchZoomAccumulator = 0;
+    lastPinchZoomSentAt = now;
+    event.preventDefault();
+
+    ipcRenderer.sendToHost('guest:pinch-zoom', {
+      direction,
+      source: 'ctrl-wheel'
+    });
+  },
+  {
+    capture: true,
+    passive: false
   }
-});
+);
+
+try {
+  contextBridge.exposeInMainWorld('phishingWarningPage', {
+    getState(token) {
+      return ipcRenderer.invoke(
+        'phishing:get-warning-page-state',
+        token
+      );
+    },
+
+    proceed(token) {
+      return ipcRenderer.invoke(
+        'phishing:proceed-warning',
+        token
+      );
+    },
+
+    goBack() {
+      return ipcRenderer.invoke(
+        'phishing:warning-go-back'
+      );
+    }
+  });
+} catch (error) {
+  console.warn('Phishing warning preload API unavailable:', error);
+}

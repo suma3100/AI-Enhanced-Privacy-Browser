@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SecureSphere Settings</title>
+    <link rel="stylesheet" href="./internalPage.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>SecureSphere Settings</h1>
+          <p class="muted">Browser experience settings and links to data tools.</p>
+        </div>
+      </header>
+      <section class="grid two">
+        <div class="card">
+          <h2>General</h2>
+          <label class="row space">Default zoom for new tabs
+            <select id="defaultZoomSelect">
+              <option value="0.8">80%</option>
+              <option value="0.9">90%</option>
+              <option value="1">100%</option>
+              <option value="1.1">110%</option>
+              <option value="1.25">125%</option>
+              <option value="1.5">150%</option>
+            </select>
+          </label>
+          <p class="muted">Startup opens the SecureSphere welcome page.</p>
+        </div>
+        <div class="card">
+          <h2>Search</h2>
+          <p>Address bar search: DuckDuckGo</p>
+        </div>
+        <div class="card">
+          <h2>Privacy</h2>
+          <button data-open-internal="privabrowse://clear-data/" type="button">Clear Browsing Data</button>
+          <button data-open-internal="privabrowse://security-audit/" type="button">Security Audit</button>
+        </div>
+        <div class="card">
+          <h2>Account</h2>
+          <p id="accountState" class="status">Loading...</p>
+          <button data-open-internal="privabrowse://account/" type="button">Manage Account</button>
+        </div>
+        <div class="card">
+          <h2>Data</h2>
+          <button data-open-internal="privabrowse://history/" type="button">History</button>
+          <button data-open-internal="privabrowse://downloads/" type="button">Downloads</button>
+          <button data-open-internal="privabrowse://bookmarks/" type="button">Bookmarks</button>
+          <button data-open-internal="privabrowse://passwords/" type="button">Passwords & Autofill</button>
+        </div>
+      </section>
+      <p id="status" class="status"></p>
+    </main>
+    <script src="./localTimeFormatter.js"></script>
+    <script src="./internalPage.js"></script>
+  </body>
+</html>

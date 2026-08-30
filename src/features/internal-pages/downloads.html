@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SecureSphere Downloads</title>
+    <link rel="stylesheet" href="./internalPage.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Downloads</h1>
+          <p class="muted">User-triggered downloads tracked by Electron.</p>
+        </div>
+        <div class="row">
+          <button id="refreshButton" type="button">Refresh</button>
+          <button id="clearDownloadsButton" class="danger" type="button">Clear Download History</button>
+        </div>
+      </header>
+      <div class="card">
+        <table>
+          <thead><tr><th>File</th><th>Status</th><th>Started</th><th>Actions</th></tr></thead>
+          <tbody id="downloadRows"></tbody>
+        </table>
+      </div>
+      <p id="status" class="status"></p>
+    </main>
+    <script src="./localTimeFormatter.js"></script>
+    <script src="./internalPage.js"></script>
+  </body>
+</html>

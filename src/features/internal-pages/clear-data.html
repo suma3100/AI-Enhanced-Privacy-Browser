@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clear Browsing Data</title>
+    <link rel="stylesheet" href="./internalPage.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Clear Browsing Data</h1>
+          <p class="muted">Security Audit, account data, and app settings are never cleared here.</p>
+        </div>
+      </header>
+      <form id="clearDataForm" class="card">
+        <label class="row"><input name="history" type="checkbox" checked /> Browsing history</label>
+        <label class="row"><input name="downloads" type="checkbox" checked /> Download history</label>
+        <label class="row"><input name="cookies" type="checkbox" /> Cookies and site data</label>
+        <label class="row"><input name="cache" type="checkbox" checked /> Cache</label>
+        <label class="row"><input name="passwords" type="checkbox" /> Password vault records</label>
+        <label class="row"><input name="bookmarks" type="checkbox" /> Bookmarks</label>
+        <button class="danger" type="submit">Clear Selected Data</button>
+      </form>
+      <p id="status" class="status"></p>
+    </main>
+    <script src="./localTimeFormatter.js"></script>
+    <script src="./internalPage.js"></script>
+  </body>
+</html>

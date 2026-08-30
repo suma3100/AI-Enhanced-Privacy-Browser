@@ -1,5 +1,16 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
+window.addEventListener(
+  'pointerdown',
+  () => {
+    ipcRenderer.sendToHost('guest:surface-click');
+  },
+  {
+    capture: true,
+    passive: true
+  }
+);
+
 function defineNavigatorValue(name, value) {
   try {
     Object.defineProperty(Navigator.prototype, name, {
@@ -126,17 +137,25 @@ async function applyProtection() {
   };
 }
 
-contextBridge.exposeInMainWorld('phishingWarningPage', {
-  getState(token) {
-    return ipcRenderer.invoke('phishing:get-warning-page-state', token);
-  },
-  proceed(token) {
-    return ipcRenderer.invoke('phishing:proceed-warning', token);
-  },
-  goBack() {
-    return ipcRenderer.invoke('phishing:warning-go-back');
-  }
-});
+try {
+try {
+  contextBridge.exposeInMainWorld('phishingWarningPage', {
+    getState(token) {
+      return ipcRenderer.invoke('phishing:get-warning-page-state', token);
+    },
+    proceed(token) {
+      return ipcRenderer.invoke('phishing:proceed-warning', token);
+    },
+    goBack() {
+      return ipcRenderer.invoke('phishing:warning-go-back');
+    }
+  });
+} catch (error) {
+  console.warn('Phishing warning preload API unavailable:', error);
+}
+} catch (error) {
+  console.warn('Phishing warning preload API unavailable:', error);
+}
 
 applyProtection().catch((error) => {
   console.warn('Fingerprint protection preload failed:', error);

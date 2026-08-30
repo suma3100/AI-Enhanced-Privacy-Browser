@@ -401,6 +401,12 @@ async function fetchJsonThroughRelay(config, url, timeoutMs) {
     const requestPath =
       `${target.pathname || '/'}${target.search || ''}`;
 
+    const relayAgent = new https.Agent({
+      keepAlive: false
+    });
+
+    relayAgent.createConnection = () => secureSocket;
+
     const request = https.request(
       {
         protocol: 'https:',
@@ -408,11 +414,9 @@ async function fetchJsonThroughRelay(config, url, timeoutMs) {
         port: Number(target.port) || 443,
         method: 'GET',
         path: requestPath,
-        agent: false,
-
-        // The HTTPS connection has already been established through
-        // the authenticated SecureSphere relay.
-        createConnection: () => secureSocket,
+        // Force this HTTP request to reuse the TLS socket that was
+        // established through the authenticated SecureSphere relay.
+        agent: relayAgent,
 
         headers: {
           Accept: 'application/json',

@@ -9,7 +9,17 @@ const INTERNAL_HOSTS = new Set([
   'anonymous-close',
   'phishing-warning',
   'demo-phishing-warning',
-  'fingerprint-test'
+  'fingerprint-test',
+  'security-audit',
+  'settings',
+  'account',
+  'history',
+  'downloads',
+  'bookmarks',
+  'passwords',
+  'clear-data',
+  'help',
+  'about'
 ]);
 function isSafeHttpUrl(value) {
   try {

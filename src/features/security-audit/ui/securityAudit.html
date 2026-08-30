@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:;"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Security Audit</title>
+    <link rel="stylesheet" href="./securityAudit.css" />
+  </head>
+  <body>
+    <main class="audit-page">
+      <header class="audit-hero">
+        <div>
+          <p class="eyebrow">Security Audit</p>
+          <h1>Security Audit</h1>
+          <p class="subtitle">Tamper-Evident Security Event Log</p>
+          <p class="summary">
+            SecureSphere records important security events in the local audit database and anchors cryptographic verification data to the blockchain.
+          </p>
+        </div>
+        <button id="refreshAuditButton" class="primary-button" type="button">Refresh Audit</button>
+      </header>
+
+      <section class="status-grid" aria-label="Audit integrity">
+        <article class="status-card">
+          <span>Audit System</span>
+          <strong id="blockchainAuditStatus">Loading...</strong>
+        </article>
+        <article class="status-card">
+          <span>Loaded Events</span>
+          <strong id="storedEventCount">-</strong>
+        </article>
+        <article class="status-card">
+          <span>Anchored Events</span>
+          <strong id="anchoredEventCount">-</strong>
+        </article>
+        <article class="status-card">
+          <span>Integrity Status</span>
+          <strong id="integrityStatus">Available</strong>
+        </article>
+      </section>
+
+      <div class="audit-workspace">
+  <section class="history-panel">
+    <div class="history-head">
+      <h2>Security Event History</h2>
+      <p id="auditLoadState">Loading security audit...</p>
+    </div>
+
+    <div class="event-table-shell">
+      <table class="event-table">
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>Result / Detail</th>
+            <th>Timestamp</th>
+            <th>Blockchain Status</th>
+          </tr>
+        </thead>
+        <tbody id="auditEventRows"></tbody>
+      </table>
+    </div>
+
+    <section id="auditEmptyState" class="empty-state" hidden>
+      <h3>No security events yet</h3>
+      <p>Security events recorded by SecureSphere will appear here.</p>
+    </section>
+  </section>
+
+  <aside id="eventDetailsPanel" class="details-panel" hidden>
+    <div class="details-head">
+      <div>
+        <p class="eyebrow">Event Details</p>
+        <h2 id="detailTitle">Selected Event</h2>
+      </div>
+
+      <button
+        id="verifyIntegrityButton"
+        class="secondary-button"
+        type="button"
+      >
+        Verify Integrity
+      </button>
+    </div>
+
+    <dl id="eventDetailsList" class="details-list"></dl>
+
+    <div
+      id="verificationResult"
+      class="verification-result"
+    ></div>
+  </aside>
+</div>
+    </main>
+
+    <script src="./localTimeFormatter.js"></script>
+    <script src="./securityAudit.js"></script>
+  </body>
+</html>

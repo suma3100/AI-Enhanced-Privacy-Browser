@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SecureSphere Bookmarks</title>
+    <link rel="stylesheet" href="./internalPage.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Bookmarks</h1>
+          <p class="muted">Local bookmarks for normal webpages.</p>
+        </div>
+      </header>
+      <div class="card">
+        <input id="searchInput" placeholder="Search bookmarks" />
+        <table>
+          <thead><tr><th>Title</th><th>URL</th><th>Folder</th><th>Actions</th></tr></thead>
+          <tbody id="bookmarkRows"></tbody>
+        </table>
+      </div>
+      <p id="status" class="status"></p>
+    </main>
+    <script src="./localTimeFormatter.js"></script>
+    <script src="./internalPage.js"></script>
+  </body>
+</html>

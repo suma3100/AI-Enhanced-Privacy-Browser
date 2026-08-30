@@ -42,9 +42,22 @@
               placeholder="Search with SecureSphere or enter a URL"
             />
           </form>
+          <div id="omniboxSuggestions" class="omnibox-suggestions" role="listbox" aria-label="Address bar suggestions" hidden></div>
+
 
           <div class="shield-cluster">
+            <button id="bookmarkTabButton" class="chrome-button bookmark-trigger" type="button" title="Bookmark this tab" aria-label="Bookmark this tab">☆</button>
             <button id="privacyPanelButton" class="shield-button" title="Privacy controls">Shield</button>
+            <button id="profileButton" class="chrome-button profile-trigger" type="button" title="SecureSphere account" aria-label="SecureSphere account">S</button>
+            <button
+              id="mainMenuButton"
+              class="chrome-button menu-trigger"
+              type="button"
+              title="SecureSphere menu"
+              aria-label="SecureSphere menu"
+              aria-haspopup="true"
+              aria-expanded="false"
+            >&vellip;</button>
           </div>
         </section>
 
@@ -53,6 +66,112 @@
 
       <main class="browser-stage">
         <section id="webviewStack" class="webview-stack"></section>
+
+        <aside id="mainMenu" class="main-menu" aria-label="SecureSphere menu" hidden>
+          <button class="menu-item" type="button" data-menu-action="new-tab">
+            <span>New Tab</span>
+            <kbd>Ctrl+T</kbd>
+          </button>
+          <button class="menu-item" type="button" data-menu-action="new-window">
+            <span>New Window</span>
+            <kbd>Ctrl+N</kbd>
+          </button>
+          <button class="menu-item" type="button" data-menu-action="new-anonymous-tab">
+            <span>New Anonymous Tab</span>
+            <kbd>Ctrl+Shift+N</kbd>
+          </button>
+          <div class="menu-separator"></div>
+          <button class="menu-item" type="button" data-menu-action="account">
+            <span>Account / Profile</span>
+          </button>
+          <div class="menu-separator"></div>
+          <button class="menu-item" type="button" data-menu-action="passwords">
+            <span>Passwords &amp; Autofill</span>
+          </button>
+          <button class="menu-item" type="button" data-menu-action="history">
+            <span>History</span>
+            <kbd>Ctrl+H</kbd>
+          </button>
+          <button class="menu-item" type="button" data-menu-action="downloads">
+            <span>Downloads</span>
+            <kbd>Ctrl+J</kbd>
+          </button>
+          <button class="menu-item" type="button" data-menu-action="bookmark-tab">
+            <span>Bookmark This Tab</span>
+          </button>
+          <button class="menu-item" type="button" data-menu-action="bookmarks">
+            <span>Manage Bookmarks</span>
+          </button>
+          <button class="menu-item" type="button" data-menu-action="tab-groups">
+            <span>Tab Groups</span>
+          </button>
+          <div class="menu-separator"></div>
+          <button class="menu-item" type="button" data-menu-action="clear-data">
+            <span>Clear Browsing Data...</span>
+            <kbd>Ctrl+Shift+Del</kbd>
+          </button>
+          <div class="menu-separator"></div>
+          <div class="menu-zoom-row">
+            <span>Zoom</span>
+            <div class="zoom-controls" aria-label="Zoom controls">
+              <button id="zoomOutButton" type="button" title="Zoom out" aria-label="Zoom out">-</button>
+              <strong id="zoomPercentLabel">100%</strong>
+              <button id="zoomInButton" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+            </div>
+          </div>
+          <div class="menu-separator"></div>
+          <button class="menu-item" type="button" data-menu-action="print">
+            <span>Print...</span>
+            <kbd>Ctrl+P</kbd>
+          </button>
+          <button class="menu-item" type="button" data-menu-action="find">
+            <span>Find in Page</span>
+            <kbd>Ctrl+F</kbd>
+          </button>
+          <div class="menu-separator"></div>
+          <button class="menu-item" type="button" data-menu-action="security-audit">
+            <span>Security Audit</span>
+          </button>
+          <button class="menu-item" type="button" data-menu-action="settings">
+            <span>Settings</span>
+          </button>
+          <button class="menu-item" type="button" data-menu-action="help">
+            <span>Help / About</span>
+          </button>
+          <div class="menu-separator"></div>
+          <button class="menu-item" type="button" data-menu-action="exit">
+            <span>Exit</span>
+          </button>
+        </aside>
+
+        <section id="findBar" class="find-bar" aria-label="Find in page" hidden>
+          <input
+            id="findInput"
+            type="search"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Find in page"
+            aria-label="Find in page"
+          />
+          <span id="findResultLabel" class="find-result">0/0</span>
+          <button id="findPreviousButton" class="round-button" type="button" title="Previous match" aria-label="Previous match">^</button>
+          <button id="findNextButton" class="round-button" type="button" title="Next match" aria-label="Next match">v</button>
+          <button id="closeFindButton" class="round-button" type="button" title="Close find bar" aria-label="Close find bar">x</button>
+        </section>
+
+        <section id="tabGroupPanel" class="tab-group-panel" aria-label="Tab groups" hidden>
+          <div class="row-title">
+            <strong>Tab Groups</strong>
+            <button id="closeTabGroupPanelButton" class="round-button" type="button" aria-label="Close tab groups">x</button>
+          </div>
+          <input id="tabGroupNameInput" placeholder="Group name" />
+          <div class="tab-group-actions">
+            <button id="createTabGroupButton" type="button">Create Group</button>
+            <button id="assignTabGroupButton" type="button">Assign Current Tab</button>
+            <button id="removeTabGroupButton" type="button">Remove Current Tab</button>
+          </div>
+          <div id="tabGroupList" class="tab-group-list"></div>
+        </section>
 
         <aside id="privacyPanel" class="privacy-panel open">
           <div class="panel-head">
@@ -118,37 +237,19 @@
           </section>
 
           <section class="panel-section security-audit-section">
-            <div class="section-title-row">
-              <h2>Security Audit</h2>
-              <button id="auditRefreshButton" class="small-button" type="button">Refresh</button>
+            <h2>Security Audit</h2>
+            <div class="audit-summary-card">
+              <div class="audit-summary-row">
+                <span>Audit Status</span>
+                <strong id="auditSummaryStatus">Loading...</strong>
+              </div>
+              <div class="audit-summary-row">
+                <span>Recent Events</span>
+                <strong id="auditRecentCount">-</strong>
+              </div>
+              <p class="panel-note">Security events are recorded locally and integrity-protected.</p>
+              <button id="viewSecurityAuditButton" class="wide-button" type="button">View Security Audit -&gt;</button>
             </div>
-            <p id="auditEmptyState" class="panel-note">No security audit events recorded yet.</p>
-            <div id="auditEventList" class="audit-event-list"></div>
-            <div id="auditEventDetails" class="audit-details" hidden>
-              <div class="audit-detail-row">
-                <span>Event</span>
-                <strong id="auditDetailType">-</strong>
-              </div>
-              <div class="audit-detail-row">
-                <span>Event ID</span>
-                <code id="auditDetailId">-</code>
-              </div>
-              <div class="audit-detail-row">
-                <span>Timestamp</span>
-                <strong id="auditDetailTime">-</strong>
-              </div>
-              <div class="audit-detail-row">
-                <span>Blockchain</span>
-                <strong id="auditDetailAnchor">-</strong>
-              </div>
-              <div class="audit-detail-row">
-                <span>Transaction</span>
-                <code id="auditDetailTransaction">-</code>
-              </div>
-              <button id="auditVerifyButton" class="wide-button" type="button">Verify Integrity</button>
-              <div id="auditVerificationResult" class="audit-verification-result"></div>
-            </div>
-            <p class="panel-note">Audit Ledger: Local EVM Development Network when configured.</p>
           </section>
 
           <p id="lastBlocked" class="panel-note">No tracker blocked yet.</p>
@@ -156,7 +257,9 @@
       </main>
     </div>
 
+    <script src="../utils/localTimeFormatter.js"></script>
     <script src="../features/phishing/navigationRouting.js"></script>
+    <script src="../features/omnibox/omniboxController.js"></script>
     <script src="./components/tabManager.js"></script>
     <script src="./app.js"></script>
   </body>

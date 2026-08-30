@@ -2,6 +2,7 @@ const tabsEl = document.querySelector('#tabs');
 const webviewStack = document.querySelector('#webviewStack');
 const addressForm = document.querySelector('#addressForm');
 const addressInput = document.querySelector('#addressInput');
+const omniboxSuggestions = document.querySelector('#omniboxSuggestions');
 const backButton = document.querySelector('#backButton');
 const forwardButton = document.querySelector('#forwardButton');
 const reloadButton = document.querySelector('#reloadButton');
@@ -29,25 +30,78 @@ const trackerTestButton = document.querySelector('#trackerTestButton');
 const refreshFiltersButton = document.querySelector('#refreshFiltersButton');
 const clearDataButton = document.querySelector('#clearDataButton');
 const demoTestStatus = document.querySelector('#demoTestStatus');
-const auditRefreshButton = document.querySelector('#auditRefreshButton');
-const auditEventList = document.querySelector('#auditEventList');
-const auditEmptyState = document.querySelector('#auditEmptyState');
-const auditEventDetails = document.querySelector('#auditEventDetails');
-const auditDetailType = document.querySelector('#auditDetailType');
-const auditDetailId = document.querySelector('#auditDetailId');
-const auditDetailTime = document.querySelector('#auditDetailTime');
-const auditDetailAnchor = document.querySelector('#auditDetailAnchor');
-const auditDetailTransaction = document.querySelector('#auditDetailTransaction');
-const auditVerifyButton = document.querySelector('#auditVerifyButton');
-const auditVerificationResult = document.querySelector('#auditVerificationResult');
+const auditSummaryStatus = document.querySelector('#auditSummaryStatus');
+const auditRecentCount = document.querySelector('#auditRecentCount');
+const viewSecurityAuditButton = document.querySelector('#viewSecurityAuditButton');
+const bookmarkTabButton = document.querySelector('#bookmarkTabButton');
+const profileButton = document.querySelector('#profileButton');
+const mainMenuButton = document.querySelector('#mainMenuButton');
+const mainMenu = document.querySelector('#mainMenu');
+const zoomOutButton = document.querySelector('#zoomOutButton');
+const zoomInButton = document.querySelector('#zoomInButton');
+const zoomPercentLabel = document.querySelector('#zoomPercentLabel');
+const findBar = document.querySelector('#findBar');
+const findInput = document.querySelector('#findInput');
+const findResultLabel = document.querySelector('#findResultLabel');
+const findPreviousButton = document.querySelector('#findPreviousButton');
+const findNextButton = document.querySelector('#findNextButton');
+const closeFindButton = document.querySelector('#closeFindButton');
+const tabGroupPanel = document.querySelector('#tabGroupPanel');
+const closeTabGroupPanelButton = document.querySelector('#closeTabGroupPanelButton');
+const tabGroupNameInput = document.querySelector('#tabGroupNameInput');
+const createTabGroupButton = document.querySelector('#createTabGroupButton');
+const assignTabGroupButton = document.querySelector('#assignTabGroupButton');
+const removeTabGroupButton = document.querySelector('#removeTabGroupButton');
+const tabGroupList = document.querySelector('#tabGroupList');
 
 const HOME_URL = 'privabrowse://welcome/';
 const DEMO_PHISHING_WARNING_URL = 'privabrowse://demo-phishing-warning/';
 const ANONYMOUS_STATUS_URL = 'privabrowse://anonymous-status/';
 const ANONYMOUS_RETRY_URL = 'privabrowse://anonymous-retry/';
 const ANONYMOUS_CLOSE_URL = 'privabrowse://anonymous-close/';
+const SECURITY_AUDIT_URL = 'privabrowse://security-audit/';
+const SETTINGS_URL = 'privabrowse://settings/';
+const ACCOUNT_URL = 'privabrowse://account/';
+const HISTORY_URL = 'privabrowse://history/';
+const DOWNLOADS_URL = 'privabrowse://downloads/';
+const BOOKMARKS_URL = 'privabrowse://bookmarks/';
+const PASSWORDS_URL = 'privabrowse://passwords/';
+const CLEAR_DATA_URL = 'privabrowse://clear-data/';
+const HELP_URL = 'privabrowse://help/';
 const ANONYMOUS_PARTITION = 'securesphere-anonymous';
 const tabManager = window.createTabManager();
+window.secureBrowser.onManagedTabRequested((payload = {}) => {
+  const url = String(payload.url || '').trim();
+
+  if (!url) {
+    return;
+  }
+
+  if (payload.anonymous) {
+    createAnonymousTab(url).catch((error) => {
+      console.error(
+        '[window-open] Could not create Anonymous popup tab:',
+        error
+      );
+    });
+
+    return;
+  }
+
+  const tab = createTab(HOME_URL, false);
+
+  navigateTo(url, { tab }).catch((error) => {
+    console.error(
+      '[window-open] Could not open managed popup tab:',
+      error
+    );
+  });
+});
+const localTimeReady = window.secureBrowser.getLocalTimeContext()
+  .then((context) => {
+    window.SecureSphereTime.setLocalTimeZone(context?.timeZone, context?.offsetMinutes);
+  })
+  .catch(() => {});
 const phishingRouting = window.phishingNavigationRouting || {
   decidePhishingNavigation(result) {
     const decision = String(result?.finalDecision || result?.decision || '').toLowerCase().trim();
@@ -69,8 +123,55 @@ const phishingRouting = window.phishingNavigationRouting || {
   }
 };
 const DEBUG_URL_LIMIT = 220;
-let securityAuditEvents = [];
-let selectedAuditEventId = '';
+const ZOOM_FACTORS = [
+  0.25,
+  0.33,
+  0.5,
+  0.67,
+  0.75,
+  0.8,
+  0.9,
+  1,
+  1.1,
+  1.25,
+  1.5,
+  1.75,
+  2,
+  2.5,
+  3,
+  4,
+  5
+];
+const FALLBACK_DEFAULT_ZOOM_FACTOR = 1;
+const DEFAULT_ZOOM_FACTOR = 1;
+let defaultZoomFactor = FALLBACK_DEFAULT_ZOOM_FACTOR;
+let findRequestId = 0;
+let findMatches = 0;
+let findActiveMatch = 0;
+let findRetryTimer = null;
+let lastFillTargetTabId = '';
+let omniboxController = null;
+const tabGroups = new Map();
+
+function needsDedicatedInternalPreload(url) {
+  try {
+    const parsed = new URL(String(url || ''));
+    return parsed.protocol === 'privabrowse:' && [
+      'account',
+      'history',
+      'downloads',
+      'bookmarks',
+      'passwords',
+      'clear-data',
+      'settings',
+      'help',
+      'about',
+      'security-audit'
+    ].includes(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
 
 function isInternalUrl(url) {
   return String(url || '').startsWith('privabrowse://');
@@ -78,6 +179,14 @@ function isInternalUrl(url) {
 
 function isExternalUrl(url) {
   return /^https?:\/\//i.test(String(url || ''));
+}
+
+function isPlainSearchInput(input) {
+  const value = String(input || '').trim();
+  return Boolean(value) &&
+    !/^([a-z][a-z0-9+.-]*:)?\/\//i.test(value) &&
+    !/^privabrowse:/i.test(value) &&
+    (value.includes(' ') || !value.includes('.') || /^[?#!]/.test(value));
 }
 
 function truncateUrl(value) {
@@ -119,11 +228,7 @@ function shortHash(value) {
 }
 
 function formatAuditTime(value) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return 'Unknown';
-  }
-  return date.toLocaleString();
+  return window.SecureSphereTime.formatLocalDateTime(value, 'Unknown');
 }
 
 function readableAnchorStatus(value) {
@@ -296,37 +401,87 @@ function setAddress(value) {
   addressInput.value = value || '';
 }
 
-function canWebviewGoBack(webview) {
-  try {
-    return typeof webview?.canGoBack === 'function'
-      ? webview.canGoBack()
-      : false;
-  } catch {
-    return false;
-  }
-}
-
-function canWebviewGoForward(webview) {
-  try {
-    return typeof webview?.canGoForward === 'function'
-      ? webview.canGoForward()
-      : false;
-  } catch {
-    return false;
-  }
-}
-
-function updateNavButtons() {
-  const tab = activeTab();
-
-  if (!tab || !tab.webview) {
-    backBtn.disabled = true;
-    forwardBtn.disabled = true;
+function syncAddressFromNavigation(value) {
+  if (document.activeElement === addressInput) {
     return;
   }
 
-  backBtn.disabled = !canWebviewGoBack(tab.webview);
-  forwardBtn.disabled = !canWebviewGoForward(tab.webview);
+  setAddress(value);
+}
+
+function logicalUrlEquals(left, right) {
+  return urlsEquivalent(left, right);
+}
+
+function createNavigationState(url, entries) {
+  const initialEntries = Array.isArray(entries) && entries.length
+    ? entries
+    : [url || HOME_URL];
+
+  return {
+    entries: initialEntries.map((entry) => String(entry || HOME_URL)),
+    index: initialEntries.length - 1,
+    mode: ''
+  };
+}
+
+function ensureNavigationState(tab) {
+  if (!tab.navigation) {
+    tab.navigation = createNavigationState(tab.url || HOME_URL);
+  }
+
+  return tab.navigation;
+}
+
+function canLogicalGoBack(tab) {
+  const navigation = ensureNavigationState(tab);
+  return navigation.index > 0;
+}
+
+function canLogicalGoForward(tab) {
+  const navigation = ensureNavigationState(tab);
+  return navigation.index < navigation.entries.length - 1;
+}
+
+function recordLogicalNavigation(tab, url) {
+  if (!tab || tab.navigation?.mode) {
+    return;
+  }
+
+  const navigation = ensureNavigationState(tab);
+  const current = navigation.entries[navigation.index];
+  const target = String(url || HOME_URL);
+
+  if (logicalUrlEquals(current, target)) {
+    return;
+  }
+
+  navigation.entries = navigation.entries.slice(0, navigation.index + 1);
+  navigation.entries.push(target);
+  navigation.index = navigation.entries.length - 1;
+}
+
+function loadLogicalNavigation(tab, url, direction) {
+  const navigation = ensureNavigationState(tab);
+  navigation.mode = direction;
+
+  try {
+    loadUrlWithCompatiblePreload(tab, url);
+  } finally {
+    queueMicrotask(() => {
+      navigation.mode = '';
+      updateNavButtons();
+    });
+  }
+}
+
+function loadUrlWithCompatiblePreload(tab, url) {
+  if (needsDedicatedInternalPreload(tab.url) !== needsDedicatedInternalPreload(url)) {
+    replaceTabWebview(tab, url);
+    return;
+  }
+
+  loadAllowedUrl(tab, url);
 }
 
 function canWebviewGoBack(webview) {
@@ -358,14 +513,592 @@ function updateNavButtons() {
     return;
   }
 
-  backButton.disabled = !canWebviewGoBack(tab.webview);
-  forwardButton.disabled = !canWebviewGoForward(tab.webview);
+  backButton.disabled = !canWebviewGoBack(tab.webview) && !canLogicalGoBack(tab);
+  forwardButton.disabled = !canWebviewGoForward(tab.webview) && !canLogicalGoForward(tab);
+}
+
+function percentFromZoomFactor(factor) {
+  return `${Math.round((Number(factor) || DEFAULT_ZOOM_FACTOR) * 100)}%`;
+}
+
+function nearestZoomIndex(factor) {
+  const value = Number(factor) || DEFAULT_ZOOM_FACTOR;
+  let nearest = 0;
+  let nearestDistance = Infinity;
+
+  ZOOM_FACTORS.forEach((candidate, index) => {
+    const distance = Math.abs(candidate - value);
+    if (distance < nearestDistance) {
+      nearest = index;
+      nearestDistance = distance;
+    }
+  });
+
+  return nearest;
+}
+
+function updateZoomUi() {
+  const tab = activeTab();
+  const factor = tab?.zoomFactor || DEFAULT_ZOOM_FACTOR;
+  const index = nearestZoomIndex(factor);
+
+  zoomPercentLabel.textContent = percentFromZoomFactor(factor);
+  zoomOutButton.disabled = index <= 0;
+  zoomInButton.disabled = index >= ZOOM_FACTORS.length - 1;
+}
+
+function applyTabZoom(tab) {
+  if (!tab?.webview || typeof tab.webview.setZoomFactor !== 'function') {
+    updateZoomUi();
+    return;
+  }
+
+  try {
+    tab.webview.setZoomFactor(tab.zoomFactor || DEFAULT_ZOOM_FACTOR);
+  } catch (error) {
+    console.error('[zoom] Could not apply zoom:', error);
+  }
+
+  updateZoomUi();
+}
+
+function setActiveTabZoom(factor) {
+  const tab = activeTab();
+  if (!tab) {
+    return;
+  }
+
+  const clamped = Math.min(
+    ZOOM_FACTORS[ZOOM_FACTORS.length - 1],
+    Math.max(ZOOM_FACTORS[0], factor)
+  );
+  tab.zoomFactor = clamped;
+  applyTabZoom(tab);
+}
+
+function changeActiveTabZoom(direction) {
+  const tab = activeTab();
+  const current = tab?.zoomFactor || DEFAULT_ZOOM_FACTOR;
+  const index = nearestZoomIndex(current);
+  const nextIndex = Math.min(
+    ZOOM_FACTORS.length - 1,
+    Math.max(0, index + direction)
+  );
+
+  setActiveTabZoom(ZOOM_FACTORS[nextIndex]);
+}
+
+function closeMainMenu() {
+  mainMenu.hidden = true;
+  mainMenuButton.setAttribute('aria-expanded', 'false');
+}
+
+function closePrivacyPanel() {
+  privacyPanel.classList.remove('open');
+}
+
+function closeTransientBrowserUi(options = {}) {
+  if (options.menu !== false) {
+    closeMainMenu();
+  }
+
+  if (options.shield !== false) {
+    closePrivacyPanel();
+  }
+
+  if (options.omnibox !== false) {
+    omniboxController?.close();
+  }
+}
+
+function toggleMainMenu() {
+  const shouldOpen = mainMenu.hidden;
+  closeTransientBrowserUi({ menu: false });
+  mainMenu.hidden = !shouldOpen;
+  mainMenuButton.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+
+  if (shouldOpen) {
+    updateZoomUi();
+  }
+}
+
+function originFromUrl(value) {
+  try {
+    const parsed = new URL(String(value || ''));
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.origin;
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+function updateBookmarkButton() {
+  const tab = activeTab();
+  const url = tab?.url || '';
+  if (!isExternalUrl(url)) {
+    bookmarkTabButton.disabled = true;
+    bookmarkTabButton.classList.remove('active');
+    bookmarkTabButton.textContent = '☆';
+    return;
+  }
+
+  bookmarkTabButton.disabled = false;
+  window.secureBrowser.getBookmarkByUrl(url)
+    .then((bookmark) => {
+      bookmarkTabButton.classList.toggle('active', Boolean(bookmark));
+      bookmarkTabButton.textContent = bookmark ? '★' : '☆';
+    })
+    .catch(() => {
+      bookmarkTabButton.classList.remove('active');
+      bookmarkTabButton.textContent = '☆';
+    });
+}
+
+async function bookmarkActiveTab() {
+  const tab = activeTab();
+  if (!tab || !isExternalUrl(tab.url)) {
+    demoTestStatus.textContent = 'Only normal webpages can be bookmarked.';
+    return;
+  }
+
+  const bookmark = await window.secureBrowser.addCurrentBookmark({
+    url: tab.url,
+    title: tab.title || tab.url
+  });
+  demoTestStatus.textContent = `Bookmarked ${bookmark.title}`;
+  bookmarkTabButton.classList.add('active');
+  bookmarkTabButton.textContent = '★';
+  updateBookmarkButton();
+}
+
+function renderTabGroups() {
+  tabGroupList.innerHTML = '';
+
+  if (tabGroups.size === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'panel-note';
+    empty.textContent = 'No tab groups yet.';
+    tabGroupList.appendChild(empty);
+    return;
+  }
+
+  for (const group of tabGroups.values()) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.dataset.groupId = group.id;
+    row.textContent = `${group.name} (${group.tabIds.size})`;
+    row.addEventListener('click', () => {
+      tabGroupNameInput.value = group.name;
+      tabGroupPanel.dataset.selectedGroupId = group.id;
+    });
+    tabGroupList.appendChild(row);
+  }
+}
+
+function createTabGroup() {
+  const name = tabGroupNameInput.value.trim() || 'New Group';
+  const id = window.crypto.randomUUID();
+  tabGroups.set(id, {
+    id,
+    name,
+    tabIds: new Set()
+  });
+  tabGroupPanel.dataset.selectedGroupId = id;
+  renderTabGroups();
+}
+
+function selectedTabGroup() {
+  const id = tabGroupPanel.dataset.selectedGroupId;
+  return tabGroups.get(id) || Array.from(tabGroups.values())[0] || null;
+}
+
+function assignActiveTabToGroup() {
+  const tab = activeTab();
+  const group = selectedTabGroup();
+  if (!tab || tab.isAnonymous || !group) {
+    return;
+  }
+
+  for (const other of tabGroups.values()) {
+    other.tabIds.delete(tab.id);
+  }
+
+  group.tabIds.add(tab.id);
+  tab.groupId = group.id;
+  renderTabs();
+  renderTabGroups();
+}
+
+function removeActiveTabFromGroup() {
+  const tab = activeTab();
+  if (!tab) {
+    return;
+  }
+
+  for (const group of tabGroups.values()) {
+    group.tabIds.delete(tab.id);
+  }
+
+  tab.groupId = '';
+  renderTabs();
+  renderTabGroups();
+}
+
+function toggleTabGroupPanel() {
+  tabGroupPanel.hidden = !tabGroupPanel.hidden;
+  if (!tabGroupPanel.hidden) {
+    closeTransientBrowserUi();
+    renderTabGroups();
+    tabGroupNameInput.focus();
+  }
+}
+
+function sameInternalPage(left, right) {
+  try {
+    const leftUrl = new URL(String(left || ''));
+    const rightUrl = new URL(String(right || ''));
+    return leftUrl.protocol === 'privabrowse:' &&
+      rightUrl.protocol === 'privabrowse:' &&
+      leftUrl.hostname === rightUrl.hostname;
+  } catch {
+    return false;
+  }
+}
+
+function openOrActivateManagementTab(url) {
+  const existing = tabManager
+    .list()
+    .find((tab) => !tab.closed && sameInternalPage(tab.url, url));
+
+  if (existing) {
+    activateTab(existing.id);
+    return existing;
+  }
+
+  return createTab(url, false, {
+    navigationEntries: [HOME_URL, url]
+  });
+}
+
+function resetFindState() {
+  if (findRetryTimer) {
+    clearTimeout(findRetryTimer);
+    findRetryTimer = null;
+  }
+
+  findRequestId = 0;
+  findMatches = 0;
+  findActiveMatch = 0;
+  findResultLabel.textContent = '0/0';
+}
+
+function stopFind() {
+  const tab = activeTab();
+  try {
+    tab?.webview?.stopFindInPage?.('clearSelection');
+  } catch (error) {
+    console.error('[find] Could not stop find:', error);
+  }
+}
+
+function closeFindBar() {
+  findBar.hidden = true;
+  stopFind();
+  resetFindState();
+}
+
+function updateFindResultLabel() {
+  if (!findInput.value) {
+    findResultLabel.textContent = '0/0';
+    return;
+  }
+
+  findResultLabel.textContent = findMatches > 0
+    ? `${findActiveMatch}/${findMatches}`
+    : '0/0';
+}
+
+function runFind(options = {}) {
+  const tab = activeTab();
+  const query = findInput.value;
+
+  if (!tab?.webview || !query || typeof tab.webview.findInPage !== 'function') {
+    stopFind();
+    resetFindState();
+    return;
+  }
+
+  try {
+    findRequestId = tab.webview.findInPage(query, {
+      forward: options.forward !== false,
+      findNext: Boolean(options.findNext)
+    });
+  } catch (error) {
+    console.error('[find] Could not search page:', error);
+    findResultLabel.textContent = 'Error';
+  }
+}
+
+function scheduleFindRefresh() {
+  if (findRetryTimer) {
+    clearTimeout(findRetryTimer);
+  }
+
+  findRetryTimer = setTimeout(() => {
+    findRetryTimer = null;
+    if (!findBar.hidden && findInput.value && findMatches === 0) {
+      runFind({ findNext: true });
+    }
+  }, 120);
+}
+
+function openFindBar() {
+  closeTransientBrowserUi();
+  findBar.hidden = false;
+  findInput.focus();
+  findInput.select();
+
+  if (findInput.value) {
+    runFind();
+  }
+}
+
+function printActiveTab() {
+  const tab = activeTab();
+  if (!tab?.webview || typeof tab.webview.print !== 'function') {
+    console.error('[print] No printable active webview');
+    return;
+  }
+
+  try {
+    Promise.resolve(tab.webview.print({}))
+      .catch((error) => {
+        console.error('[print] Unable to open print dialog:', error);
+      });
+  } catch (error) {
+    console.error('[print] Unable to open print dialog:', error);
+  }
+}
+
+async function fillCredentialIntoTargetTab(credentialId) {
+  const targetTab = tabManager.list().find((tab) => tab.id === lastFillTargetTabId);
+  if (!targetTab || targetTab.isAnonymous || !isExternalUrl(targetTab.url)) {
+    demoTestStatus.textContent = 'Open the matching website in a normal tab before filling.';
+    return;
+  }
+
+  const secret = await window.secureBrowser.getPasswordFillSecret({
+    id: credentialId,
+    targetUrl: targetTab.url
+  });
+
+  const script = `
+    (() => {
+      const username = ${JSON.stringify(secret.username)};
+      const password = ${JSON.stringify(secret.password)};
+      const inputs = Array.from(document.querySelectorAll('input'));
+      const passwordInput = inputs.find((input) =>
+        String(input.type || '').toLowerCase() === 'password' &&
+        !input.disabled &&
+        !input.readOnly
+      );
+      const usernameInput = inputs.find((input) => {
+        const type = String(input.type || 'text').toLowerCase();
+        const name = String(input.name || input.id || input.autocomplete || '').toLowerCase();
+        return !input.disabled &&
+          !input.readOnly &&
+          input !== passwordInput &&
+          ['text', 'email', 'search', 'tel', 'url'].includes(type) &&
+          (name.includes('user') || name.includes('email') || name.includes('login') || type === 'email');
+      });
+      const setValue = (input, value) => {
+        if (!input) return false;
+        input.focus();
+        input.value = value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+      };
+      return {
+        usernameFilled: setValue(usernameInput, username),
+        passwordFilled: setValue(passwordInput, password)
+      };
+    })();
+  `;
+
+  const result = await targetTab.webview.executeJavaScript(script);
+  demoTestStatus.textContent = result?.passwordFilled
+    ? `Filled saved credential for ${secret.origin}.`
+    : 'No fillable password field was found on the matching page.';
+  activateTab(targetTab.id);
+}
+
+function runMenuAction(action) {
+  switch (action) {
+    case 'new-tab':
+      createTab(HOME_URL);
+      break;
+    case 'new-window':
+      window.secureBrowser.createNewWindow();
+      break;
+    case 'new-anonymous-tab':
+      createAnonymousTab();
+      break;
+    case 'account':
+      openOrActivateManagementTab(ACCOUNT_URL);
+      break;
+    case 'passwords':
+      openOrActivateManagementTab(PASSWORDS_URL);
+      break;
+    case 'history':
+      openOrActivateManagementTab(HISTORY_URL);
+      break;
+    case 'downloads':
+      openOrActivateManagementTab(DOWNLOADS_URL);
+      break;
+    case 'bookmark-tab':
+      bookmarkActiveTab();
+      break;
+    case 'bookmarks':
+      openOrActivateManagementTab(BOOKMARKS_URL);
+      break;
+    case 'tab-groups':
+      toggleTabGroupPanel();
+      return;
+    case 'clear-data':
+      openOrActivateManagementTab(CLEAR_DATA_URL);
+      break;
+    case 'print':
+      printActiveTab();
+      break;
+    case 'find':
+      openFindBar();
+      return;
+    case 'settings':
+      openOrActivateManagementTab(SETTINGS_URL);
+      break;
+    case 'security-audit':
+      openOrActivateManagementTab(SECURITY_AUDIT_URL);
+      break;
+    case 'help':
+      openOrActivateManagementTab(HELP_URL);
+      break;
+    case 'exit':
+      window.secureBrowser.exitApp();
+      break;
+    default:
+      return;
+  }
+
+  closeMainMenu();
+}
+
+function handleShortcut(event) {
+  if (!event.ctrlKey || event.altKey) {
+    return;
+  }
+
+  const key = event.key.toLowerCase();
+
+  if (event.shiftKey && key === 'n') {
+    event.preventDefault();
+    closeMainMenu();
+    createAnonymousTab();
+    return;
+  }
+
+  if (event.shiftKey && (event.key === 'Delete' || event.code === 'Delete')) {
+    event.preventDefault();
+    closeMainMenu();
+    openOrActivateManagementTab(CLEAR_DATA_URL);
+    return;
+  }
+
+  if (event.shiftKey && key !== '+' && key !== '=') {
+    return;
+  }
+
+  if (key === 't') {
+    event.preventDefault();
+    closeMainMenu();
+    createTab(HOME_URL);
+    return;
+  }
+
+  if (key === 'n') {
+    event.preventDefault();
+    closeMainMenu();
+    window.secureBrowser.createNewWindow();
+    return;
+  }
+
+  if (key === 'h') {
+    event.preventDefault();
+    closeMainMenu();
+    openOrActivateManagementTab(HISTORY_URL);
+    return;
+  }
+
+  if (key === 'j') {
+    event.preventDefault();
+    closeMainMenu();
+    openOrActivateManagementTab(DOWNLOADS_URL);
+    return;
+  }
+
+  if (key === '+' || key === '=') {
+    event.preventDefault();
+    changeActiveTabZoom(1);
+    return;
+  }
+
+  if (key === '-') {
+    event.preventDefault();
+    changeActiveTabZoom(-1);
+    return;
+  }
+
+  if (key === '0') {
+    event.preventDefault();
+    setActiveTabZoom(DEFAULT_ZOOM_FACTOR);
+    return;
+  }
+
+  if (key === 'p') {
+    event.preventDefault();
+    closeMainMenu();
+    printActiveTab();
+    return;
+  }
+
+  if (key === 'f') {
+    event.preventDefault();
+    openFindBar();
+  }
 }
 
 function titleFromUrl(url) {
   if (url === HOME_URL) {
     return 'Welcome to SecureSphere';
   }
+
+  if (url === SECURITY_AUDIT_URL) {
+    return 'Security Audit';
+  }
+
+  if (url === SETTINGS_URL) {
+    return 'Settings';
+  }
+
+  if (url === ACCOUNT_URL) return 'Account';
+  if (url === HISTORY_URL) return 'History';
+  if (url === DOWNLOADS_URL) return 'Downloads';
+  if (url === BOOKMARKS_URL) return 'Bookmarks';
+  if (url === PASSWORDS_URL) return 'Passwords';
+  if (url === CLEAR_DATA_URL) return 'Clear Browsing Data';
+  if (url === HELP_URL) return 'About SecureSphere';
 
   if (url.startsWith('privabrowse://phishing-warning')) {
     return 'Phishing Warning';
@@ -390,11 +1123,12 @@ function renderTabs() {
     tabButton.className = [
       'tab',
       tab.id === tabManager.activeId ? 'active' : '',
-      tab.isAnonymous ? 'anonymous' : ''
+      tab.isAnonymous ? 'anonymous' : '',
+      tab.groupId ? 'grouped' : ''
     ].filter(Boolean).join(' ');
     tabButton.type = 'button';
     tabButton.title = tab.url;
-    tabButton.innerHTML = `<span>${tab.title}</span><b>x</b>`;
+    tabButton.innerHTML = `${tab.groupId ? '<i class="group-dot"></i>' : ''}<span>${tab.title}</span><b>x</b>`;
     tabButton.addEventListener('click', (event) => {
       if (event.target.tagName.toLowerCase() === 'b') {
         closeTab(tab.id);
@@ -408,6 +1142,11 @@ function renderTabs() {
 }
 
 function activateTab(id) {
+  if (!findBar.hidden) {
+    stopFind();
+  }
+  closeTransientBrowserUi();
+
   tabManager.activate(id);
 
   for (const tab of tabManager.list()) {
@@ -417,7 +1156,13 @@ function activateTab(id) {
 
   const tab = activeTab();
   setAddress(tab.url);
+  if (!tab.isAnonymous && isExternalUrl(tab.url)) {
+    lastFillTargetTabId = tab.id;
+  }
   updateNavButtons();
+  applyTabZoom(tab);
+  resetFindState();
+  updateBookmarkButton();
   renderTabs();
 }
 
@@ -429,6 +1174,9 @@ function closeTab(id) {
   }
 
   tab.closed = true;
+  for (const group of tabGroups.values()) {
+    group.tabIds.delete(tab.id);
+  }
   tab.pendingNavigationId = (tab.pendingNavigationId || 0) + 1;
   tab.webview.remove();
   tabManager.close(id);
@@ -487,7 +1235,75 @@ async function retryAnonymousRouting(tab) {
 function wireWebview(tab) {
   tab.webview.addEventListener('dom-ready', () => {
     logAnonymousView(tab, 'dom-ready');
+    applyTabZoom(tab);
+
+    try {
+      tab.webview.setVisualZoomLevelLimits?.(1, 5);
+    } catch (error) {
+      console.error('[zoom] Could not set visual zoom limits:', error);
+    }
+
     updateNavButtons();
+  });
+
+  tab.webview.addEventListener('found-in-page', (event) => {
+    const result = event.result || {};
+    if (
+      findRequestId &&
+      result.requestId &&
+      result.requestId !== findRequestId
+    ) {
+      return;
+    }
+
+    findMatches = Number(result.matches) || 0;
+    findActiveMatch = Number(result.activeMatchOrdinal) || 0;
+    updateFindResultLabel();
+  });
+
+  tab.webview.addEventListener('zoom-changed', () => {
+    try {
+      if (typeof tab.webview.getZoomFactor === 'function') {
+        tab.zoomFactor = tab.webview.getZoomFactor();
+        updateZoomUi();
+      }
+    } catch (error) {
+      console.error('[zoom] Could not read changed zoom:', error);
+    }
+  });
+
+  tab.webview.addEventListener('ipc-message', (event) => {
+    if (event.channel === 'guest:surface-click') {
+      if (tab.id === tabManager.activeId) {
+        closeTransientBrowserUi();
+      }
+      return;
+    }
+
+    if (event.channel === 'guest:pinch-zoom') {
+      if (tab.id === tabManager.activeId) {
+        changeActiveTabZoom(Number(event.args?.[0]?.direction) || 0);
+      }
+      return;
+    }
+
+    if (event.channel === 'internal:navigate') {
+      const url = event.args?.[0]?.url;
+      if (url) {
+        navigateTo(url);
+      }
+      return;
+    }
+
+    if (event.channel === 'passwords:fill-request') {
+      const credentialId = event.args?.[0]?.id;
+      if (credentialId) {
+        fillCredentialIntoTargetTab(credentialId)
+          .catch((error) => {
+            demoTestStatus.textContent = `Autofill blocked: ${error.message}`;
+          });
+      }
+    }
   });
 
   tab.webview.addEventListener('will-navigate', (event) => {
@@ -596,6 +1412,16 @@ if (
 
     renderTabs();
     updateNavButtons();
+    updateBookmarkButton();
+
+    if (!tab.isAnonymous && isExternalUrl(tab.url)) {
+      lastFillTargetTabId = tab.id;
+      window.secureBrowser.recordHistoryVisit({
+        url: tab.url,
+        title: tab.title,
+        anonymous: false
+      }).catch(() => {});
+    }
   });
 
   tab.webview.addEventListener('did-navigate', (event) => {
@@ -603,10 +1429,15 @@ if (
     tab.url = event.url;
 
     if (tab.id === tabManager.activeId) {
-      setAddress(event.url);
+      syncAddressFromNavigation(event.url);
+    }
+
+    if (!tab.isAnonymous && isExternalUrl(event.url)) {
+      lastFillTargetTabId = tab.id;
     }
 
     updateNavButtons();
+    updateBookmarkButton();
   });
 
   tab.webview.addEventListener('did-navigate-in-page', (event) => {
@@ -614,10 +1445,15 @@ if (
     tab.url = event.url;
 
     if (tab.id === tabManager.activeId) {
-      setAddress(event.url);
+      syncAddressFromNavigation(event.url);
+    }
+
+    if (!tab.isAnonymous && isExternalUrl(event.url)) {
+      lastFillTargetTabId = tab.id;
     }
 
     updateNavButtons();
+    updateBookmarkButton();
   });
 
   tab.webview.addEventListener(
@@ -668,43 +1504,17 @@ if (
 }
 
 function formatAuditTimestamp(timestamp) {
-  if (!timestamp) {
-    return 'Unknown';
-  }
-
-  const date = new Date(timestamp);
-
-  if (Number.isNaN(date.getTime())) {
-    return 'Unknown';
-  }
-
-  // Convert UTC to IST manually.
-  // IST = UTC + 5 hours 30 minutes.
-  const istDate = new Date(
-    date.getTime() + (5 * 60 + 30) * 60 * 1000
-  );
-
-  const day = String(istDate.getUTCDate()).padStart(2, '0');
-  const month = String(istDate.getUTCMonth() + 1).padStart(2, '0');
-  const year = istDate.getUTCFullYear();
-
-  let hour = istDate.getUTCHours();
-  const minute = String(istDate.getUTCMinutes()).padStart(2, '0');
-  const second = String(istDate.getUTCSeconds()).padStart(2, '0');
-
-  const period = hour >= 12 ? 'pm' : 'am';
-
-  hour = hour % 12;
-  hour = hour || 12;
-
-  const formattedHour = String(hour).padStart(2, '0');
-
-  return `${day}/${month}/${year}, ${formattedHour}:${minute}:${second} ${period}`;
+  return window.SecureSphereTime.formatLocalDateTime(timestamp, 'Unknown');
 }
 
-function createTab(url = HOME_URL, isPrivate = false) {
+function createTab(url = HOME_URL, isPrivate = false, options = {}) {
   const webview = document.createElement('webview');
   webview.className = 'browser-view';
+
+  // Allow website popup requests to reach SecureSphere's
+  // main-process window-open security handler.
+  // The handler still denies unmanaged Electron windows.
+  webview.setAttribute('allowpopups', '');
   if (isPrivate) {
     webview.setAttribute('partition', ANONYMOUS_PARTITION);
     webview.classList.add('anonymous-view');
@@ -718,7 +1528,9 @@ function createTab(url = HOME_URL, isPrivate = false) {
     isAnonymous: isPrivate,
     allowedUrl: url,
     pendingNavigationId: 0,
-    closed: false
+    closed: false,
+    zoomFactor: isPrivate ? DEFAULT_ZOOM_FACTOR : defaultZoomFactor,
+    navigation: createNavigationState(url, options.navigationEntries)
   };
 
   const managedTab = tabManager.create(tab);
@@ -728,20 +1540,69 @@ function createTab(url = HOME_URL, isPrivate = false) {
   return managedTab;
 }
 
-async function createAnonymousTab() {
+function replaceTabWebview(tab, url) {
+  const oldWebview = tab.webview;
+  const webview = document.createElement('webview');
+  webview.className = 'browser-view';
+
+  // Keep popup handling consistent for replacement webviews.
+  webview.setAttribute('allowpopups', '');
+
+  if (tab.isAnonymous) {
+    webview.setAttribute('partition', ANONYMOUS_PARTITION);
+    webview.classList.add('anonymous-view');
+  }
+
+  webview.src = url;
+  tab.webview = webview;
+  tab.url = url;
+  tab.allowedUrl = url;
+  tab.redirectAuthorization = {
+    registeredDomain: registeredDomainFor(url),
+    expiresAt: Date.now() + 15000
+  };
+  tab.title = titleFromUrl(url);
+  tab.zoomFactor = tab.zoomFactor || DEFAULT_ZOOM_FACTOR;
+  updateNavButtons();
+
+  webviewStack.appendChild(webview);
+  wireWebview(tab);
+
+  if (oldWebview) {
+    oldWebview.remove();
+  }
+
+  activateTab(tab.id);
+}
+
+async function createAnonymousTab(
+  initialUrl = ANONYMOUS_STATUS_URL
+) {
   newAnonymousTabButton.disabled = true;
   demoTestStatus.textContent = 'Preparing Strong Anonymity...';
+
+  // Always create Anonymous tabs on the safe internal status page first.
+  // Never load an external popup URL before Tor is ready.
   const tab = createTab(ANONYMOUS_STATUS_URL, true);
 
   try {
     const result = await window.secureBrowser.prepareAnonymousTab();
     demoTestStatus.textContent = result.message;
+
     if (tab && !tab.closed) {
-      loadAllowedUrl(tab, ANONYMOUS_STATUS_URL);
+      if (
+        initialUrl &&
+        !urlsEquivalent(initialUrl, ANONYMOUS_STATUS_URL)
+      ) {
+        await navigateTo(initialUrl, { tab });
+      } else {
+        loadAllowedUrl(tab, ANONYMOUS_STATUS_URL);
+      }
     }
   } catch (error) {
     demoTestStatus.textContent =
       `Strong Anonymity unavailable: ${error.message}`;
+
     if (tab && !tab.closed) {
       loadAllowedUrl(tab, ANONYMOUS_STATUS_URL);
     }
@@ -758,6 +1619,7 @@ function loadAllowedUrl(tab, url) {
     expiresAt: Date.now() + 15000
   };
   setAddress(url);
+  updateNavButtons();
   logPhishingNavigation('loadURL', {
     url: redactUrl(url)
   });
@@ -766,7 +1628,7 @@ function loadAllowedUrl(tab, url) {
 
 function showPhishingWarningPage(tab, result) {
   if (result.warningPageUrl) {
-    loadAllowedUrl(tab, result.warningPageUrl);
+    loadUrlWithCompatiblePreload(tab, result.warningPageUrl);
   }
 }
 
@@ -812,11 +1674,31 @@ async function navigateTo(input, options = {}) {
   const navigationId = (tab.pendingNavigationId || 0) + 1;
   tab.pendingNavigationId = navigationId;
 
+  const originalInput = String(input || '').trim();
+  const shouldRecordSearch =
+    !tab.isAnonymous &&
+    isPlainSearchInput(originalInput);
   const url = await window.secureBrowser.normalizeUrl(input);
+  if (shouldRecordSearch) {
+    window.secureBrowser.recordSearchQuery({
+      query: originalInput,
+      searchEngine: 'duckduckgo',
+      anonymous: false
+    }).catch(() => {});
+  }
   logPhishingNavigation('address/navigation normalized', {
     originalUrl: redactUrl(input),
     finalUrlBeingChecked: redactUrl(url)
   });
+
+  if (isInternalUrl(url)) {
+    recordLogicalNavigation(tab, url);
+  }
+
+  if (needsDedicatedInternalPreload(url)) {
+    loadUrlWithCompatiblePreload(tab, url);
+    return;
+  }
 
   if (!url.startsWith('privabrowse://')) {
     tab.title = 'Verifying website safety...';
@@ -867,7 +1749,7 @@ const result = await window.secureBrowser.checkPhishingUrl(
         loadUrl: redactUrl(routing.loadUrl)
       });
       if (await ensurePrivacyRouteReady(tab)) {
-        loadAllowedUrl(tab, routing.loadUrl);
+        loadUrlWithCompatiblePreload(tab, routing.loadUrl);
       }
       return;
     }
@@ -890,7 +1772,7 @@ const result = await window.secureBrowser.checkPhishingUrl(
   }
 
   if (isInternalUrl(url) || await ensurePrivacyRouteReady(tab)) {
-    loadAllowedUrl(tab, url);
+    loadUrlWithCompatiblePreload(tab, url);
   }
 }
 
@@ -1011,137 +1893,9 @@ function renderPrivacyState(state) {
     : 'No tracker blocked yet.';
 }
 
-function renderSecurityAuditList() {
-  auditEventList.innerHTML = '';
-  auditEmptyState.textContent = 'No security audit events recorded yet.';
-  auditEmptyState.hidden = securityAuditEvents.length > 0;
-
-  for (const event of securityAuditEvents) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = [
-      'audit-event-button',
-      event.eventId === selectedAuditEventId ? 'active' : ''
-    ].filter(Boolean).join(' ');
-
-    const label = document.createElement('span');
-    label.textContent = readableAuditEventType(event.eventType);
-
-    const meta = document.createElement('small');
-    meta.textContent = `${readableAnchorStatus(event.anchorStatus)} - ${formatAuditTimestamp(event.occurredAtUtc)}`;
-
-    const id = document.createElement('code');
-    id.textContent = shortId(event.eventId);
-
-    button.append(label, meta, id);
-    button.addEventListener('click', () => selectSecurityAuditEvent(event.eventId));
-    auditEventList.appendChild(button);
-  }
-}
-
-function renderSelectedSecurityAuditEvent() {
-  const event = securityAuditEvents.find((item) => item.eventId === selectedAuditEventId);
-  if (!event) {
-    auditEventDetails.hidden = true;
-    auditVerificationResult.innerHTML = '';
-    return;
-  }
-
-  auditEventDetails.hidden = false;
-  auditDetailType.textContent = readableAuditEventType(event.eventType);
-  auditDetailId.textContent = event.eventId;
-  auditDetailTime.textContent = formatAuditTimestamp(event.occurredAtUtc);
-  auditDetailAnchor.textContent = readableAnchorStatus(event.anchorStatus);
-  auditDetailTransaction.textContent = event.transactionHash
-    ? `${shortHash(event.transactionHash)}${event.blockNumber ? ` / block ${event.blockNumber}` : ''}`
-    : '-';
-}
-
-function selectSecurityAuditEvent(eventId) {
-  selectedAuditEventId = eventId;
-  auditVerificationResult.innerHTML = '';
-  renderSecurityAuditList();
-  renderSelectedSecurityAuditEvent();
-}
-
-async function refreshSecurityAuditEvents() {
-  auditRefreshButton.disabled = true;
-  auditRefreshButton.textContent = 'Loading';
-
-  try {
-    securityAuditEvents = await window.secureBrowser.getSecurityAuditEvents(20);
-    if (
-      selectedAuditEventId &&
-      !securityAuditEvents.some((event) => event.eventId === selectedAuditEventId)
-    ) {
-      selectedAuditEventId = '';
-    }
-    if (!selectedAuditEventId && securityAuditEvents.length > 0) {
-      selectedAuditEventId = securityAuditEvents[0].eventId;
-    }
-    renderSecurityAuditList();
-    renderSelectedSecurityAuditEvent();
-  } catch (error) {
-    auditEmptyState.hidden = false;
-    auditEmptyState.textContent = `Could not load audit events: ${error.message}`;
-  } finally {
-    auditRefreshButton.disabled = false;
-    auditRefreshButton.textContent = 'Refresh';
-  }
-}
-
-function renderVerificationResult(result) {
-  const view = readableVerificationStatus(result?.status);
-  auditVerificationResult.className = `audit-verification-result ${view.tone}`;
-  auditVerificationResult.innerHTML = '';
-
-  const title = document.createElement('strong');
-  title.textContent = view.title;
-
-  const message = document.createElement('p');
-  message.textContent = view.message;
-
-  auditVerificationResult.append(title, message);
-
-  const rows = [
-    ['Current Database Hash', result?.currentDatabaseHash],
-    ['Blockchain Hash', result?.blockchainHash],
-    ['Transaction', result?.transactionHash],
-    ['Block', result?.blockNumber ? String(result.blockNumber) : '']
-  ].filter((row) => row[1]);
-
-  for (const [labelText, value] of rows) {
-    const row = document.createElement('div');
-    row.className = 'audit-hash-row';
-    const label = document.createElement('span');
-    label.textContent = labelText;
-    const code = document.createElement('code');
-    code.textContent = value;
-    row.append(label, code);
-    auditVerificationResult.appendChild(row);
-  }
-}
-
-async function verifySelectedSecurityAuditEvent() {
-  if (!selectedAuditEventId) {
-    return;
-  }
-
-  auditVerifyButton.disabled = true;
-  auditVerifyButton.textContent = 'Verifying...';
-
-  try {
-    const result = await window.secureBrowser.verifySecurityAuditEvent(selectedAuditEventId);
-    renderVerificationResult(result);
-  } catch (error) {
-    renderVerificationResult({
-      status: 'VERIFICATION_ERROR',
-      message: error.message
-    });
-  } finally {
-    auditVerifyButton.disabled = false;
-    auditVerifyButton.textContent = 'Verify Integrity';
-  }
+function renderSecurityAuditSummary() {
+  auditSummaryStatus.textContent = 'Available';
+  auditRecentCount.textContent = 'Open audit page';
 }
 
 async function toggleSetting(key, checked) {
@@ -1165,6 +1919,7 @@ async function toggleSetting(key, checked) {
 
 addressForm.addEventListener('submit', (event) => {
   event.preventDefault();
+  omniboxController?.close();
   navigateTo(addressInput.value);
 });
 
@@ -1177,6 +1932,13 @@ backButton.addEventListener('click', () => {
     typeof tab.webview.goBack === 'function'
   ) {
     tab.webview.goBack();
+    return;
+  }
+
+  if (tab && canLogicalGoBack(tab)) {
+    const navigation = ensureNavigationState(tab);
+    navigation.index -= 1;
+    loadLogicalNavigation(tab, navigation.entries[navigation.index], 'back');
   }
 });
 
@@ -1189,6 +1951,13 @@ forwardButton.addEventListener('click', () => {
     typeof tab.webview.goForward === 'function'
   ) {
     tab.webview.goForward();
+    return;
+  }
+
+  if (tab && canLogicalGoForward(tab)) {
+    const navigation = ensureNavigationState(tab);
+    navigation.index += 1;
+    loadLogicalNavigation(tab, navigation.entries[navigation.index], 'forward');
   }
 });
 
@@ -1206,13 +1975,146 @@ homeButton.addEventListener('click', () => {
   const tab = activeTab();
 
   if (tab) {
-    loadAllowedUrl(tab, HOME_URL);
+    recordLogicalNavigation(tab, HOME_URL);
+    loadUrlWithCompatiblePreload(tab, HOME_URL);
   }
 });
 newTabButton.addEventListener('click', () => createTab(HOME_URL));
 newAnonymousTabButton.addEventListener('click', createAnonymousTab);
-privacyPanelButton.addEventListener('click', () => privacyPanel.classList.toggle('open'));
-closePrivacyPanelButton.addEventListener('click', () => privacyPanel.classList.remove('open'));
+bookmarkTabButton.addEventListener('click', bookmarkActiveTab);
+profileButton.addEventListener('click', () => openOrActivateManagementTab(ACCOUNT_URL));
+addressForm.addEventListener('pointerdown', () => {
+  closeTransientBrowserUi({ omnibox: false });
+});
+addressInput.addEventListener('focus', () => closeTransientBrowserUi({ omnibox: false }));
+privacyPanelButton.addEventListener('click', (event) => {
+  event.stopPropagation();
+  const shouldOpen = !privacyPanel.classList.contains('open');
+  closeTransientBrowserUi({ shield: false });
+  privacyPanel.classList.toggle('open', shouldOpen);
+});
+privacyPanel.addEventListener('click', (event) => {
+  event.stopPropagation();
+});
+closePrivacyPanelButton.addEventListener('click', closePrivacyPanel);
+mainMenuButton.addEventListener('click', (event) => {
+  event.stopPropagation();
+  toggleMainMenu();
+});
+
+mainMenu.addEventListener('click', (event) => {
+  event.stopPropagation();
+  const actionButton = event.target.closest('[data-menu-action]');
+  if (actionButton) {
+    runMenuAction(actionButton.dataset.menuAction);
+  }
+});
+
+zoomOutButton.addEventListener('click', (event) => {
+  event.stopPropagation();
+  changeActiveTabZoom(-1);
+});
+
+zoomInButton.addEventListener('click', (event) => {
+  event.stopPropagation();
+  changeActiveTabZoom(1);
+});
+
+document.addEventListener('click', (event) => {
+  if (
+    mainMenu.contains(event.target) ||
+    privacyPanel.contains(event.target) ||
+    addressForm.contains(event.target)
+  ) {
+    return;
+  }
+
+  closeTransientBrowserUi();
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    if (!findBar.hidden) {
+      event.preventDefault();
+      closeFindBar();
+      return;
+    }
+
+    if (!mainMenu.hidden || privacyPanel.classList.contains('open')) {
+      event.preventDefault();
+      closeTransientBrowserUi();
+      return;
+    }
+
+    if (!tabGroupPanel.hidden) {
+      event.preventDefault();
+      tabGroupPanel.hidden = true;
+      return;
+    }
+  }
+
+  handleShortcut(event);
+});
+
+omniboxController = window.createOmniboxController({
+  input: addressInput,
+  panel: omniboxSuggestions,
+  canOpen() {
+    return findBar.hidden &&
+      mainMenu.hidden &&
+      tabGroupPanel.hidden &&
+      !privacyPanel.classList.contains('open');
+  },
+  fetchSuggestions(query) {
+    return window.secureBrowser.getOmniboxSuggestions({
+      query,
+      limit: 8
+    });
+  },
+  navigate(value) {
+    navigateTo(value);
+  }
+});
+
+findInput.addEventListener('input', () => {
+  findMatches = 0;
+  findActiveMatch = 0;
+  updateFindResultLabel();
+  runFind({ findNext: true });
+  scheduleFindRefresh();
+});
+
+findInput.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    runFind({
+      forward: !event.shiftKey,
+      findNext: true
+    });
+  }
+});
+
+findPreviousButton.addEventListener('click', () => {
+  runFind({
+    forward: false,
+    findNext: true
+  });
+});
+
+findNextButton.addEventListener('click', () => {
+  runFind({
+    forward: true,
+    findNext: true
+  });
+});
+
+closeFindButton.addEventListener('click', closeFindBar);
+closeTabGroupPanelButton.addEventListener('click', () => {
+  tabGroupPanel.hidden = true;
+});
+createTabGroupButton.addEventListener('click', createTabGroup);
+assignTabGroupButton.addEventListener('click', assignActiveTabToGroup);
+removeTabGroupButton.addEventListener('click', removeActiveTabFromGroup);
 
 trackerToggle.addEventListener('change', () => toggleSetting('trackerBlocking', trackerToggle.checked));
 ipPrivacyModeSelect.addEventListener('change', async () => {
@@ -1307,12 +2209,9 @@ trackerTestButton.addEventListener('click', async () => {
   trackerTestButton.textContent = 'Run Tracker Blocking Test';
 });
 
-clearDataButton.addEventListener('click', async () => {
-  renderPrivacyState(await window.secureBrowser.clearBrowsingData());
-});
+clearDataButton.addEventListener('click', () => openOrActivateManagementTab(CLEAR_DATA_URL));
 
-auditRefreshButton.addEventListener('click', refreshSecurityAuditEvents);
-auditVerifyButton.addEventListener('click', verifySelectedSecurityAuditEvent);
+viewSecurityAuditButton.addEventListener('click', () => openOrActivateManagementTab(SECURITY_AUDIT_URL));
 
 for (const button of document.querySelectorAll('[data-test-url]')) {
   button.addEventListener('click', () => navigateTo(button.dataset.testUrl));
@@ -1320,5 +2219,11 @@ for (const button of document.querySelectorAll('[data-test-url]')) {
 
 window.secureBrowser.onPrivacyStateChanged(handlePrivacyStateChanged);
 window.secureBrowser.getPrivacyState().then(handlePrivacyStateChanged);
-refreshSecurityAuditEvents();
-createTab(HOME_URL);
+renderSecurityAuditSummary();
+window.secureBrowser.getDefaultZoom()
+  .then((factor) => {
+    defaultZoomFactor = Number(factor) || FALLBACK_DEFAULT_ZOOM_FACTOR;
+  })
+  .finally(() => {
+    createTab(HOME_URL);
+  });

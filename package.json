@@ -1,83 +1,92 @@
 {
-  "name": "privacy-browser-prototype",
-  "version": "1.0.0",
-  "description": "A secure, privacy-centric desktop browser prototype built with Electron and Chromium.",
-  "main": "src/main.js",
-  "scripts": {
-    "start": "electron .",
-    "lint:syntax": "node --check src/main.js && node --check src/features/phishing/phishingService.js && node --check src/features/phishing/navigationRouting.js && node --check src/features/phishing/decisionCombiner.js && node --check src/preload.js && node --check src/browserPreload.js && node --check src/browserPreloadV2.js && node --check src/renderer/app.js && node --check src/features/phishing/ui/phishingWarning.js && node --check src/features/security-audit/runtimeAuditRecorder.js && node --check scripts/securityAuditUiSelfTest.js && node --check src/features/fingerprinting/self-test/fingerprintSelfTest.js && node --check src/features/tracker-blocking/filterEngine.js && node --check src/features/tracker-blocking/filterListDownloader.js && node --check src/features/tracker-blocking/trackerBlocker.js && node --check src/features/ip-anonymity/ipPrivacyManager.js && node --check src/features/ip-anonymity/torService.js && node --check src/features/ip-anonymity/tor/torRuntimeManager.js && node --check src/features/ip-anonymity/checks/ipCheckService.js && node --check src/features/ip-anonymity/proxy/relayConfig.js && node --check src/features/ip-anonymity/proxy/localRelayClient.js && node --check src/features/ip-anonymity/proxy/socks5RelayService.js && node --check services/ip-relay/config.js && node --check services/ip-relay/server.js && node --check src/renderer/components/tabManager.js && node --check src/features/tracker-blocking/filterParser.js && node --check src/features/tracker-blocking/ruleMatcher.js && node --check src/features/tracker-blocking/allowlistChecker.js && node --check src/core/settings/settingsStore.js && node --check src/features/fingerprinting/fingerprintProtection.js && node --check src/features/fingerprinting/guard/fingerprintGuard.js && node --check src/features/fingerprinting/guard/profile.js && node --check src/features/fingerprinting/guard/runtimeConfig.js && node --check src/features/fingerprinting/guard/seedManager.js && node --check src/features/fingerprinting/guard/consistencyValidator.js && node --check src/features/fingerprinting/guard/cdpCanvasGuard.js && node --check src/features/fingerprinting/guard/webglProfile.js && node --check src/features/fingerprinting/guard/fontProfile.js && node --check src/utils/domainUtils.js && node --check src/utils/urlUtils.js && node --check config/settings.js && node --check scripts/fingerprintSelfTest.js && node --check scripts/fingerprintElectronSmokeTest.js && node --check scripts/ipPrivacyManagerSmokeTest.js && node --check scripts/standardPrivacyRelaySelfTest.js && node --check scripts/anonymousRoutingSmokeTest.js && node --check scripts/browserLeaksCanvasValidation.js && node --check scripts/browserLeaksWebGLValidation.js && node --check scripts/browserLeaksFontsValidation.js && node --check scripts/fingerprintAudioValidation.js && node --check scripts/fingerprintExternalConsistencyValidation.js",
-    "test:fingerprint": "node scripts/fingerprintSelfTest.js",
-    "test:fingerprint:electron": "electron scripts/fingerprintElectronSmokeTest.js",
-    "test:fingerprint:browserleaks": "electron scripts/browserLeaksCanvasValidation.js",
-    "test:fingerprint:webgl": "electron scripts/browserLeaksWebGLValidation.js",
-    "test:fingerprint:fonts": "electron scripts/browserLeaksFontsValidation.js",
-    "test:fingerprint:fonts:strict": "electron scripts/browserLeaksFontsValidation.js --strict",
-    "test:fingerprint:audio": "electron scripts/fingerprintAudioValidation.js",
-    "test:fingerprint:external": "electron scripts/fingerprintExternalConsistencyValidation.js",
-    "test:blocker": "node scripts/blockerSelfTest.js",
-    "test:phishing": "node scripts/phishingV2IntegrationSelfTest.js",
-    "test:standard-privacy": "node scripts/standardPrivacyRelaySelfTest.js",
-    "test:tor": "node scripts/torServiceSelfTest.js",
-    "audit:contract:compile": "hardhat --config blockchain/hardhat.config.js compile",
-    "audit:contract:test": "hardhat --config blockchain/hardhat.config.js test",
-    "audit:chain:node": "hardhat --config blockchain/hardhat.config.js node",
-    "audit:adapter:test": "node scripts/securityAuditBlockchainAdapterSelfTest.js",
-    "audit:verification:test": "node scripts/securityAuditVerificationSelfTest.js",
-    "audit:anchoring:test": "node scripts/securityAuditAnchoringSelfTest.js",
-    "audit:integration:test": "node scripts/securityAuditIntegrationSelfTest.js",
-    "audit:ui:test": "node scripts/securityAuditUiSelfTest.js",
-    "pack": "electron-builder --dir",
-    "dist": "electron-builder --win nsis"
-  },
-  "keywords": [
-    "electron",
-    "browser",
-    "chromium"
-  ],
-  "author": "",
-  "license": "MIT",
-  "build": {
-    "appId": "com.securesphere.browser",
-    "productName": "SecureSphere",
-    "directories": {
-      "output": "dist"
-    },
-   "files": [
-  "src/**/*",
-  "config/**/*",
-  "services/**/*",
-  "package.json"
-],
-    "extraResources": [
-      {
-        "from": "vendor/tor/win32",
-        "to": "tor",
-        "filter": [
-          "**/*"
-        ]
-      },
-      {
-        "from": "vendor/phishing/win32/SecureSpherePhishingRuntime",
-        "to": "phishing/SecureSpherePhishingRuntime",
-        "filter": [
-          "**/*"
-        ]
-      }
-    ],
-    "win": {
-      "target": "nsis",
-      "artifactName": "SecureSphere-Setup-${version}.${ext}"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true
-    }
-  },
-  "devDependencies": {
-    "@nomicfoundation/hardhat-ethers": "^3.1.3",
-    "electron": "^37.0.0",
-    "electron-builder": "^26.15.3",
-    "ethers": "^6.17.0",
-    "hardhat": "^2.29.1"
-  }
+    "name":  "privacy-browser-prototype",
+    "version":  "1.0.0",
+    "description":  "A secure, privacy-centric desktop browser prototype built with Electron and Chromium.",
+    "main":  "src/main.js",
+    "scripts":  {
+                    "start":  "electron .",
+                    "lint:syntax":  "node --check src/main.js \u0026\u0026 node --check src/features/phishing/phishingService.js \u0026\u0026 node --check src/features/phishing/navigationRouting.js \u0026\u0026 node --check src/features/phishing/decisionCombiner.js \u0026\u0026 node --check src/preload.js \u0026\u0026 node --check src/browserPreload.js \u0026\u0026 node --check src/browserPreloadV2.js \u0026\u0026 node --check src/renderer/app.js \u0026\u0026 node --check src/features/phishing/ui/phishingWarning.js \u0026\u0026 node --check src/features/security-audit/runtimeAuditRecorder.js \u0026\u0026 node --check scripts/securityAuditUiSelfTest.js \u0026\u0026 node --check src/features/fingerprinting/self-test/fingerprintSelfTest.js \u0026\u0026 node --check src/features/tracker-blocking/filterEngine.js \u0026\u0026 node --check src/features/tracker-blocking/filterListDownloader.js \u0026\u0026 node --check src/features/tracker-blocking/trackerBlocker.js \u0026\u0026 node --check src/features/ip-anonymity/ipPrivacyManager.js \u0026\u0026 node --check src/features/ip-anonymity/torService.js \u0026\u0026 node --check src/features/ip-anonymity/tor/torRuntimeManager.js \u0026\u0026 node --check src/features/ip-anonymity/checks/ipCheckService.js \u0026\u0026 node --check src/features/ip-anonymity/proxy/relayConfig.js \u0026\u0026 node --check src/features/ip-anonymity/proxy/localRelayClient.js \u0026\u0026 node --check src/features/ip-anonymity/proxy/socks5RelayService.js \u0026\u0026 node --check services/ip-relay/config.js \u0026\u0026 node --check services/ip-relay/server.js \u0026\u0026 node --check src/renderer/components/tabManager.js \u0026\u0026 node --check src/features/tracker-blocking/filterParser.js \u0026\u0026 node --check src/features/tracker-blocking/ruleMatcher.js \u0026\u0026 node --check src/features/tracker-blocking/allowlistChecker.js \u0026\u0026 node --check src/core/settings/settingsStore.js \u0026\u0026 node --check src/features/fingerprinting/fingerprintProtection.js \u0026\u0026 node --check src/features/fingerprinting/guard/fingerprintGuard.js \u0026\u0026 node --check src/features/fingerprinting/guard/profile.js \u0026\u0026 node --check src/features/fingerprinting/guard/runtimeConfig.js \u0026\u0026 node --check src/features/fingerprinting/guard/seedManager.js \u0026\u0026 node --check src/features/fingerprinting/guard/consistencyValidator.js \u0026\u0026 node --check src/features/fingerprinting/guard/cdpCanvasGuard.js \u0026\u0026 node --check src/features/fingerprinting/guard/webglProfile.js \u0026\u0026 node --check src/features/fingerprinting/guard/fontProfile.js \u0026\u0026 node --check src/utils/domainUtils.js \u0026\u0026 node --check src/utils/urlUtils.js \u0026\u0026 node --check config/settings.js \u0026\u0026 node --check scripts/fingerprintSelfTest.js \u0026\u0026 node --check scripts/fingerprintElectronSmokeTest.js \u0026\u0026 node --check scripts/ipPrivacyManagerSmokeTest.js \u0026\u0026 node --check scripts/standardPrivacyRelaySelfTest.js \u0026\u0026 node --check scripts/anonymousRoutingSmokeTest.js \u0026\u0026 node --check scripts/browserLeaksCanvasValidation.js \u0026\u0026 node --check scripts/browserLeaksWebGLValidation.js \u0026\u0026 node --check scripts/browserLeaksFontsValidation.js \u0026\u0026 node --check scripts/fingerprintAudioValidation.js \u0026\u0026 node --check scripts/fingerprintExternalConsistencyValidation.js",
+                    "test:fingerprint":  "node scripts/fingerprintSelfTest.js",
+                    "test:fingerprint:electron":  "electron scripts/fingerprintElectronSmokeTest.js",
+                    "test:fingerprint:browserleaks":  "electron scripts/browserLeaksCanvasValidation.js",
+                    "test:fingerprint:webgl":  "electron scripts/browserLeaksWebGLValidation.js",
+                    "test:fingerprint:fonts":  "electron scripts/browserLeaksFontsValidation.js",
+                    "test:fingerprint:fonts:strict":  "electron scripts/browserLeaksFontsValidation.js --strict",
+                    "test:fingerprint:audio":  "electron scripts/fingerprintAudioValidation.js",
+                    "test:fingerprint:external":  "electron scripts/fingerprintExternalConsistencyValidation.js",
+                    "test:blocker":  "node scripts/blockerSelfTest.js",
+                    "test:phishing":  "node scripts/phishingV2IntegrationSelfTest.js",
+                    "test:standard-privacy":  "node scripts/standardPrivacyRelaySelfTest.js",
+                    "test:tor":  "node scripts/torServiceSelfTest.js",
+                    "audit:contract:compile":  "hardhat --config blockchain/hardhat.config.js compile",
+                    "audit:contract:test":  "hardhat --config blockchain/hardhat.config.js test",
+                    "audit:chain:node":  "hardhat --config blockchain/hardhat.config.js node",
+                    "audit:adapter:test":  "node scripts/securityAuditBlockchainAdapterSelfTest.js",
+                    "audit:verification:test":  "node scripts/securityAuditVerificationSelfTest.js",
+                    "audit:anchoring:test":  "node scripts/securityAuditAnchoringSelfTest.js",
+                    "audit:integration:test":  "node scripts/securityAuditIntegrationSelfTest.js",
+                    "audit:ui:test":  "node scripts/securityAuditUiSelfTest.js",
+                    "pack":  "electron-builder --dir",
+                    "dist":  "electron-builder --win nsis"
+                },
+    "keywords":  [
+                     "electron",
+                     "browser",
+                     "chromium"
+                 ],
+    "author":  "",
+    "license":  "MIT",
+    "build":  {
+                  "appId":  "com.securesphere.browser",
+                  "productName":  "SecureSphere",
+                  "directories":  {
+                                      "output":  "dist"
+                                  },
+                  "files":  [
+                                "src/**/*",
+                                "config/**/*",
+                                "services/**/*",
+                                "package.json"
+                            ],
+                  "extraResources":  [
+                                         {
+                                             "from":  "vendor/tor/win32",
+                                             "to":  "tor",
+                                             "filter":  [
+                                                            "**/*"
+                                                        ]
+                                         },
+                                         {
+                                             "from":  "vendor/phishing/win32/SecureSpherePhishingRuntime",
+                                             "to":  "phishing/SecureSpherePhishingRuntime",
+                                             "filter":  [
+                                                            "**/*"
+                                                        ]
+                                         },
+                                         {
+                                             "from":  "vendor/relay",
+                                             "to":  "relay",
+                                             "filter":  [
+                                                            "securesphere-ca.crt"
+                                                        ]
+                                         }
+                                     ],
+                  "win":  {
+                              "target":  "nsis",
+                              "artifactName":  "SecureSphere-Setup-${version}.${ext}"
+                          },
+                  "nsis":  {
+                               "oneClick":  false,
+                               "allowToChangeInstallationDirectory":  true
+                           }
+              },
+    "devDependencies":  {
+                            "@nomicfoundation/hardhat-ethers":  "^3.1.3",
+                            "electron":  "^37.0.0",
+                            "electron-builder":  "^26.15.3",
+                            "hardhat":  "^2.29.1"
+                        },
+    "dependencies":  {
+                         "ethers":  "^6.17.0"
+                     }
 }

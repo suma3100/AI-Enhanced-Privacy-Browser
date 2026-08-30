@@ -61,11 +61,38 @@ contextBridge.exposeInMainWorld('secureBrowser', {
   clearBrowsingData() {
     return ipcRenderer.invoke('privacy:clear-data');
   },
-  getSecurityAuditEvents(limit = 20) {
-    return ipcRenderer.invoke('security-audit:list', limit);
+  createNewWindow() {
+    return ipcRenderer.invoke('browser:new-window');
   },
-  verifySecurityAuditEvent(eventId) {
-    return ipcRenderer.invoke('security-audit:verify', eventId);
+  exitApp() {
+    return ipcRenderer.invoke('browser:exit');
+  },
+  recordHistoryVisit(payload) {
+    return ipcRenderer.invoke('history:record', payload);
+  },
+  recordSearchQuery(payload) {
+    return ipcRenderer.invoke('omnibox:record-search-query', payload);
+  },
+  getOmniboxSuggestions(payload) {
+    return ipcRenderer.invoke('omnibox:suggestions', payload);
+  },
+  getLocalTimeZone() {
+    return ipcRenderer.invoke('browser:get-local-time-zone');
+  },
+  getLocalTimeContext() {
+    return ipcRenderer.invoke('browser:get-local-time-context');
+  },
+  addCurrentBookmark(payload) {
+    return ipcRenderer.invoke('bookmarks:add-current', payload);
+  },
+  getBookmarkByUrl(url) {
+    return ipcRenderer.invoke('bookmarks:get-by-url', url);
+  },
+  getDefaultZoom() {
+    return ipcRenderer.invoke('settings:get-default-zoom');
+  },
+  getPasswordFillSecret(payload) {
+    return ipcRenderer.invoke('passwords:get-fill-secret', payload);
   },
   checkPhishingUrl(url, context = {}) {
   return ipcRenderer.invoke(
@@ -82,6 +109,18 @@ contextBridge.exposeInMainWorld('secureBrowser', {
   openExternal(url) {
     return ipcRenderer.invoke('browser:open-external', url);
   },
+onManagedTabRequested(listener) {
+  const wrapped = (event, payload) => listener(payload);
+
+  ipcRenderer.on('browser:open-managed-tab', wrapped);
+
+  return () => {
+    ipcRenderer.removeListener(
+      'browser:open-managed-tab',
+      wrapped
+    );
+  };
+},
   onPrivacyStateChanged(listener) {
     const wrapped = (event, payload) => listener(payload);
     ipcRenderer.on('privacy:state-changed', wrapped);

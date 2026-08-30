@@ -1018,21 +1018,36 @@ function warmUpPackagedRuntime() {
     buildDetectorErrorResult
   ).then((payload) => normalizeResult(url, payload));
 }
-  function runStage1(url) {
+  async function runStage1(url) {
+    if (usePackagedRuntime && !runtimeReady) {
+      const warmupResult = await warmUpPackagedRuntime();
+
+      if (!warmupResult?.ready) {
+        return normalizeStage1Result(
+          url,
+          buildDetectorErrorResult(
+            url,
+            warmupResult?.error ||
+              'Packaged phishing runtime warm-up could not complete.'
+          )
+        );
+      }
+    }
+
     return runRuntimeJson(
-    'stage1',
-    stage1ScriptPath,
-    url,
-    DETECTOR_TIMEOUT_MS,
-    buildDetectorErrorResult
-  ).then(
-    (payload) =>
-      normalizeStage1Result(
-        url,
-        payload
-      )
-  );
-}
+      'stage1',
+      stage1ScriptPath,
+      url,
+      DETECTOR_TIMEOUT_MS,
+      buildDetectorErrorResult
+    ).then(
+      (payload) =>
+        normalizeStage1Result(
+          url,
+          payload
+        )
+    );
+  }
 
   function getCachedSafeVerification(url) {
     const cached = safeVerificationCache.get(url);
