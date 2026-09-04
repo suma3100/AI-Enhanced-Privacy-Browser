@@ -73,7 +73,24 @@
 
                                                             "relay-bootstrap.json"
                                                         ]
-                                         }
+                                         },
+                                         {
+  "from": "vendor/security-audit-runtime",
+  "to": "security-audit",
+  "filter": [
+    "package.json",
+    "hardhat.config.js",
+    "artifacts/**/*"
+  ]
+},
+{
+  "from": "vendor/security-audit-runtime/node_modules",
+  "to": "security-audit/node_modules",
+  "filter": [
+    "**/*"
+  ]
+}
+                                         
                                      ],
                   "win":  {
                               "target":  "nsis",

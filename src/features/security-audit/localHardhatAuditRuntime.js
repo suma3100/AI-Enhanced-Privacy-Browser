@@ -25,10 +25,16 @@ function parseRpcPort(rpcUrl) {
   }
 }
 
-function nodeExecutable(env = process.env) {
-  return env.SECURESPHERE_NODE_PATH ||
-    env.npm_node_execpath ||
-    'node';
+function nodeExecutable(env = process.env, appIsPackaged = false) {
+  if (env.SECURESPHERE_NODE_PATH) {
+    return env.SECURESPHERE_NODE_PATH;
+  }
+
+  if (appIsPackaged && process.execPath) {
+    return process.execPath;
+  }
+
+  return env.npm_node_execpath || 'node';
 }
 
 async function readChainId(rpcUrl) {
@@ -89,7 +95,7 @@ function shouldManageLocalHardhat({ env, appIsPackaged }) {
     return true;
   }
 
-  return !appIsPackaged;
+  return true;
 }
 
 async function createLocalHardhatAuditRuntime({
@@ -98,16 +104,28 @@ async function createLocalHardhatAuditRuntime({
   appIsPackaged = false,
   logger = console
 } = {}) {
+    const runtimeRoot = appIsPackaged
+    ? path.join(process.resourcesPath, 'security-audit')
+    : projectRoot;
+
   const config = readBlockchainAuditConfig({
     rpcUrl: env.SECURESPHERE_AUDIT_RPC_URL || DEFAULT_RPC_URL,
     expectedChainId: env.SECURESPHERE_AUDIT_EXPECTED_CHAIN_ID || DEFAULT_CHAIN_ID,
     writerPrivateKey: env.SECURESPHERE_AUDIT_WRITER_PRIVATE_KEY || DEFAULT_WRITER_PRIVATE_KEY,
-    contractAddress: env.SECURESPHERE_AUDIT_CONTRACT_ADDRESS || ''
+    contractAddress: env.SECURESPHERE_AUDIT_CONTRACT_ADDRESS || '',
+    contractArtifactPath: appIsPackaged
+      ? path.join(runtimeRoot, 'artifacts', 'SecureSphereSecurityAudit.json')
+      : undefined
   });
+
   const manageHardhat = shouldManageLocalHardhat({ env, appIsPackaged });
-  const hardhatConfigPath = path.join(projectRoot, 'blockchain', 'hardhat.config.js');
+
+  const hardhatConfigPath = appIsPackaged
+    ? path.join(runtimeRoot, 'hardhat.config.js')
+    : path.join(projectRoot, 'blockchain', 'hardhat.config.js');
+
   const hardhatCliPath = path.join(
-    projectRoot,
+    runtimeRoot,
     'node_modules',
     'hardhat',
     'internal',
@@ -141,7 +159,21 @@ async function createLocalHardhatAuditRuntime({
         throw new Error('Hardhat CLI is not available in node_modules');
       }
 
-      child = spawn(nodeExecutable(env), [
+            const spawnOptions = {
+        cwd: runtimeRoot,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true
+      };
+
+      if (appIsPackaged) {
+        spawnOptions.env = {
+          ...process.env,
+          ...env,
+          ELECTRON_RUN_AS_NODE: '1'
+        };
+      }
+
+      child = spawn(nodeExecutable(env, appIsPackaged), [
         hardhatCliPath,
         '--config',
         hardhatConfigPath,
@@ -150,11 +182,7 @@ async function createLocalHardhatAuditRuntime({
         '127.0.0.1',
         '--port',
         String(rpcPort)
-      ], {
-        cwd: projectRoot,
-        stdio: ['ignore', 'pipe', 'pipe'],
-        windowsHide: true
-      });
+      ], spawnOptions);
 
       child.stdout.on('data', (chunk) => {
         if (env.SECURESPHERE_AUDIT_CHAIN_DEBUG === '1') {
