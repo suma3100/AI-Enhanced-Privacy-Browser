@@ -1980,7 +1980,7 @@ homeButton.addEventListener('click', () => {
   }
 });
 newTabButton.addEventListener('click', () => createTab(HOME_URL));
-newAnonymousTabButton.addEventListener('click', createAnonymousTab);
+newAnonymousTabButton.addEventListener('click', function () { createAnonymousTab(); });
 bookmarkTabButton.addEventListener('click', bookmarkActiveTab);
 profileButton.addEventListener('click', () => openOrActivateManagementTab(ACCOUNT_URL));
 addressForm.addEventListener('pointerdown', () => {
