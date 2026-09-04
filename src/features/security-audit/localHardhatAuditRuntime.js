@@ -86,7 +86,7 @@ async function codeExistsAt(rpcUrl, contractAddress) {
   return Boolean(code && code !== '0x');
 }
 
-function shouldManageLocalHardhat({ env, appIsPackaged }) {
+function shouldManageLocalHardhat({ env }) {
   if (env.SECURESPHERE_AUDIT_MANAGE_HARDHAT === '0') {
     return false;
   }
@@ -95,43 +95,147 @@ function shouldManageLocalHardhat({ env, appIsPackaged }) {
     return true;
   }
 
+  // Development manages Hardhat.
+  // Packaged SecureSphere manages Anvil instead.
   return true;
+}
+
+function readPackagedRuntimeMetadata(metadataPath, expectedChainId) {
+  try {
+    if (!metadataPath || !fs.existsSync(metadataPath)) {
+      return null;
+    }
+
+    const metadata = JSON.parse(fs.readFileSync(metadataPath, 'utf8'));
+
+    if (String(metadata.chainId || '') !== String(expectedChainId)) {
+      return null;
+    }
+
+    if (!ethers.isAddress(String(metadata.contractAddress || ''))) {
+      return null;
+    }
+
+    return metadata;
+  } catch {
+    return null;
+  }
+}
+
+function writePackagedRuntimeMetadata(
+  metadataPath,
+  expectedChainId,
+  contractAddress
+) {
+  fs.writeFileSync(
+    metadataPath,
+    JSON.stringify(
+      {
+        version: 1,
+        chainId: String(expectedChainId),
+        contractAddress,
+        updatedAtUtc: new Date().toISOString()
+      },
+      null,
+      2
+    ),
+    'utf8'
+  );
 }
 
 async function createLocalHardhatAuditRuntime({
   projectRoot,
   env = process.env,
   appIsPackaged = false,
+  dataDirectory = null,
   logger = console
 } = {}) {
-    const runtimeRoot = appIsPackaged
+  if (appIsPackaged && !dataDirectory) {
+    return {
+      ok: false,
+      adapter: null,
+      managed: false,
+      rpcUrl: DEFAULT_RPC_URL,
+      rpcPort: parseRpcPort(DEFAULT_RPC_URL),
+      chainId: null,
+      contractAddress: null,
+      error: 'Persistent security audit chain data directory is not configured',
+      async stop() {}
+    };
+  }
+
+  if (appIsPackaged) {
+    fs.mkdirSync(dataDirectory, { recursive: true });
+  }
+
+  const runtimeRoot = appIsPackaged
     ? path.join(process.resourcesPath, 'security-audit')
     : projectRoot;
 
+  const statePath = appIsPackaged
+    ? path.join(dataDirectory, 'state.json')
+    : null;
+
+  const metadataPath = appIsPackaged
+    ? path.join(dataDirectory, 'runtime.json')
+    : null;
+
+  const expectedChainId =
+    env.SECURESPHERE_AUDIT_EXPECTED_CHAIN_ID || DEFAULT_CHAIN_ID;
+
+  const persistedMetadata = appIsPackaged
+    ? readPackagedRuntimeMetadata(metadataPath, expectedChainId)
+    : null;
+
+  const configuredContractAddress =
+    env.SECURESPHERE_AUDIT_CONTRACT_ADDRESS ||
+    persistedMetadata?.contractAddress ||
+    '';
+
   const config = readBlockchainAuditConfig({
     rpcUrl: env.SECURESPHERE_AUDIT_RPC_URL || DEFAULT_RPC_URL,
-    expectedChainId: env.SECURESPHERE_AUDIT_EXPECTED_CHAIN_ID || DEFAULT_CHAIN_ID,
-    writerPrivateKey: env.SECURESPHERE_AUDIT_WRITER_PRIVATE_KEY || DEFAULT_WRITER_PRIVATE_KEY,
-    contractAddress: env.SECURESPHERE_AUDIT_CONTRACT_ADDRESS || '',
+    expectedChainId,
+    writerPrivateKey:
+      env.SECURESPHERE_AUDIT_WRITER_PRIVATE_KEY ||
+      DEFAULT_WRITER_PRIVATE_KEY,
+    contractAddress: configuredContractAddress,
     contractArtifactPath: appIsPackaged
-      ? path.join(runtimeRoot, 'artifacts', 'SecureSphereSecurityAudit.json')
+      ? path.join(
+          runtimeRoot,
+          'artifacts',
+          'SecureSphereSecurityAudit.json'
+        )
       : undefined
   });
 
-  const manageHardhat = shouldManageLocalHardhat({ env, appIsPackaged });
+  const manageLocalChain = shouldManageLocalHardhat({
+    env,
+    appIsPackaged
+  });
 
-  const hardhatConfigPath = appIsPackaged
-    ? path.join(runtimeRoot, 'hardhat.config.js')
-    : path.join(projectRoot, 'blockchain', 'hardhat.config.js');
+  const hardhatConfigPath = path.join(
+    projectRoot,
+    'blockchain',
+    'hardhat.config.js'
+  );
 
   const hardhatCliPath = path.join(
-    runtimeRoot,
+    projectRoot,
     'node_modules',
     'hardhat',
     'internal',
     'cli',
     'bootstrap.js'
   );
+
+  const anvilExecutablePath = appIsPackaged
+    ? path.join(
+        process.resourcesPath,
+        'security-audit-anvil',
+        'anvil.exe'
+      )
+    : null;
+
   const rpcPort = parseRpcPort(config.rpcUrl);
   let child = null;
 
@@ -140,40 +244,89 @@ async function createLocalHardhatAuditRuntime({
       return;
     }
 
+    // Anvil periodically persists its state. Give the final interval
+    // enough time to complete before terminating the process.
+    if (appIsPackaged) {
+      await wait(1250);
+    }
+
     child.kill();
+
     await Promise.race([
       new Promise((resolve) => child.once('exit', resolve)),
       wait(5000)
     ]);
   }
 
-  async function ensureRpc() {
-    try {
-      return await waitForRpc(config.rpcUrl, 1500);
-    } catch (initialError) {
-      if (!manageHardhat) {
-        throw initialError;
+  function attachChildLogging(label) {
+    child.stdout?.on('data', (chunk) => {
+      if (env.SECURESPHERE_AUDIT_CHAIN_DEBUG === '1') {
+        logger.log(
+          `[security-audit:chain] ${chunk.toString().trim()}`
+        );
       }
+    });
 
-      if (!fs.existsSync(hardhatCliPath)) {
-        throw new Error('Hardhat CLI is not available in node_modules');
+    child.stderr?.on('data', (chunk) => {
+      if (env.SECURESPHERE_AUDIT_CHAIN_DEBUG === '1') {
+        logger.warn(
+          `[security-audit:chain] ${chunk.toString().trim()}`
+        );
       }
+    });
 
-            const spawnOptions = {
-        cwd: runtimeRoot,
+    child.once('exit', (code) => {
+      if (code !== null && code !== 0) {
+        logger.warn(
+          `[security-audit] Managed ${label} node exited:`,
+          code
+        );
+      }
+    });
+  }
+
+  async function startPackagedAnvil() {
+    if (!fs.existsSync(anvilExecutablePath)) {
+      throw new Error(
+        'Bundled Anvil executable is not available'
+      );
+    }
+
+    child = spawn(
+      anvilExecutablePath,
+      [
+        '--host',
+        '127.0.0.1',
+        '--port',
+        String(rpcPort),
+        '--chain-id',
+        String(config.expectedChainId),
+        '--state',
+        statePath,
+        '--state-interval',
+        '1',
+        '--preserve-historical-states'
+      ],
+      {
+        cwd: dataDirectory,
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true
-      };
-
-      if (appIsPackaged) {
-        spawnOptions.env = {
-          ...process.env,
-          ...env,
-          ELECTRON_RUN_AS_NODE: '1'
-        };
       }
+    );
 
-      child = spawn(nodeExecutable(env, appIsPackaged), [
+    attachChildLogging('Anvil');
+  }
+
+  async function startDevelopmentHardhat() {
+    if (!fs.existsSync(hardhatCliPath)) {
+      throw new Error(
+        'Hardhat CLI is not available in node_modules'
+      );
+    }
+
+    child = spawn(
+      nodeExecutable(env, false),
+      [
         hardhatCliPath,
         '--config',
         hardhatConfigPath,
@@ -182,23 +335,30 @@ async function createLocalHardhatAuditRuntime({
         '127.0.0.1',
         '--port',
         String(rpcPort)
-      ], spawnOptions);
+      ],
+      {
+        cwd: projectRoot,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true
+      }
+    );
 
-      child.stdout.on('data', (chunk) => {
-        if (env.SECURESPHERE_AUDIT_CHAIN_DEBUG === '1') {
-          logger.log(`[security-audit:chain] ${chunk.toString().trim()}`);
-        }
-      });
-      child.stderr.on('data', (chunk) => {
-        if (env.SECURESPHERE_AUDIT_CHAIN_DEBUG === '1') {
-          logger.warn(`[security-audit:chain] ${chunk.toString().trim()}`);
-        }
-      });
-      child.once('exit', (code) => {
-        if (code !== null && code !== 0) {
-          logger.warn('[security-audit] Managed Hardhat node exited:', code);
-        }
-      });
+    attachChildLogging('Hardhat');
+  }
+
+  async function ensureRpc() {
+    try {
+      return await waitForRpc(config.rpcUrl, 1500);
+    } catch (initialError) {
+      if (!manageLocalChain) {
+        throw initialError;
+      }
+
+      if (appIsPackaged) {
+        await startPackagedAnvil();
+      } else {
+        await startDevelopmentHardhat();
+      }
 
       return waitForRpc(config.rpcUrl, 30000);
     }
@@ -206,6 +366,7 @@ async function createLocalHardhatAuditRuntime({
 
   try {
     const chainId = await ensureRpc();
+
     if (chainId !== String(config.expectedChainId)) {
       throw new Error(
         `Local blockchain chain ID ${chainId} did not match expected ${config.expectedChainId}`
@@ -213,24 +374,51 @@ async function createLocalHardhatAuditRuntime({
     }
 
     let contractAddress = config.contractAddress;
-    if (contractAddress && await codeExistsAt(config.rpcUrl, contractAddress)) {
-      logger.log('[security-audit] Using configured audit contract:', contractAddress);
+
+    if (
+      contractAddress &&
+      await codeExistsAt(config.rpcUrl, contractAddress)
+    ) {
+      logger.log(
+        '[security-audit] Using configured audit contract:',
+        contractAddress
+      );
     } else {
-      if (!manageHardhat && !contractAddress) {
-        throw new Error('Audit contract address is not configured');
+      if (!manageLocalChain && !contractAddress) {
+        throw new Error(
+          'Audit contract address is not configured'
+        );
       }
 
       if (!fs.existsSync(config.contractArtifactPath)) {
-        throw new Error('Audit contract artifact is not available; run npm run audit:contract:compile');
+        throw new Error(
+          'Audit contract artifact is not available; run npm run audit:contract:compile'
+        );
       }
 
       contractAddress = await deployContract({
         rpcUrl: config.rpcUrl,
         artifactPath: config.contractArtifactPath,
-        ownerPrivateKey: env.SECURESPHERE_AUDIT_OWNER_PRIVATE_KEY || DEFAULT_OWNER_PRIVATE_KEY,
+        ownerPrivateKey:
+          env.SECURESPHERE_AUDIT_OWNER_PRIVATE_KEY ||
+          DEFAULT_OWNER_PRIVATE_KEY,
         writerPrivateKey: config.writerPrivateKey
       });
-      logger.log('[security-audit] Deployed local Hardhat audit contract:', contractAddress);
+
+      logger.log(
+        appIsPackaged
+          ? '[security-audit] Deployed persistent Anvil audit contract:'
+          : '[security-audit] Deployed local Hardhat audit contract:',
+        contractAddress
+      );
+    }
+
+    if (appIsPackaged) {
+      writePackagedRuntimeMetadata(
+        metadataPath,
+        chainId,
+        contractAddress
+      );
     }
 
     return {
@@ -246,10 +434,13 @@ async function createLocalHardhatAuditRuntime({
       rpcPort,
       chainId,
       contractAddress,
+      statePath,
+      metadataPath,
       stop
     };
   } catch (error) {
     await stop();
+
     return {
       ok: false,
       adapter: null,
@@ -257,7 +448,8 @@ async function createLocalHardhatAuditRuntime({
       rpcUrl: config.rpcUrl,
       rpcPort,
       chainId: null,
-      contractAddress: config.contractAddress || null,
+      contractAddress:
+        configuredContractAddress || null,
       error: error.message,
       async stop() {}
     };

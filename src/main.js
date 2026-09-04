@@ -1999,10 +1999,14 @@ app.whenReady().then(async () => {
     safeStorage
   });
   auditBlockchainRuntime = await createLocalHardhatAuditRuntime({
-    projectRoot: path.resolve(__dirname, '..'),
-    appIsPackaged: app.isPackaged,
-    env: process.env
-  });
+  projectRoot: path.resolve(__dirname, '..'),
+  appIsPackaged: app.isPackaged,
+  env: process.env,
+  dataDirectory: path.join(
+    app.getPath('userData'),
+    'security-audit-chain'
+  )
+});
 
   if (!auditBlockchainRuntime.ok) {
     console.warn(
