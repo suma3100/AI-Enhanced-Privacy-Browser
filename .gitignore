@@ -62,3 +62,6 @@ ml/models/dl-v1/rf_predictions_current_test_v1.csv
 ml/models/dl-v1/test_predictions_dl_v1.csv
 ml/models/dl-v1/test_predictions_low_fpr_dl_v1.csv
 ml/models/dl-v1/threshold_analysis_dl_v1.csv
+
+# Private academic relay bootstrap - contains relay credential, never commit
+vendor/relay/relay-bootstrap.json

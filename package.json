@@ -27,7 +27,9 @@
                     "audit:integration:test":  "node scripts/securityAuditIntegrationSelfTest.js",
                     "audit:ui:test":  "node scripts/securityAuditUiSelfTest.js",
                     "pack":  "electron-builder --dir",
-                    "dist":  "electron-builder --win nsis"
+                    "dist":  "electron-builder --win nsis",
+
+                    "test:relay-bootstrap":  "node scripts/relayBootstrapSelfTest.js"
                 },
     "keywords":  [
                      "electron",
@@ -67,7 +69,9 @@
                                              "from":  "vendor/relay",
                                              "to":  "relay",
                                              "filter":  [
-                                                            "securesphere-ca.crt"
+                                                            "securesphere-ca.crt",
+
+                                                            "relay-bootstrap.json"
                                                         ]
                                          }
                                      ],
