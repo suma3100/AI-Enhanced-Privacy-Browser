@@ -16,6 +16,7 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from urllib.parse import urljoin, urlsplit
+from http.client import IncompleteRead
 
 from bs4 import BeautifulSoup
 
@@ -300,7 +301,14 @@ def read_limited_body(handle) -> bytes:
     chunks: list[bytes] = []
     total = 0
     while True:
-        chunk = handle.read(min(8192, MAX_BYTES - total))
+        try:
+            chunk = handle.read(min(8192, MAX_BYTES - total))
+        except IncompleteRead as exc:
+            chunk = exc.partial or b""
+            if chunk:
+                total += len(chunk)
+                chunks.append(chunk)
+            break
         if not chunk:
             break
         total += len(chunk)

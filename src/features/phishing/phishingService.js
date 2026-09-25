@@ -10,7 +10,7 @@ const {
 const {
   combinePhishingDecisions
 } = require('./decisionCombiner');
-const DETECTOR_TIMEOUT_MS = 8000;
+const DETECTOR_TIMEOUT_MS = 30000;
 const VERIFIER_TIMEOUT_MS = 18000;
 const PACKAGED_WARMUP_TIMEOUT_MS = 180000;
 const PACKAGED_WARMUP_URL = 'https://example.com/';
