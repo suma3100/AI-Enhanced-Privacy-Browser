@@ -448,42 +448,6 @@ The project is designed to make security boundaries explicit rather than relying
 
 ---
 
-## Limitations
-
-SecureSphere is an **academic prototype**, not a production browser.
-
-Important limitations include:
-
-- URL-only phishing detection cannot detect every attack that depends on page content or post-load behavior.
-- The phishing model can produce false positives and false negatives.
-- Some suspicious URLs are warned rather than blocked.
-- Tor introduces additional latency, particularly during first-time bootstrap.
-- Fingerprint protection cannot fully control browser-engine, operating-system or network-stack fingerprint surfaces.
-- Tracker/content-filter detection can reveal that blocking protection is active.
-- Standard Privacy depends on availability of the relay service.
-- The academic relay bootstrap uses deployment credentials that are intentionally kept outside the public Git repository.
-- The current academic deployment is intended for controlled/trusted systems rather than unrestricted public enrollment.
-- Blockchain audit storage is local and intended for academic demonstration rather than a public decentralized network.
-
----
-
-## Future Work
-
-Planned areas include:
-
-- Public per-device relay enrollment and authentication
-- Production-grade relay credential management
-- More advanced phishing page/content analysis
-- Redirect-chain analysis
-- Domain reputation intelligence
-- Additional deep-learning phishing models
-- Background inference service to reduce process-start latency
-- Signed model updates
-- Further Chromium-level fingerprint isolation
-- Broader deployment and public distribution infrastructure
-
----
-
 ## Academic Project
 
 **Project:** SecureSphere — AI-Enhanced Privacy Browser
