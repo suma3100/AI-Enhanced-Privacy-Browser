@@ -458,8 +458,3 @@ The project is designed to make security boundaries explicit rather than relying
 
 The project combines privacy engineering, browser security, machine learning and blockchain-based audit concepts into a single academic prototype.
 
----
-
-## License
-
-This project is licensed under the MIT License.
