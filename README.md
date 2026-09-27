@@ -1,66 +1,174 @@
-# Privacy Browser Prototype
+# SecureSphere
 
-Electron + Chromium privacy browser 
+**SecureSphere** is an Electron + Chromium privacy-focused desktop browser developed as a final-year academic project. It combines browser-level privacy controls, IP anonymization, tracker blocking, fingerprinting resistance, and AI-assisted phishing protection in a single desktop application.
 
-Core features:
+The current build provides two privacy-routing modes:
 
-- Tracker blocking with conservative filter-list matching.
-- Tor SOCKS5 proxy mode.
-- Browser fingerprinting resistance.
-- ML-based phishing URL detection.
-- Secure Electron browser shell with tabs.
+- **Standard Privacy** — everyday low-latency privacy using a single-hop TLS-authenticated relay that hides the user's public IP address.
+- **Anonymous Tab** — stronger anonymity using an embedded Tor runtime and Tor routing for the anonymous tab.
 
-## Folder Structure
+SecureSphere is an academic prototype and is not intended to be a drop-in replacement for a production security/privacy browser.
+
+---
+
+## Core Features
+
+### IP Anonymization
+
+- **Standard Privacy** routes traffic through the SecureSphere relay.
+- The relay hides the user's real public IP from destination websites.
+- TLS is used between SecureSphere and the relay.
+- Relay authentication is required and invalid/unavailable credentials fail closed.
+- **Anonymous Tabs** use the bundled Tor runtime for stronger anonymity.
+- The browser verifies the active routing state before treating anonymous routing as ready.
+- The relay and Tor implementations are kept separate so users can choose between lower latency and stronger anonymity.
+
+### Tracker Blocking
+
+- Conservative filter-list based blocking.
+- EasyList/EasyPrivacy/Disconnect-style rules.
+- Primarily targets third-party subresource requests.
+- Main document navigation is not blocked by default.
+- Includes allowlist and per-site pause controls.
+- Includes a local tracker-blocking self-test.
+
+### Fingerprint Guard V2
+
+SecureSphere uses a custom browser fingerprinting defense rather than relying on a third-party fingerprinting service.
+
+Protected or reduced surfaces include:
+
+- Navigator identity and User-Agent Client Hints
+- Language, platform, CPU and memory information
+- DNT and GPC
+- Canvas readback/export
+- WebGL vendor/renderer and related capabilities
+- Audio analyzer readout arrays
+- Local Font Access enumeration
+- ClientRects and selected display metadata
+- Timezone/Intl information
+- Media-device labels
+- Permissions and selected hardware/network APIs
+- WebRTC local IP exposure
+
+The implementation uses a coherent session profile and deterministic per-origin/per-surface seeds so protected values remain stable for a site during a browser session while new sessions can receive different values.
+
+Some fingerprint surfaces are intentionally documented as limitations because they require deeper Chromium/OS/network-stack changes, including TLS/JA3/JA4, HTTP/2, QUIC, TCP/IP fingerprints, DNS resolver identity, full WebGPU adapter spoofing, and complete installed-font isolation.
+
+### AI Phishing Protection
+
+SecureSphere integrates a multi-stage phishing detection pipeline.
+
+- URL-only V2 machine-learning detection.
+- Calibrated Random Forest model for the primary URL classifier.
+- Deep-learning BiLSTM model used by the packaged fusion pipeline.
+- Probability-based allow, warn, and block decisions.
+- Secondary verification for cases that require additional analysis.
+- Pre-navigation checking prevents suspicious top-level pages from loading before the decision is made.
+- Warning pages provide the detected decision and controlled continuation where applicable.
+- The packaged runtime is bundled with the Windows application, so end users do not need to install Python separately for the production phishing runtime.
+- If the detector/runtime cannot be loaded, the browser reports an unavailable state rather than silently treating the detector as healthy.
+
+### Secure DNS
+
+SecureSphere includes browser-level Secure DNS controls intended to reduce exposure of DNS requests to the local network resolver.
+
+### Password Vault
+
+A local password-vault feature is included for storing browser credentials within the application.
+
+### Security Audit and Blockchain
+
+The Security Audit feature provides tamper-evident local audit anchoring.
+
+- Security events can be recorded by the browser audit layer.
+- The audit contract is deployed to a local chain for the packaged academic build.
+- The Windows package includes a standalone Anvil runtime.
+- The local chain state is persisted under the user's application data directory.
+- Audit records can be anchored and subsequently verified after an application restart.
+
+This blockchain component is intended for demonstrating tamper-evident audit storage in the academic project; it is not a public blockchain deployment.
+
+---
+
+## Privacy Modes
+
+| Mode | Routing | Primary purpose |
+|---|---|---|
+| **Standard Privacy** | SecureSphere TLS relay | Everyday IP privacy with lower latency |
+| **Anonymous Tab** | Embedded Tor | Stronger anonymity |
+| **Off** | Direct networking | Direct connection when privacy routing is intentionally disabled |
+
+The browser's privacy controls are designed around a privacy-by-default workflow: Standard Privacy is suitable for ordinary browsing, while Anonymous Tabs provide a separate stronger-anonymity mode.
+
+---
+
+## Architecture
+
+At a high level:
 
 ```text
-.
-|-- config
-|   |-- allowlist.json
-|   `-- settings.js
-|-- ml
-|   |-- feature_columns.json
-|   `-- inference.py
-|-- scripts
-|   |-- blockerSelfTest.js
-|   `-- phishingSelfTest.js
-|-- src
-|   |-- browserPreload.js
-|   |-- main.js
-|   |-- preload.js
-|   |-- renderer
-|   |   |-- components
-|   |   |   `-- warningPage.js
-|   |   |-- app.js
-|   |   |-- index.html
-|   |   |-- styles.css
-|   |   `-- welcome.html
-|   |-- services
-|   |   |-- allowlistChecker.js
-|   |   |-- featureExtractor.js
-|   |   |-- filterEngine.js
-|   |   |-- filterListDownloader.js
-|   |   |-- filterParser.js
-|   |   |-- fingerprintProtection.js
-|   |   |-- phishingDetector.js
-|   |   |-- ruleMatcher.js
-|   |   |-- settingsStore.js
-|   |   |-- tabManager.js
-|   |   |-- torService.js
-|   |   `-- trackerBlocker.js
-|   `-- utils
-|       |-- domainUtils.js
-|       `-- urlUtils.js
-|-- package.json
-`-- README.md
+                         SecureSphere
+                              |
+                 +------------+------------+
+                 |                         |
+          Standard Privacy          Anonymous Tab
+                 |                         |
+       TLS-authenticated relay       Embedded Tor
+                 |                         |
+              Internet                 Tor Network
+                 |
+             Destination
+
+Browser navigation
+       |
+       +--> Tracker Blocking
+       |
+       +--> Fingerprint Guard V2
+       |
+       +--> Secure DNS
+       |
+       +--> Phishing Detection
+       |       |
+       |       +--> Stage 1 URL classifier
+       |       +--> Stage 2 verification
+       |       +--> Warning / block / allow
+       |
+       +--> Security Audit
+               |
+               +--> Local blockchain anchoring
 ```
+
+### Main components
+
+- **Electron + Chromium** — desktop browser shell and web content isolation.
+- **Main process** — application lifecycle, windows, sessions, routing, security controls and IPC.
+- **Renderer** — tabs, address bar, Privacy Center and security UI.
+- **IP privacy layer** — Standard Privacy relay and Anonymous Tab/Tor routing.
+- **Tracker-blocking layer** — filter parsing, rule matching and request blocking.
+- **Fingerprint Guard** — custom browser fingerprint protection.
+- **Phishing service** — JavaScript orchestration around the packaged ML runtime.
+- **Python/packaged ML runtime** — phishing model inference and secondary verification.
+- **Security Audit** — event recording, blockchain adapter and verification.
+- **Bundled runtimes** — Tor, phishing runtime and standalone Anvil runtime for Windows packaging.
+
+---
 
 ## Phishing Detection V2
 
-V2 is a URL-only trained-model pipeline kept separate from the older prototype artifacts. The final dataset is built from verified active PhishTank records, OpenPhish records, Tranco HTTPS homepages, programmatically validated legitimate path/query URLs, and validated legitimate HTTPS subdomain homepages from the legitimate collection pipeline.
+The V2 pipeline uses URL-only features and keeps training artifacts separate from the browser integration.
 
-The dataset is split by registered domain into `train_v2.csv`, `validation_v2.csv`, and `test_v2.csv`; the same registered domain and normalized URL are never shared across splits. This is meant to reduce leakage and overly optimistic accuracy.
+The dataset pipeline uses:
 
-Models compared:
+- Verified active PhishTank records
+- OpenPhish records
+- Tranco HTTPS homepages
+- Programmatically validated legitimate path/query URLs
+- Validated legitimate HTTPS subdomain homepages
+
+The dataset is split by registered domain into training, validation and test sets so the same registered domain and normalized URL are not shared across splits.
+
+### Models compared
 
 - Logistic Regression
 - Random Forest
@@ -68,234 +176,326 @@ Models compared:
 - HistGradientBoosting
 - Support Vector Machine
 
-The selected trained model is a `RandomForestClassifier` wrapped with probability calibration and saved at `ml/models/v2/phishing_model_v2.joblib`. Random Forest was selected because it allowed the observed common legitimate browser examples, kept the validated legitimate regression gate below the false-positive target, and retained useful phishing blocking. The algorithm is the model family; the trained model is the saved, calibrated artifact fitted on this repository's V2 train/validation data.
+The saved primary model is a calibrated RandomForestClassifier.
 
-V2 uses a three-way decision policy from the saved thresholds:
+The decision policy uses saved probability thresholds:
 
-- `allow`: probability below warn threshold
-- `warn`: probability between warn and block thresholds
-- `block`: probability at or above block threshold
+- allow — below the warning threshold
+- warn — between warning and block thresholds
+- block — at or above the block threshold
 
-Current saved thresholds:
+The browser integration invokes the phishing runtime without shell execution and passes navigation targets through an argument array.
 
-- warn: `0.806194`
-- block: `0.921687`
+### URL features
 
-Untouched test-split safety metrics for the selected model:
+The reusable feature extractor includes:
 
-- legitimate block rate: `0.6431%`
-- legitimate warning rate: `3.5370%`
-- legitimate blocks per 1,000 URLs: `6.431`
-- phishing block rate: `54.0663%`
-- phishing warning rate: `18.6747%`
-- phishing warn-or-block rate: `72.7410%`
-
-The latest retrain was driven by real-world false positives in common legitimate navigation. The fix is in data and feature engineering, not allowlists: the final dataset now contains substantially more legitimate path/query URLs and validated legitimate subdomain homepages, keyword features no longer treat `login` or `account` in a hostname as independently suspicious, and single normal subdomain depth is not treated like deep subdomain stacking. This reduces false positives, but the trade-off is lower phishing warn-or-block coverage than earlier V2 artifacts.
-
-The browser integration calls `ml/runtime/phishing_detector_v2.py` with `child_process.spawn`, an argument array, and `shell: false`. Python is resolved in this order: `PHISHING_PYTHON`, `.venv/Scripts/python.exe`, `venv/Scripts/python.exe`, `python`, then `python3`. The Python runtime is the single source of truth for warn/block thresholds.
-
-If the detector, model, or dependencies cannot load, the browser receives an unavailable/error state and allows navigation rather than automatically blocking.
-
-## URL Features
-
-The reusable V2 feature extractor is `ml/training/url_features_v2.py`. It uses deterministic URL-only features, including:
-
-- URL, hostname, path, and query lengths
-- dots, subdomains, hyphens, digits, digit ratio, and special-character counts
+- URL, hostname, path and query lengths
+- dots, subdomains, hyphens and digits
+- digit ratio and special-character counts
 - path segment and query parameter counts
 - entropy
-- IP host, explicit port, punycode, HTTPS, `@`, and double-slash-in-path indicators
-- suspicious TLD and URL shortener indicators
+- IP-host and explicit-port indicators
+- HTTPS, punycode, @ and double-slash-in-path indicators
+- suspicious TLD and URL-shortener indicators
 - suspicious keyword and brand-like term counts
-- encoded-character ratio, repeated-character patterns, and hostname/path token counts
+- encoded-character ratio
+- repeated-character patterns
+- hostname/path token counts
 
-V2 does not use live network requests, WHOIS, DNS, page content, heuristic score bonuses, forced probability floors, or allowlist overrides at runtime. Training/validation utilities may make bounded network requests only when explicitly collecting programmatically validated legitimate URL candidates.
+Runtime detection does not depend on WHOIS, DNS, live reputation lookups, page-content requests, heuristic score bonuses or forced probability floors.
 
-## UI Integration
+---
 
-The Privacy Center includes a new `Phishing Protection` toggle. When enabled:
+## Fingerprint Guard V2
 
-- address-bar navigation is checked before loading;
-- top-level page navigations are checked where possible;
-- suspicious/phishing pages show an overlay warning;
-- the browser remains responsive because checks are async.
+Fingerprint Guard V2 is implemented as a coherent profile rather than independent random spoofing of individual APIs.
 
-## Install
+The browser:
 
-```powershell
+- Uses a session secret generated at browser startup.
+- Derives deterministic per-origin/per-surface values.
+- Keeps protected values stable during a session.
+- Changes the session profile between browser sessions.
+- Normalizes HTTP headers and JavaScript-visible identity so they remain consistent.
+
+### Known limitations
+
+Some fingerprint surfaces are outside the safe scope of JavaScript-level browser controls:
+
+- TLS JA3/JA4
+- HTTP/2 fingerprinting
+- QUIC/HTTP/3
+- TCP/IP/JA4T characteristics
+- DNS resolver identity
+- IPv6 routing behavior
+- Full WebGPU adapter fingerprints
+- Complete CSS installed-font isolation
+
+BrowserLeaks and TraceReveal are external validation/reference tools only. SecureSphere does not require them to provide its fingerprint protection.
+
+---
+
+## Project Structure
+
+The repository contains the main application, machine-learning pipeline, routing services, security-audit implementation and packaging resources.
+
+```text
+.
+|-- blockchain/
+|   |-- contracts/
+|   |-- hardhat.config.js
+|   +-- test/
+|-- config/
+|-- docs/
+|-- ml/
+|   |-- models/
+|   |-- runtime/
+|   |-- training/
+|   +-- tests/
+|-- scripts/
+|   |-- packaging/
+|   |-- phishing/
+|   |-- security-audit/
+|   +-- ...
+|-- services/
+|   +-- ip-relay/
+|-- src/
+|   |-- core/
+|   |-- features/
+|   |   |-- fingerprinting/
+|   |   |-- ip-anonymity/
+|   |   |-- phishing/
+|   |   |-- security-audit/
+|   |   +-- tracker-blocking/
+|   |-- renderer/
+|   |-- browserPreload*.js
+|   |-- main.js
+|   +-- preload.js
+|-- vendor/
+|   |-- phishing/
+|   |-- relay/
+|   |-- security-audit-anvil/
+|   +-- tor/
+|-- package.json
+|-- .gitattributes
++-- README.md
+```
+
+The packaged phishing runtime under vendor/phishing/win32/SecureSpherePhishingRuntime is maintained using **Git LFS**.
+
+---
+
+## Requirements
+
+### Development
+
+- Windows 10/11
+- Node.js and npm
+- Python 3.x for development-time ML inference/training
+- Git
+- Git LFS
+- Required Python packages from ml/requirements.txt when using the development Python pipeline
+
+The production Windows package contains the required phishing runtime and does not require the end user to configure a Python environment for phishing detection.
+
+---
+
+## Clone the Repository
+
+Git LFS is required because the packaged phishing runtime is stored as LFS-managed content.
+
+```cmd
+git lfs install
+git clone https://github.com/suma3100/AI-Enhanced-Privacy-Browser.git
+cd AI-Enhanced-Privacy-Browser
+git lfs pull
+```
+
+Do not disable Git LFS when cloning this repository; the packaged phishing runtime contains the executable and model/runtime dependencies required by the Windows build.
+
+---
+
+## Development Installation
+
+From the repository root:
+
+```cmd
 npm install
 ```
 
-Python is required for model inference. Recommended packages if using the existing trained model:
+For development-time Python inference:
 
-```powershell
+```cmd
+python -m venv .venv
+.venv\Scripts\activate
 pip install -r ml\requirements.txt
 ```
 
-The browser still runs if those packages are missing, but phishing protection will report the detector as unavailable and will not automatically block pages.
+Run the browser:
 
-## Run
-
-```powershell
+```cmd
 npm start
 ```
 
-## Test
+> **Relay note:** the academic Standard Privacy relay uses private deployment credentials and configuration. Relay secrets are intentionally not committed to the repository. Do not add relay tokens, SAS URLs, private keys or other credentials to Git.
 
-Syntax and Python AST check:
+---
 
-```powershell
+## Windows Packaging
+
+The project uses Electron Builder.
+
+Directory build:
+
+```cmd
+npm run pack
+```
+
+Windows installer:
+
+```cmd
+npm run dist
+```
+
+The Windows installer is generated as:
+
+```text
+SecureSphere-Setup-<version>.exe
+```
+
+The packaged build contains the Windows Tor runtime, packaged phishing runtime, relay CA/bootstrap resources used by the authorized academic deployment, and the standalone Anvil runtime used by the Security Audit feature.
+
+Private relay credentials must never be committed to Git.
+
+---
+
+## Testing
+
+### Syntax checks
+
+```cmd
 npm run lint:syntax
 ```
 
-Tracker blocker test:
+### Tracker blocking
 
-```powershell
+```cmd
 npm run test:blocker
 ```
 
-Phishing detector test:
+### Phishing integration
 
-```powershell
-npm.cmd run test:phishing
-python -m unittest ml.tests.test_phishing_detector_v2
-python ml\training\verify_v2_artifacts.py
-python ml\training\evaluate_decision_policy_v2.py
+```cmd
+npm run test:phishing
 ```
 
-Tor service logic test:
+### Standard Privacy relay
 
-```powershell
+```cmd
+npm run test:standard-privacy
+npm run test:relay-bootstrap
+```
+
+### Tor
+
+```cmd
 npm run test:tor
 ```
 
-Fingerprint Guard V2 tests:
+### Fingerprint Guard
 
-```powershell
-npm.cmd run lint:syntax
-npm.cmd run test:fingerprint
-npm.cmd run test:fingerprint:electron
-npm.cmd run test:fingerprint:browserleaks
-npm.cmd run test:fingerprint:webgl
-npm.cmd run test:fingerprint:fonts
-npm.cmd run test:fingerprint:audio
-npm.cmd run test:fingerprint:external
+```cmd
+npm run test:fingerprint
+npm run test:fingerprint:electron
+npm run test:fingerprint:browserleaks
+npm run test:fingerprint:webgl
+npm run test:fingerprint:fonts
+npm run test:fingerprint:audio
+npm run test:fingerprint:external
 ```
 
-`npm.cmd run test:fingerprint:fonts:strict` is available as the hard BrowserLeaks font-isolation check. It currently fails because stock Electron 37 / Chromium 138 still exposes installed CSS font metrics through ordinary layout; the normal fonts command validates the supported LIMITED behavior.
+The strict font validation command is also available:
 
-Direct Python inference test:
-
-```powershell
-python ml\runtime\phishing_detector_v2.py "https://example.com/"
+```cmd
+npm run test:fingerprint:fonts:strict
 ```
 
-Manual browser test:
+The strict installed-font check is expected to expose a known limitation of stock Electron/Chromium font metrics; this does not mean that the entire Fingerprint Guard is disabled.
 
-1. Open the browser with `npm start`.
-2. Keep `Phishing Protection` enabled in the Privacy Center.
-3. Enter a URL from `ml\models\v2\manual_regression_v2.csv`.
-4. Confirm allow URLs load normally, warn URLs show the warning page with Proceed, and block URLs show the existing blocking/warning page.
+### Security Audit
 
-Presentation warning demo:
+The repository contains self-tests for the audit contract, adapter, anchoring, verification and UI integration. Development environments can run the corresponding `audit:*` from package.json.
 
-1. Open the browser with `npm start`.
-2. Enter `privabrowse://demo-phishing-warning`.
-3. SecureSphere opens the Suspicious Website Warning page with safe local demo values only.
+---
 
-This route does not call the Python detector, does not run secondary verification, does not make a network request, and never loads `demo.invalid`. It is intended only for local presentation/testing of the warning UI.
+## Security Design
 
-Tor demo:
-
-1. Start Tor Browser or the Tor service.
-2. Open the Privacy Center.
-3. Click `Check Tor Connection`.
-4. Tor Browser usually exposes `127.0.0.1:9150`; the Tor service usually exposes `127.0.0.1:9050`.
-
-Tracker demo:
-
-1. Open the Privacy Center.
-2. Click `Run Tracker Blocking Test`.
-3. The test runs locally against a known third-party DoubleClick URL and does not depend on an external test website.
-
-Fingerprint demo:
-
-1. Open the browser with `npm start`.
-2. Open the Privacy Center.
-3. Click `Run Fingerprint Self-Test`.
-4. SecureSphere opens `privabrowse://fingerprint-test/`, a local self-test page with no external dependencies.
-
-## Existing Privacy Features
-
-Tracker blocking:
-
-- uses EasyList/EasyPrivacy/Disconnect-style rules;
-- only blocks conservative third-party subresource matches;
-- never blocks main document navigation by default;
-- includes allowlist and per-site pause controls.
-
-Tor mode:
-
-- checks `127.0.0.1:9150` first because Tor Browser commonly exposes SOCKS there;
-- checks `127.0.0.1:9050` second because standalone Tor service often uses that port;
-- applies the first available local SOCKS5 proxy;
-- verifies the active Electron route with `session.resolveProxy("https://check.torproject.org/")`;
-- falls back gracefully if Tor is not running.
-
-## SecureSphere Fingerprint Guard V2
-
-Browser fingerprinting lets sites combine small browser, hardware, rendering, media, and network details into a stable identifier. SecureSphere Fingerprint Guard V2 reduces that risk with one coherent custom profile instead of unrelated per-API spoofing.
-
-Architecture:
-
-- V2 is the default implementation behind the existing Fingerprint Guard toggle.
-- Guest pages receive protection from the sandboxed `src/browserPreloadV2.js` preload through `contextBridge.executeInMainWorld()`.
-- The main process normalizes HTTP `User-Agent`, `Accept-Language`, DNT, GPC, and Client Hint headers so they agree with JavaScript-visible values.
-- The profile uses the actual Electron Chromium major version and normalizes minor/build information.
-- A session secret is generated at browser startup. Guards derive deterministic per-origin, per-surface seeds so the same site is stable during one session while new sessions can differ.
-
-Protected and reduced surfaces:
-
-- Navigator identity, `navigator.userAgentData`, Client Hints, language, platform, CPU, memory, DNT, and GPC.
-- Canvas export/readback through deterministic sparse perturbation on copied data, verified against actual exported bytes across reload, origin, session changes, and iframe realms.
-- WebGL 1 and WebGL 2 vendor/renderer normalization, coherent capability/extension/shader precision normalization, and `readPixels` readback perturbation.
-- WebGPU adapter access is limited because full adapter spoofing is engine-level.
-- Audio Analyzer readout arrays receive stable sparse noise; `AudioBuffer.getChannelData()` remains native and writable.
-- Fonts are LIMITED: explicit Local Font Access enumeration is blocked, remote WOFF/WOFF2 web fonts continue working, and selected large font-probe metrics are normalized, but real BrowserLeaks still reports the host installed-font metric dictionary in stock Electron/Chromium.
-- ClientRects, display metadata, timezone/Intl/Date strings, media-device labels, permissions, geolocation, Battery, Network Information, speech voices, Gamepads, WebBluetooth, WebUSB, Serial, and HID are blocked, normalized, reduced, or permission controlled where safely configurable.
-- WebRTC is configured with Chromium's non-proxied UDP restriction to reduce local IP leakage.
-
-Limitations:
-
-- TLS JA3/JA4, HTTP/2, QUIC/HTTP/3, TCP/IP/JA4T, DNS resolver identity, IPv6 routing behavior, and full WebGPU adapter fingerprints are browser-engine, OS, proxy, or network-stack surfaces. They are documented honestly rather than reported as JavaScript-level passes.
-- Full CSS installed-font matching isolation would require a deeper Blink/Chromium font sandbox, standardized local font namespace, or Chromium fork.
-- Tracker/content-filter detection can reveal that protection is active by observing blocked requests.
-
-BrowserLeaks and TraceReveal are external validation/reference tools only. SecureSphere does not require them for fingerprint protection, and the local self-test does not copy BrowserLeaks source, UI, text, branding, CSS, or assets.
-
-Security hardening:
+SecureSphere applies several Electron hardening measures:
 
 - `contextIsolation: true`
 - `nodeIntegration: false`
-- sandboxed renderers/webviews
-- validated IPC
-- unsafe protocols blocked
-- no shell execution for Python inference
+- Sandboxed renderers/webviews where applicable
+- Validated IPC boundaries
+- Unsafe protocols restricted
+- Python inference launched without shell execution
+- TLS certificate validation for the Standard Privacy relay
+- Fail-closed relay authentication
+- Local/private destination restrictions in the relay
+- Separate browser sessions for privacy-routing modes
+
+The project is designed to make security boundaries explicit rather than relying on a single privacy mechanism.
+
+---
 
 ## Limitations
 
-- This is a prototype, not a production browser.
-- URL-only phishing detection can miss attacks that require page-content analysis.
-- V2 intentionally optimizes for lower false positives, so some phishing URLs are warned rather than blocked, and some are still allowed.
-- The model artifact must match `ml/models/v2/feature_names_v2.json`.
-- Python startup adds latency; production builds should use a long-running local service or bundled runtime.
+SecureSphere is an **academic prototype**, not a production browser.
 
-## Future Enhancements
+Important limitations include:
 
-- HTML/content-based phishing features.
-- Redirect-chain scoring.
-- SSL certificate and WHOIS intelligence.
-- Domain reputation feeds.
-- Hybrid ML + LSTM/transformer model.
-- Background Python inference service to avoid per-request process startup.
-- Signed model updates and model version reporting.
+- URL-only phishing detection cannot detect every attack that depends on page content or post-load behavior.
+- The phishing model can produce false positives and false negatives.
+- Some suspicious URLs are warned rather than blocked.
+- Tor introduces additional latency, particularly during first-time bootstrap.
+- Fingerprint protection cannot fully control browser-engine, operating-system or network-stack fingerprint surfaces.
+- Tracker/content-filter detection can reveal that blocking protection is active.
+- Standard Privacy depends on availability of the relay service.
+- The academic relay bootstrap uses deployment credentials that are intentionally kept outside the public Git repository.
+- The current academic deployment is intended for controlled/trusted systems rather than unrestricted public enrollment.
+- Blockchain audit storage is local and intended for academic demonstration rather than a public decentralized network.
+
+---
+
+## Future Work
+
+Planned areas include:
+
+- Public per-device relay enrollment and authentication
+- Production-grade relay credential management
+- More advanced phishing page/content analysis
+- Redirect-chain analysis
+- Domain reputation intelligence
+- Additional deep-learning phishing models
+- Background inference service to reduce process-start latency
+- Signed model updates
+- Further Chromium-level fingerprint isolation
+- Broader deployment and public distribution infrastructure
+
+---
+
+## Academic Project
+
+**Project:** SecureSphere — AI-Enhanced Privacy Browser
+
+**Platform:** Windows desktop
+
+**Technology:** Electron, Chromium, JavaScript/Node.js, Python, machine learning, ONNX Runtime, Tor, Azure relay infrastructure, Solidity/Hardhat/Anvil
+
+The project combines privacy engineering, browser security, machine learning and blockchain-based audit concepts into a single academic prototype.
+
+---
+
+## License
+
+This project is licensed under the MIT License.
