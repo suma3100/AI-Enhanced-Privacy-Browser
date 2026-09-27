@@ -37,7 +37,6 @@
                      "chromium"
                  ],
     "author":  "",
-    "license":  "MIT",
     "build":  {
                   "appId":  "com.securesphere.browser",
                   "productName":  "SecureSphere",
